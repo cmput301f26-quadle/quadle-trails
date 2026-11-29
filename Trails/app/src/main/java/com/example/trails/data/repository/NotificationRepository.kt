@@ -21,6 +21,14 @@ interface NotificationRepository {
     fun observeForUser(userId: String): Flow<List<Notification>>
 
     /**
+     * Observes every notification sent to anyone, newest first, for the admin's notification log
+     * (US 03.08.01).
+     *
+     * @return a flow that emits all notifications, newest first, on every change.
+     */
+    fun observeAll(): Flow<List<Notification>>
+
+    /**
      * Gets the notifications already loaded for a user, without waiting.
      *
      * @param userId ID of user to fetch notifications for.

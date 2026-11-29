@@ -1,17 +1,21 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.11.01
-// PURPOSE: UI (intent) tests for the admin home screen.
+// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.11.01, 03.08.01
+// PURPOSE: UI (intent) tests for the admin home screen, including the Notification logs card.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.example.trails.data.model.Role
 import com.example.trails.ui.profile.ModePillChip
 import com.example.trails.ui.profile.ModePillTags
@@ -20,8 +24,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+/** UI tests for [AdminHomeContent], driven with fixed states. */
 class AdminHomeContentTest {
 
+    /** Hosts the composable under test. */
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -83,6 +89,7 @@ class AdminHomeContentTest {
         assertEquals(1, profiles)
     }
 
+    // This checks that the mode pill can be tapped while the admin home is still loading.
     @Test
     fun modeSelector_remainsAvailableWhileAdminDataLoads() {
         var clicks = 0
@@ -136,5 +143,35 @@ class AdminHomeContentTest {
         composeRule.onNodeWithTag(AdminHomeTags.MODE_PILL).assertIsDisplayed()
         composeRule.onNodeWithTag(ModePillTags.PILL).assertIsDisplayed().performClick()
         assertEquals(1, taps)
+    }
+
+    // This checks that the Notification logs card shows this week's count and a chevron, can be
+    // reached with the Needs review card showing, and reports its click and nothing else.
+    @Test
+    fun notificationLogCard_showsCount_andReportsClick() {
+        var campsites = 0
+        var messageLog = 0
+        var notificationLog = 0
+        composeRule.setContent {
+            TrailsTheme {
+                AdminHomeContent(
+                    state = withReports.copy(notificationsThisWeek = 5),
+                    onCampsitesClick = { campsites++ },
+                    onProfilesClick = {},
+                    onMessageLogClick = { messageLog++ },
+                    onNotificationLogClick = { notificationLog++ }
+                )
+            }
+        }
+        composeRule.onNodeWithTag(AdminHomeTags.NOTIFICATION_LOG).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Notification logs", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("5 sent this week", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(
+            hasText("›") and hasAnyAncestor(hasTestTag(AdminHomeTags.NOTIFICATION_LOG)), useUnmergedTree = true
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(AdminHomeTags.NOTIFICATION_LOG).performClick()
+        assertEquals(1, notificationLog)
+        assertEquals(0, campsites)
+        assertEquals(0, messageLog)
     }
 }

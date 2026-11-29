@@ -1,7 +1,9 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.05.01
+// USER STORIES: 03.05.01, 03.08.01
 // PURPOSE: Admin list of every user profile with search and role chips (Figma Scenario 8 · Profiles).
+//   Also holds the admin filter chip the Notification logs screen reuses (US 03.08.01).
 // Outstanding issues: none; profiles are removed from the Profile page (US 03.02.01).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
@@ -54,7 +56,13 @@ import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.User
 import com.example.trails.ui.theme.TrailsTheme
 
-/** Connects [AdminProfilesViewModel] to navigation and renders [AdminProfilesContent]. */
+/**
+ * Connects [AdminProfilesViewModel] to navigation and renders [AdminProfilesContent].
+ *
+ * @param navController used to go back and to open a user's Profile page.
+ * @param modifier modifier for the screen.
+ * @param viewModel supplies the profiles, search text and filter.
+ */
 @Composable
 fun AdminProfilesScreen(
     navController: NavController,
@@ -81,6 +89,7 @@ fun AdminProfilesScreen(
  * @param onFilterChange called with the chip's filter when a chip is tapped.
  * @param onBack called when the back arrow is tapped.
  * @param onOpenProfile called with a user's device id when their row is tapped.
+ * @param modifier modifier for the screen.
  */
 @Composable
 fun AdminProfilesContent(
@@ -183,31 +192,49 @@ private fun FilterChips(selected: ProfileFilter, onFilterChange: (ProfileFilter)
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ProfileFilter.entries.forEach { filter ->
-            val isSelected = filter == selected
-            FilterChip(
-                selected = isSelected,
+            AdminFilterChip(
+                label = stringResource(filterLabel(filter)),
+                selected = filter == selected,
                 onClick = { onFilterChange(filter) },
-                label = { Text(stringResource(filterLabel(filter))) },
-                leadingIcon = if (isSelected) {
-                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
-                },
-                shape = RoundedCornerShape(50),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier.testTag(AdminProfilesTags.chip(filter))
+                tag = AdminProfilesTags.chip(filter)
             )
         }
     }
+}
+
+/**
+ * One admin filter chip: green outline, filled green with a check when selected. Shared by the
+ * Profiles and Notification logs screens so their chips look the same.
+ *
+ * @param label the chip's text.
+ * @param selected true if this is the chosen filter.
+ * @param onClick called when the chip is tapped.
+ * @param tag test tag for the chip.
+ */
+@Composable
+internal fun AdminFilterChip(label: String, selected: Boolean, onClick: () -> Unit, tag: String) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+        } else {
+            null
+        },
+        shape = RoundedCornerShape(50),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier.testTag(tag)
+    )
 }
 
 /** String resource for a chip's label. */
@@ -287,7 +314,16 @@ private fun Message(text: String, tag: String) {
     }
 }
 
-/** Test tags used by UI tests to find elements on this screen. */
+/**
+ * Test tags used by UI tests to find elements on this screen.
+ *
+ * @property BACK the back arrow.
+ * @property SEARCH the search field.
+ * @property LIST the list of profiles.
+ * @property EMPTY the message shown when there are no profiles.
+ * @property NO_MATCH the message shown when no profile matches.
+ * @property LOADING the spinner.
+ */
 object AdminProfilesTags {
     const val BACK = "admin_profiles_back"
     const val SEARCH = "admin_profiles_search"
@@ -296,10 +332,20 @@ object AdminProfilesTags {
     const val NO_MATCH = "admin_profiles_no_match"
     const val LOADING = "admin_profiles_loading"
 
-    /** Tag for one filter chip. */
+    /**
+     * Tag for one filter chip.
+     *
+     * @param filter the chip's filter.
+     * @return the chip's test tag.
+     */
     fun chip(filter: ProfileFilter) = "admin_profiles_chip_${filter.name}"
 
-    /** Tag for one user's row. */
+    /**
+     * Tag for one user's row.
+     *
+     * @param id the user's device id.
+     * @return the row's test tag.
+     */
     fun row(id: String) = "admin_profiles_row_$id"
 }
 

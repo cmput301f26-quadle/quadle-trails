@@ -1,7 +1,8 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 01.11.01, 01.13.01, 03.01.01, 03.04.01, 03.05.01, 03.07.01
+// USER STORIES: 01.11.01, 01.13.01, 03.01.01, 03.04.01, 03.05.01, 03.07.01, 03.08.01
 // PURPOSE: Routes and nav graph for the admin screens.
 // Outstanding issues: none.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.navigation.NavController
@@ -23,6 +24,7 @@ import com.example.trails.ui.navigation.requiredId
  * @property ADMIN_REPORTS the admin's list of owners with open policy reports.
  * @property ADMIN_POLICY_REVIEW pattern for one owner's Policy review page; build it with
  *   [adminPolicyReview].
+ * @property ADMIN_NOTIFICATION_LOG the admin's read-only log of every notification sent.
  */
 object AdminRoutes {
     const val POLICY = "policy"
@@ -60,6 +62,8 @@ object AdminRoutes {
      * @return the route to navigate to.
      */
     fun adminPolicyReview(userId: String) = "admin_policy_review/$userId"
+
+    const val ADMIN_NOTIFICATION_LOG = "admin_notification_log"
 }
 
 /**
@@ -83,4 +87,5 @@ fun NavGraphBuilder.adminGraph(navController: NavController) {
     composable(AdminRoutes.ADMIN_POLICY_REVIEW, arguments = listOf(requiredId("userId"))) { entry ->
         PolicyReviewScreen(navController, userId = entry.requireArg("userId"))
     }
+    composable(AdminRoutes.ADMIN_NOTIFICATION_LOG) { NotificationLogScreen(navController) }
 }

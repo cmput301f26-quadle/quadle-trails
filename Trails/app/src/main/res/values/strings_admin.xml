@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OWNER: Zainab (zsaghir) — Admin, Ratings & Policy — strings for ui/admin. -->
+<!-- OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
+     USER STORIES: 01.13.01, 03.01.01, 03.02.01, 03.04.01, 03.05.01, 03.07.01, 03.09.01, 03.10.01, 03.08.01
+     PURPOSE: All user-facing text for the ui/admin screens.
+     Outstanding issues: none.
+     AI assistance: Used AI (Claude Code) to help write this file. -->
 <resources>
     <!-- Admin Profiles screen (US 03.05.01) -->
     <string name="admin_profiles_title">Profiles</string>
@@ -77,6 +81,22 @@
     <string name="admin_policy_review_remove_title">Remove owner?</string>
     <string name="admin_policy_review_dismiss">Dismiss reports</string>
     <string name="admin_policy_review_error">Couldn\'t finish this review. Please try again.</string>
+
+    <!-- Notification logs screen (US 03.08.01) and its card on Admin home -->
+    <string name="admin_notification_log_title">Notification logs</string>
+    <string name="admin_notification_log_back">Back</string>
+    <string name="admin_notification_log_search_hint">Search by person, campsite or text</string>
+    <string name="admin_notification_log_filter_all">All</string>
+    <string name="admin_notification_log_filter_lottery">Lottery</string>
+    <string name="admin_notification_log_filter_booking">Booking</string>
+    <string name="admin_notification_log_filter_owner_messages">Owner messages</string>
+    <string name="admin_notification_log_filter_moderation">Moderation</string>
+    <string name="admin_notification_log_recipient">To %1$s</string>
+    <string name="admin_notification_log_dates">Reservation: %1$s</string>
+    <string name="admin_notification_log_close">Close</string>
+    <string name="admin_notification_log_empty">No notifications yet</string>
+    <string name="admin_notification_log_no_match">No notifications match your search</string>
+    <string name="admin_home_notifications_this_week">%1$d sent this week</string>
 
     <!-- Rating section and Rate campsite sheet (US 01.13.01) -->
     <string name="rating_rate_button">Rate this campsite</string>

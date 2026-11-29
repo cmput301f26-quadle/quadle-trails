@@ -1,11 +1,14 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.04.01, 03.05.01, 03.07.01
-// PURPOSE: Unit tests for buildAdminHomeState() and greeting() on the admin home.
+// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.08.01
+// PURPOSE: Unit tests for buildAdminHomeState() and greeting() on the admin home, including the
+//   notifications sent this week.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.model.Campsite
+import com.example.trails.data.model.Notification
+import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
 import com.example.trails.data.model.Role
@@ -18,6 +21,7 @@ import org.junit.Test
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
+/** Unit tests for the admin home's state. */
 class AdminHomeStateTest {
 
     private lateinit var admin: User
@@ -141,5 +145,19 @@ class AdminHomeStateTest {
     fun reportAgainstRemovedOwner_notCounted() {
         val reports = listOf(report(2, ownerId = "device-gone"))
         assertEquals(0, buildAdminHomeState(admin, campsites, users, 9, reports, now).openReportCount)
+    }
+
+    // This checks that the Notification logs card counts everyone's notifications from the last
+    // 7 days and leaves older ones out.
+    @Test
+    fun notificationsThisWeek_counted() {
+        fun sent(daysAgo: Long, recipient: String) = Notification(
+            recipient = recipient, title = "Reservation Confirmed",
+            timestamp = Timestamp(Date(now.toDate().time - TimeUnit.DAYS.toMillis(daysAgo))),
+            type = NotificationType.RESERVE_CONFIRM
+        )
+        val notifications = listOf(sent(0, "device-ava"), sent(6, "device-daniel"), sent(8, "device-ava"))
+        val state = buildAdminHomeState(admin, campsites, users, 9, now = now, notifications = notifications)
+        assertEquals(2, state.notificationsThisWeek)
     }
 }
