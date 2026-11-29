@@ -2,8 +2,7 @@
 // USER STORIES: 03.08.01
 // PURPOSE: State and display logic for the admin's Notification logs screen: filtering, searching,
 //   labels and counts. Plain Kotlin, so it can be unit-tested directly.
-// Outstanding issues: no notification type belongs under Moderation yet. When IMAGE_REMOVED
-//   (US 03.03.01) is added to NotificationType, map it in matchesFilter and typeLabel.
+// Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
@@ -92,6 +91,7 @@ fun matchesFilter(type: NotificationType, filter: NotificationLogFilter): Boolea
         NotificationType.RESERVE_CONFIRM,
         NotificationType.RESERVE_CANCEL -> NotificationLogFilter.BOOKING
         NotificationType.OWNER_MESSAGE -> NotificationLogFilter.OWNER_MESSAGES
+        NotificationType.IMAGE_REMOVED -> NotificationLogFilter.MODERATION
     }
     return filter == NotificationLogFilter.ALL || filter == group
 }
@@ -109,6 +109,7 @@ fun typeLabel(type: NotificationType): String = when (type) {
     NotificationType.RESERVE_CONFIRM -> "Booking confirmed"
     NotificationType.RESERVE_CANCEL -> "Booking cancelled"
     NotificationType.OWNER_MESSAGE -> "Owner message"
+    NotificationType.IMAGE_REMOVED -> "Image removed"
 }
 
 /**

@@ -112,6 +112,8 @@ class NotificationList {
                     }
 
                     NotificationType.OWNER_MESSAGE -> LotteryWinCard(item) {}
+
+                    NotificationType.IMAGE_REMOVED -> LotteryWinCard(item) {}
                 }
             }
         }
