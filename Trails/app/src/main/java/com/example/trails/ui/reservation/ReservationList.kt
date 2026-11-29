@@ -1,3 +1,8 @@
+// OWNER: Kasey (kcstarlight7) - Reservations
+// USER STORIES: US 01.06.01, 01.07.01
+// PURPOSE: To display a list of user reservations, and render all buttons related, including the cancellation.
+// Outstanding issues: None known.
+
 package com.example.trails.ui.reservation
 
 import android.content.ContentValues
@@ -60,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -91,7 +97,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun ReservationScreen(navController: NavController) {
-    ReservationList().ShowList(navController)
+    ReservationList().ShowList()
 }
 
 /**
@@ -100,15 +106,13 @@ fun ReservationScreen(navController: NavController) {
  * @property viewModel A reservation view model.
  */
 class ReservationList {
-    private val viewModel = ReservationViewModel()
+    private val viewModel by lazy { ReservationViewModel() }
 
     /**
      * Renders a list of reservations for the current user.
-     *
-     * @param navController Unused for now, kept in case navigation is needed.
      */
     @Composable
-    fun ShowList(navController: NavController) {
+    fun ShowList() {
         var showingActive by remember { mutableIntStateOf(1) }
         var list by remember {mutableStateOf<List<Reservation>>(listOf())}
         LaunchedEffect(CurrentUser.id()) {
@@ -154,9 +158,29 @@ class ReservationList {
                         onClick = { showingActive = index },
                         text = {
                             if (showingActive == index) {
-                                Text(text = title, color = MaterialTheme.colorScheme.onPrimary)
+                                if (title == "Active") {
+                                    Text(
+                                        text = title,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.testTag(ReservationTags.CHOSEN_ACTIVE_TAB))
+                                } else {
+                                    Text(
+                                        text = title,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.testTag(ReservationTags.CHOSEN_PAST_TAB))
+                                }
                             } else {
-                                Text(text = title, color = Color.Gray)
+                                if (title == "Active") {
+                                    Text(
+                                        text = title,
+                                        color = Color.Gray,
+                                        modifier = Modifier.testTag(ReservationTags.PASSIVE_ACTIVE_TAB))
+                                } else {
+                                    Text(
+                                        text = title,
+                                        color = Color.Gray,
+                                        modifier = Modifier.testTag(ReservationTags.PASSIVE_PAST_TAB))
+                                }
                             }
                         }
                     )
@@ -297,7 +321,7 @@ class ReservationList {
                         shape = RoundedCornerShape(5.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                         onClick = {
-                            cancelling = true;
+                            cancelling = true
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -512,7 +536,7 @@ class ReservationList {
      *
      * @return A string version of [target], in YYYY/MM/DD form.
      */
-    private fun csvTimestamp(
+    fun csvTimestamp(
         target: Timestamp
     ) : String {
         return SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(target.toDate())
@@ -566,10 +590,14 @@ class ReservationList {
 object ReservationTags {
     const val EMPTY_SCREEN = "empty_reservations"
     const val EMPTY_TEXT = "empty_reservations_text"
+    const val CHOSEN_ACTIVE_TAB = "chosen_active_reservations"
+    const val CHOSEN_PAST_TAB = "chosen_past_reservations"
+    const val PASSIVE_ACTIVE_TAB = "passive_active_reservations"
+    const val PASSIVE_PAST_TAB = "passive_past_reservations"
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
 @Composable
 private fun ReservationListPreview() {
-    TrailsTheme { ReservationList().ShowList(navController = NavController(LocalContext.current)) }
+    TrailsTheme { ReservationList().ShowList() }
 }

@@ -1,3 +1,9 @@
+// OWNER: Kasey (kcstarlight7)
+// USER STORIES: US 01.05.01, US 01.05.02, US 01.07.02
+// PURPOSE: To display a list of notifications, fetched from the view model.
+//          Was written at first when working on sending notifications for confirmation/cancellation of reservations.
+// OUTSTANDING ISSUES: None known.
+
 package com.example.trails.ui.notification
 
 import android.text.format.DateUtils
@@ -32,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -360,9 +367,9 @@ class NotificationList {
                             containerColor = Color(0xFF1E4234)
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                        modifier = Modifier.height(30.dp)
+                        modifier = Modifier.height(30.dp).testTag("my_reservations")
                     ) {
-                        Text(text = "My Reservations")
+                        Text(text = "My Reservations", color = Color.White)
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     OutlinedButton(

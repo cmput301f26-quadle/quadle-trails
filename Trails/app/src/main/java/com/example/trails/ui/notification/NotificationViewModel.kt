@@ -1,3 +1,9 @@
+// OWNER: Kasey (kcstarlight7)
+// USER STORIES: US 01.05.01, US 01.05.02, US 01.07.02
+// PURPOSE: For sending notifications, and for fetching a user's notifications.
+//          Was written at first when working on sending notifications for confirmation/cancellation of reservations.
+// OUTSTANDING ISSUES: None known.
+
 package com.example.trails.ui.notification
 
 import androidx.lifecycle.ViewModel

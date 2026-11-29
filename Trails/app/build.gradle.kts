@@ -64,6 +64,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.navigation.testing)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.github.doyaaaaaken:kotlin-csv-jvm:1.10.0")
     implementation(platform(libs.androidx.compose.bom))

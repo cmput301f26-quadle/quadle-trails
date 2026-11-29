@@ -18,7 +18,8 @@ coil = "3.6.3"
 osmdroid = "6.1.20"
 foundation = "1.13.0"
 zxingCore = "3.5.3" # added by Neaz, US 02.02.01 / 01.12.01
-zxingEmbedded = "4.3.0" # added by Neaz, US 01.12.01
+zxingEmbedded = "4.3.0"
+navigationTesting = "2.10.2" # added by Neaz, US 01.12.01
 
 [libraries]
 androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
@@ -51,6 +52,7 @@ osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 zxing-android-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
+androidx-navigation-testing = { group = "androidx.navigation", name = "navigation-testing", version.ref = "navigationTesting" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
