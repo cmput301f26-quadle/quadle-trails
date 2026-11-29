@@ -1,11 +1,13 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.01.01, 03.02.01, 03.07.01, 03.09.01, 03.10.01
+// USER STORIES: 03.01.01, 03.02.01, 03.07.01, 03.09.01, 03.10.01, 03.06.01, 03.03.01
 // PURPOSE: Removes campsites and user profiles an administrator takes down,
 //   and everything that depends on them, so no lottery or waitlist entry is
 //   left pointing at something that no longer exists. Also closes policy
 //   reports when the admin removes a reported owner or dismisses the reports,
-//   and removes single ratings that break app policy, keeping the campsite's
-//   average and count in step, or only a rating's review text, keeping its stars.
+//   removes single ratings that break app policy, keeping the campsite's
+//   average and count in step, or only a rating's review text, keeping its stars,
+//   and removes uploaded images, clearing every campsite or profile that uses one
+//   and notifying its owner.
 // Outstanding issues:
 //   - Guests with reservations aren't notified and reservations aren't cancelled
 //     (needs reservations and notifications, Part 4).
@@ -14,14 +16,21 @@
 //     part-way through can leave some lotteries already changed, some of a
 //     removed campsite's ratings already deleted (or a rating deleted before
 //     the campsite's average is saved).
+//   - removeImage is also separate writes: if deleting the file fails after the
+//     campsites and profiles were cleared, it returns the failure with the
+//     references already gone and nobody notified; the file is left in Storage.
 //   - AppContainer still uses FakeRatingRepository; FirestoreRatingRepository
 //     isn't switched on until ratings are seeded in Firestore.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.AppContainer
-import com.example.trails.data.repository.CampsiteRepository
+import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.repository.CampsiteRepository
+import com.example.trails.data.repository.ImageRepository
 import com.example.trails.data.repository.LotteryRepository
+import com.example.trails.data.repository.NotificationRepository
 import com.example.trails.data.repository.RatingRepository
 import com.example.trails.data.repository.ReportRepository
 import com.example.trails.data.repository.UserRepository
@@ -56,6 +65,8 @@ data class ProfileImpact(val name: String, val campsiteCount: Int, val entryCoun
  * @param userRepository where user profiles are stored.
  * @param reportRepository where policy reports against owners are stored.
  * @param ratingRepository where campsite ratings are stored.
+ * @param imageRepository where uploaded images are stored.
+ * @param notificationRepository used to tell owners their photo was removed.
  */
 class AdminRemoval(
     private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
@@ -63,7 +74,9 @@ class AdminRemoval(
     private val waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository,
     private val userRepository: UserRepository = AppContainer.userRepository,
     private val reportRepository: ReportRepository = AppContainer.reportRepository,
-    private val ratingRepository: RatingRepository = AppContainer.ratingRepository
+    private val ratingRepository: RatingRepository = AppContainer.ratingRepository,
+    private val imageRepository: ImageRepository = AppContainer.imageRepository,
+    private val notificationRepository: NotificationRepository = AppContainer.notificationRepository
 ) {
     /**
      * Counts what [removeCampsite] would delete, without changing anything.
@@ -205,6 +218,49 @@ class AdminRemoval(
             ?: throw IllegalArgumentException("Rating not found")
         require(rating.review.isNotBlank()) { "Rating has no review text" }
         ratingRepository.save(rating.copy(review = "", reviewRemoved = true))
+    }
+
+    /**
+     * Removes an image that breaks app policy (US 03.03.01). Every campsite using it is saved
+     * with no photo (nothing else changed), every profile using it has its photo cleared, the
+     * file is deleted from Storage (sample photos that aren't in Storage are skipped by the
+     * repository), and then each affected owner or user gets one IMAGE_REMOVED notification,
+     * unless they opted out of notifications (US 01.10.01).
+     *
+     * @param url the image's URL.
+     * @return success; a failure with nothing changed if [url] is blank or no campsite, profile
+     *   or stored file has it; or a failure if a write fails (see the file's Outstanding issues).
+     */
+    suspend fun removeImage(url: String): Result<Unit> = runCatching {
+        require(url.isNotBlank()) { "Image URL is blank" }
+        val campsites = campsiteRepository.observeAll().first().filter { it.imageUrl == url }
+        val users = userRepository.observeAll().first().filter { it.profileImageUrl == url }
+        val stored = imageRepository.listAll().any { it.url == url }
+        require(campsites.isNotEmpty() || users.isNotEmpty() || stored) { "Image not found" }
+
+        campsites.forEach { campsiteRepository.save(it.copy(imageUrl = null)) }
+        users.forEach { userRepository.updateProfileImage(it.deviceId, null) }
+        imageRepository.delete(url)
+
+        // One notification per person: a campsite owner hears about their campsites, and a user
+        // whose profile photo it was (and who owns none of those campsites) about their profile.
+        val campsitesByOwner = campsites.groupBy { it.ownerId }.filterKeys { it.isNotBlank() }
+        for ((ownerId, owned) in campsitesByOwner) {
+            val names = owned.joinToString(", ") { it.name }
+            notifyImageRemoved(ownerId, "An admin removed the photo on $names because it broke the app policy.")
+        }
+        users.filter { it.deviceId !in campsitesByOwner }.forEach {
+            notifyImageRemoved(it.deviceId, "An admin removed your profile photo because it broke the app policy.")
+        }
+    }
+
+    /**
+     * Sends one IMAGE_REMOVED notification to [userId] unless their profile says they opted out.
+     * The repository checks the opt-out too, as for every other sender.
+     */
+    private suspend fun notifyImageRemoved(userId: String, content: String) {
+        if (userRepository.getById(userId)?.notificationsOptOut == true) return
+        notificationRepository.sendNotif(userId, "Image removed", content, NotificationType.IMAGE_REMOVED, null)
     }
 
     /** Every lottery whose campsiteIds include [campsiteId]. */
