@@ -1,12 +1,15 @@
-// State and greeting logic for the admin's home screen (Figma Scenario 8 · Admin home).
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.04.01, 03.05.01, 03.07.01
-// Outstanding issues: the Images and Logs parts of the Figma home come in Part 4.
+// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.06.01, 03.03.01
+// PURPOSE: State and greeting logic for the admin's home screen (Figma Scenario 8 · Admin home),
+//   including the counts on the Campsites, Profiles and Images tiles.
+// Outstanding issues: none.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.User
+import com.example.trails.data.repository.StoredImage
 import com.google.firebase.Timestamp
 
 /**
@@ -20,6 +23,8 @@ import com.google.firebase.Timestamp
  * @property reportCountLine the card's main line, e.g. "3 policy reports".
  * @property oldestReportLine the card's second line, e.g. "Oldest report: 2 days ago", or null if
  *   no open report has a date.
+ * @property imageCount every image the admin can moderate, shown on the Images tile; the same
+ *   list the Images screen shows under All.
  */
 data class AdminHomeUiState(
     val greeting: String,
@@ -27,7 +32,8 @@ data class AdminHomeUiState(
     val profileCount: Int,
     val openReportCount: Int = 0,
     val reportCountLine: String = "",
-    val oldestReportLine: String? = null
+    val oldestReportLine: String? = null,
+    val imageCount: Int = 0
 )
 
 /**
@@ -52,6 +58,7 @@ fun greeting(hour: Int): String = when {
  * @param hour current hour of the day, 0–23, used to pick the greeting.
  * @param reports every policy report; only the open ones [buildReportedOwners] keeps are counted.
  * @param now the current time, which the report window and the oldest report's age are measured from.
+ * @param storedImages every file in Storage; counted with [buildAdminImages], like the Images screen.
  * @return the state for the given inputs.
  */
 fun buildAdminHomeState(
@@ -60,7 +67,8 @@ fun buildAdminHomeState(
     users: List<User>,
     hour: Int,
     reports: List<Report> = emptyList(),
-    now: Timestamp = Timestamp.now()
+    now: Timestamp = Timestamp.now(),
+    storedImages: List<StoredImage> = emptyList()
 ): AdminHomeUiState {
     val firstName = user?.name?.trim()?.substringBefore(' ').orEmpty()
     val text = if (firstName.isEmpty()) greeting(hour) else "${greeting(hour)}, $firstName"
@@ -73,6 +81,7 @@ fun buildAdminHomeState(
         profileCount = users.size,
         openReportCount = openCount,
         reportCountLine = needsReviewLine(openCount, null, now),
-        oldestReportLine = oldestReportLine(oldestAt, now)
+        oldestReportLine = oldestReportLine(oldestAt, now),
+        imageCount = buildAdminImages(storedImages, campsites, users).size
     )
 }

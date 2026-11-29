@@ -1,31 +1,39 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.01.01, 03.02.01, 03.07.01, 03.09.01, 03.10.01
+// USER STORIES: 03.01.01, 03.02.01, 03.07.01, 03.09.01, 03.10.01, 03.06.01, 03.03.01
 // PURPOSE: Unit tests for AdminRemoval, which removes a campsite or a user
 //   profile together with the campsites, lotteries and waitlist entries that
 //   depend on it (including the campsite's ratings), closes policy reports against a reviewed owner, and removes
 //   single ratings while keeping the campsite's average and count right, or
-//   only a rating's review text while keeping its stars.
+//   only a rating's review text while keeping its stars, and removes uploaded
+//   images, clearing what uses them and notifying the owner.
 // Outstanding issues: none.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.fake.FakeCampsiteRepository
+import com.example.trails.data.fake.FakeImageRepository
 import com.example.trails.data.fake.FakeLotteryRepository
+import com.example.trails.data.fake.FakeNotificationRepository
 import com.example.trails.data.fake.FakeRatingRepository
 import com.example.trails.data.fake.FakeReportRepository
 import com.example.trails.data.fake.FakeUserRepository
 import com.example.trails.data.fake.FakeWaitlistRepository
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
+import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.Rating
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.data.repository.ImageFolder
+import com.example.trails.data.repository.StoredImage
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -168,7 +176,35 @@ class AdminRemovalTest {
     private lateinit var users: FakeUserRepository
     private lateinit var reports: FakeReportRepository
     private lateinit var ratings: FakeRatingRepository
+    private lateinit var images: FakeImageRepository
+    private lateinit var notifications: FakeNotificationRepository
     private lateinit var removal: AdminRemoval
+
+    private fun storage(folder: ImageFolder, name: String) = StoredImage(
+        url = "https://firebasestorage.googleapis.com/v0/b/quadle-trails.appspot.com/o/${folder.path}%2F$name?alt=media",
+        folder = folder,
+        path = "${folder.path}/$name"
+    )
+
+    /** Maya's photo, used by both of her campsites. */
+    private val mayaSitePhoto = storage(ImageFolder.CAMPSITES, "jasper-pines.jpg")
+
+    /** Omar's photo of Tunnel Mountain. */
+    private val tunnelPhoto = storage(ImageFolder.CAMPSITES, "tunnel-mountain.jpg")
+
+    /** Priya's profile photo. */
+    private val priyaPhoto = storage(ImageFolder.PROFILES, "priya.jpg")
+
+    /** An upload nothing uses any more. */
+    private val leftoverPhoto = storage(ImageFolder.CAMPSITES, "old-listing.jpg")
+
+    /** Gives the campsites and Priya their photos, for the removeImage tests. */
+    private suspend fun withPhotos() {
+        campsites.save(pinesRated.copy(imageUrl = mayaSitePhoto.url))
+        campsites.save(wapitiFlats.copy(imageUrl = mayaSitePhoto.url))
+        campsites.save(tunnelRated.copy(imageUrl = tunnelPhoto.url))
+        users.updateProfileImage("device-priya", priyaPhoto.url)
+    }
 
     @Before
     fun setUp() {
@@ -178,7 +214,9 @@ class AdminRemovalTest {
         users = FakeUserRepository(initial = listOf(maya, omar, priya, ava, jordan))
         reports = FakeReportRepository(initial = listOf(mayaPhotos, mayaBooking, mayaOld, omarPhotos))
         ratings = FakeRatingRepository(initial = listOf(priyaTunnelRating, avaTunnelRating, mayaTunnelRating, avaPinesRating))
-        removal = AdminRemoval(campsites, lotteries, waitlist, users, reports, ratings)
+        images = FakeImageRepository(initial = listOf(mayaSitePhoto, tunnelPhoto, priyaPhoto, leftoverPhoto))
+        notifications = FakeNotificationRepository(initial = emptyList())
+        removal = AdminRemoval(campsites, lotteries, waitlist, users, reports, ratings, images, notifications)
     }
 
     // This checks that removing a campsite succeeds and the campsite is gone afterwards.
@@ -514,5 +552,105 @@ class AdminRemovalTest {
         assertNull(ratings.getRating("tunnel-mountain", "device-jordan"))
         assertEquals(3, ratings.observeForCampsite("tunnel-mountain").first().size)
         assertEquals(tunnelRated, campsites.getById("tunnel-mountain"))
+    }
+
+    // This checks that removing a campsite photo clears it from the campsite and deletes the file.
+    @Test
+    fun removeImage_campsitePhoto_clearsImageUrlAndDeletesFile() = runBlocking {
+        withPhotos()
+        assertTrue(removal.removeImage(tunnelPhoto.url).isSuccess)
+        assertNull(campsites.getById("tunnel-mountain")?.imageUrl)
+        assertEquals(listOf(tunnelPhoto.url), images.deleted)
+        assertFalse(images.listAll().any { it.url == tunnelPhoto.url })
+    }
+
+    // This checks that removing a profile photo clears it from the user's profile.
+    @Test
+    fun removeImage_profilePhoto_clearsProfileImage() = runBlocking {
+        withPhotos()
+        assertTrue(removal.removeImage(priyaPhoto.url).isSuccess)
+        assertNull(users.getById("device-priya")?.profileImageUrl)
+        assertEquals(listOf(priyaPhoto.url), images.deleted)
+        val sent = notifications.getNotif("device-priya").single()
+        assertEquals("An admin removed your profile photo because it broke the app policy.", sent.content)
+    }
+
+    // This checks that an owner whose two campsites share the removed photo gets exactly one
+    // IMAGE_REMOVED notification naming both, and nobody else is notified.
+    @Test
+    fun removeImage_notifiesOwnerOnce() = runBlocking {
+        withPhotos()
+        removal.removeImage(mayaSitePhoto.url)
+        val sent = notifications.getNotif("device-maya").single()
+        assertEquals(NotificationType.IMAGE_REMOVED, sent.type)
+        assertEquals("Image removed", sent.title)
+        assertEquals(
+            "An admin removed the photo on Jasper Pines, Wapiti Flats because it broke the app policy.",
+            sent.content
+        )
+        assertTrue(notifications.getNotif("device-omar").isEmpty())
+        assertTrue(notifications.getNotif("device-priya").isEmpty())
+    }
+
+    // This checks that a user who opted out of notifications still loses the photo but gets no
+    // notification (US 01.10.01).
+    @Test
+    fun removeImage_optedOutUser_notNotified() = runBlocking {
+        withPhotos()
+        users.updateNotificationsOptOut("device-priya", true)
+        assertTrue(removal.removeImage(priyaPhoto.url).isSuccess)
+        assertNull(users.getById("device-priya")?.profileImageUrl)
+        assertTrue(notifications.getNotif("device-priya").isEmpty())
+    }
+
+    // This checks that removing a file nothing uses deletes only the file: no campsite or profile
+    // changes and nobody is notified.
+    @Test
+    fun removeImage_unusedFile_deletesFileOnly() = runBlocking {
+        withPhotos()
+        val campsitesBefore = campsites.observeAll().first()
+        val usersBefore = users.observeAll().first()
+        assertTrue(removal.removeImage(leftoverPhoto.url).isSuccess)
+        assertEquals(listOf(leftoverPhoto.url), images.deleted)
+        assertEquals(campsitesBefore, campsites.observeAll().first())
+        assertEquals(usersBefore, users.observeAll().first())
+        assertTrue(listOf("device-maya", "device-omar", "device-priya").all { notifications.getNotif(it).isEmpty() })
+    }
+
+    // This checks that clearing a campsite's photo leaves every other field, such as its rating
+    // average and count, exactly as it was.
+    @Test
+    fun removeImage_otherCampsiteFieldsUnchanged() = runBlocking {
+        withPhotos()
+        removal.removeImage(tunnelPhoto.url)
+        assertEquals(tunnelRated.copy(imageUrl = null), campsites.getById("tunnel-mountain"))
+        assertEquals(wapitiFlats.copy(imageUrl = mayaSitePhoto.url), campsites.getById("wapiti-flats"))
+    }
+
+    // This checks that a blank URL or one no campsite, profile or file has fails with nothing
+    // changed, deleted or sent.
+    @Test
+    fun removeImage_unknownUrl_fails_nothingChanged() = runBlocking {
+        withPhotos()
+        val campsitesBefore = campsites.observeAll().first()
+        val usersBefore = users.observeAll().first()
+        assertTrue(removal.removeImage("https://firebasestorage.googleapis.com/v0/b/x/o/gone.jpg").isFailure)
+        assertTrue(removal.removeImage("  ").isFailure)
+        assertTrue(images.deleted.isEmpty())
+        assertEquals(4, images.listAll().size)
+        assertEquals(campsitesBefore, campsites.observeAll().first())
+        assertEquals(usersBefore, users.observeAll().first())
+        assertTrue(notifications.getNotif("device-maya").isEmpty())
+    }
+
+    // This checks that if deleting the file fails after the references were cleared, the failure
+    // is returned (the steps are separate writes, as the file header says).
+    @Test
+    fun removeImage_deleteFails_returnsFailure() = runBlocking {
+        withPhotos()
+        images.deleteFailure = IllegalStateException("Storage unavailable")
+        assertTrue(removal.removeImage(tunnelPhoto.url).isFailure)
+        assertNull(campsites.getById("tunnel-mountain")?.imageUrl)
+        assertTrue(images.listAll().any { it.url == tunnelPhoto.url })
     }
 }

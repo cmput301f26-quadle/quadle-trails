@@ -8,5 +8,8 @@ enum class NotificationType {
     LOTTERY_LOST,
 
     /** A message an owner sent to everyone on a lottery's waitlist (US 02.10.01). */
-    OWNER_MESSAGE
+    OWNER_MESSAGE,
+
+    /** An admin removed the user's campsite or profile photo for breaking the app policy (US 03.03.01). */
+    IMAGE_REMOVED
 }
