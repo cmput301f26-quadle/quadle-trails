@@ -1,7 +1,7 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.08.01
+// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.08.01, 03.06.01, 03.03.01
 // PURPOSE: Unit tests for buildAdminHomeState() and greeting() on the admin home, including the
-//   notifications sent this week.
+//   notifications sent this week and the Images tile count.
 // Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
@@ -13,6 +13,8 @@ import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.example.trails.data.repository.ImageFolder
+import com.example.trails.data.repository.StoredImage
 import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -159,5 +161,34 @@ class AdminHomeStateTest {
         val notifications = listOf(sent(0, "device-ava"), sent(6, "device-daniel"), sent(8, "device-ava"))
         val state = buildAdminHomeState(admin, campsites, users, 9, now = now, notifications = notifications)
         assertEquals(2, state.notificationsThisWeek)
+    }
+
+    // This checks that the Images tile counts the same images the Images screen lists under All:
+    // stored files plus photos campsites and profiles use, each once.
+    @Test
+    fun imageCount_matchesImageList() {
+        val banff = StoredImage(
+            url = "https://firebasestorage.googleapis.com/v0/b/quadle-trails.appspot.com/o/campsite-images%2Fbanff.jpg?alt=media",
+            folder = ImageFolder.CAMPSITES,
+            path = "campsite-images/banff.jpg"
+        )
+        val leftover = StoredImage(
+            url = "https://firebasestorage.googleapis.com/v0/b/quadle-trails.appspot.com/o/campsite-images%2Fold.jpg?alt=media",
+            folder = ImageFolder.CAMPSITES,
+            path = "campsite-images/old.jpg"
+        )
+        val photoCampsites = listOf(
+            campsites[0].copy(imageUrl = banff.url),
+            campsites[1].copy(imageUrl = "android.resource://com.example.quadletrails/2131230901")
+        )
+        val photoUsers = users.map {
+            if (it.deviceId == "device-ava") it.copy(profileImageUrl = "https://api.dicebear.com/9.x/notionists/png?seed=Ava") else it
+        }
+        val stored = listOf(banff, leftover)
+
+        val state = buildAdminHomeState(admin, photoCampsites, photoUsers, 9, now = now, storedImages = stored)
+
+        assertEquals(buildAdminImages(stored, photoCampsites, photoUsers).size, state.imageCount)
+        assertEquals(4, state.imageCount)
     }
 }

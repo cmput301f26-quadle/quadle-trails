@@ -1,7 +1,8 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.05.01, 03.08.01
+// USER STORIES: 03.05.01, 03.08.01, 03.06.01
 // PURPOSE: Admin list of every user profile with search and role chips (Figma Scenario 8 · Profiles).
-//   Also holds the admin filter chip the Notification logs screen reuses (US 03.08.01).
+//   Also holds the admin filter chip the Notification logs (US 03.08.01) and Images (US 03.06.01)
+//   screens reuse.
 // Outstanding issues: none; profiles are removed from the Profile page (US 03.02.01).
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
@@ -204,7 +205,7 @@ private fun FilterChips(selected: ProfileFilter, onFilterChange: (ProfileFilter)
 
 /**
  * One admin filter chip: green outline, filled green with a check when selected. Shared by the
- * Profiles and Notification logs screens so their chips look the same.
+ * Profiles, Notification logs and Images screens so their chips look the same.
  *
  * @param label the chip's text.
  * @param selected true if this is the chosen filter.

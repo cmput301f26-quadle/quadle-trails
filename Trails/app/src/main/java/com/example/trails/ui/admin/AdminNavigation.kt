@@ -1,10 +1,11 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 01.11.01, 01.13.01, 03.01.01, 03.04.01, 03.05.01, 03.07.01, 03.08.01
+// USER STORIES: 01.11.01, 01.13.01, 03.01.01, 03.04.01, 03.05.01, 03.07.01, 03.08.01, 03.06.01, 03.03.01
 // PURPOSE: Routes and nav graph for the admin screens.
 // Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
+import android.net.Uri
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -25,6 +26,10 @@ import com.example.trails.ui.navigation.requiredId
  * @property ADMIN_POLICY_REVIEW pattern for one owner's Policy review page; build it with
  *   [adminPolicyReview].
  * @property ADMIN_NOTIFICATION_LOG the admin's read-only log of every notification sent.
+ * @property ADMIN_IMAGES the admin's grid of every uploaded image.
+ * @property ADMIN_IMAGE pattern for one image's admin page; build it with [adminImage].
+ * @property IMAGE_REMOVED_RESULT saved-state key the Image page sets on the Images grid's entry
+ *   after a removal, so the grid lists Storage again.
  */
 object AdminRoutes {
     const val POLICY = "policy"
@@ -64,6 +69,18 @@ object AdminRoutes {
     fun adminPolicyReview(userId: String) = "admin_policy_review/$userId"
 
     const val ADMIN_NOTIFICATION_LOG = "admin_notification_log"
+    const val ADMIN_IMAGES = "admin_images"
+    const val ADMIN_IMAGE = "admin_image/{imageUrl}"
+    const val IMAGE_REMOVED_RESULT = "admin_image_removed"
+
+    /**
+     * Route to one image's admin page. The URL is encoded so its slashes and "?" fit in one path
+     * segment; Navigation decodes it again before the destination reads it.
+     *
+     * @param url the image's URL.
+     * @return the route to navigate to.
+     */
+    fun adminImage(url: String) = "admin_image/${Uri.encode(url)}"
 }
 
 /**
@@ -88,4 +105,12 @@ fun NavGraphBuilder.adminGraph(navController: NavController) {
         PolicyReviewScreen(navController, userId = entry.requireArg("userId"))
     }
     composable(AdminRoutes.ADMIN_NOTIFICATION_LOG) { NotificationLogScreen(navController) }
+    composable(AdminRoutes.ADMIN_IMAGES) { entry ->
+        AdminImagesScreen(navController, resultHandle = entry.savedStateHandle)
+    }
+    composable(AdminRoutes.ADMIN_IMAGE, arguments = listOf(requiredId("imageUrl"))) { entry ->
+        // Navigation already decoded the argument; decoding again would turn "%2F" in a
+        // Firebase Storage URL into "/".
+        AdminImageScreen(navController, imageUrl = entry.requireArg("imageUrl"))
+    }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-     USER STORIES: 01.13.01, 03.01.01, 03.02.01, 03.04.01, 03.05.01, 03.07.01, 03.09.01, 03.10.01, 03.08.01
+     USER STORIES: 01.13.01, 03.01.01, 03.02.01, 03.04.01, 03.05.01, 03.07.01, 03.09.01, 03.10.01, 03.08.01, 03.06.01, 03.03.01
      PURPOSE: All user-facing text for the ui/admin screens.
      Outstanding issues: none.
      AI assistance: Used AI (Claude Code) to help write this file. -->
@@ -97,6 +97,25 @@
     <string name="admin_notification_log_empty">No notifications yet</string>
     <string name="admin_notification_log_no_match">No notifications match your search</string>
     <string name="admin_home_notifications_this_week">%1$d sent this week</string>
+
+    <!-- Admin Images screen (US 03.06.01) and Images tile on Admin home -->
+    <string name="admin_images_title">Uploaded images</string>
+    <string name="admin_images_back">Back</string>
+    <string name="admin_images_filter_all">All</string>
+    <string name="admin_images_filter_campsites">Campsites</string>
+    <string name="admin_images_filter_profiles">Profiles</string>
+    <string name="admin_images_empty">No uploaded images</string>
+    <string name="admin_home_images">Images ›</string>
+
+    <!-- Admin Image page and Remove image dialog (US 03.03.01) -->
+    <string name="admin_image_title">Image</string>
+    <string name="admin_image_not_found">This image no longer exists</string>
+    <string name="admin_image_kind_campsite">Campsite photo</string>
+    <string name="admin_image_kind_profile">Profile photo</string>
+    <string name="admin_image_kind_unused">Unused file</string>
+    <string name="admin_image_remove">Remove image</string>
+    <string name="admin_image_remove_title">Remove image?</string>
+    <string name="admin_image_remove_error">Couldn\'t remove this image. Please try again.</string>
 
     <!-- Rating section and Rate campsite sheet (US 01.13.01) -->
     <string name="rating_rate_button">Rate this campsite</string>

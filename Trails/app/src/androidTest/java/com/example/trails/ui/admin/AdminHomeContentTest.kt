@@ -1,6 +1,7 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.11.01, 03.08.01
-// PURPOSE: UI (intent) tests for the admin home screen, including the Notification logs card.
+// USER STORIES: 03.04.01, 03.05.01, 03.07.01, 03.11.01, 03.08.01, 03.06.01, 03.03.01
+// PURPOSE: UI (intent) tests for the admin home screen, including the Images tile and the
+//   Notification logs card.
 // Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
@@ -173,5 +174,30 @@ class AdminHomeContentTest {
         assertEquals(1, notificationLog)
         assertEquals(0, campsites)
         assertEquals(0, messageLog)
+    }
+
+    // This checks that the Images tile shows the image count and reports an images click and
+    // nothing else.
+    @Test
+    fun imagesTile_showsCount_andReportsClick() {
+        var campsites = 0
+        var profiles = 0
+        var images = 0
+        composeRule.setContent {
+            TrailsTheme {
+                AdminHomeContent(
+                    state = state.copy(imageCount = 7),
+                    onCampsitesClick = { campsites++ },
+                    onProfilesClick = { profiles++ },
+                    onImagesClick = { images++ }
+                )
+            }
+        }
+        composeRule.onNodeWithText("7", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Images ›", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(AdminHomeTags.IMAGES).performClick()
+        assertEquals(1, images)
+        assertEquals(0, campsites)
+        assertEquals(0, profiles)
     }
 }
