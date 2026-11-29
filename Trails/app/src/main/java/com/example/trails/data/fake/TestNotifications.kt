@@ -1,3 +1,8 @@
+// OWNER: Kasey (kcstarlight7)
+// USER STORIES: US 01.05.01, US 01.05.02, US 01.07.02
+// PURPOSE: To provide fake/testing notifications when testing the display of notifications related to reservation confirmation/cancellation.
+// OUTSTANDING ISSUES: May no longer work with current version. Testing later in the production shifted to using the Firebase database entirely instead.
+
 package com.example.trails.data.fake
 
 import com.example.trails.data.model.Campsite

@@ -1,3 +1,10 @@
+// OWNER: Kasey (kcstarlight7)
+// USER STORIES: US 01.05.01, US 01.05.02, US 01.06.01, US 01.07.01, US 01.07.02
+// PURPOSE: To handle anything related to reservations, including
+// - getting a list of one user's reservations
+// - watching the list and send the correct notification(s) when change(s) happen
+// OUTSTANDING ISSUES: None known.
+
 package com.example.trails.ui.reservation
 
 import androidx.lifecycle.ViewModel

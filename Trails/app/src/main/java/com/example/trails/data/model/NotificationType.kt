@@ -1,3 +1,8 @@
+// OWNER: Kasey (kcstarlight7)
+// USER STORIES: Anything related to notifications sending/receiving.
+// PURPOSE: For defining the notification types that will/can be sent.
+// OUTSTANDING ISSUES: None known.
+
 package com.example.trails.data.model
 
 enum class NotificationType {
