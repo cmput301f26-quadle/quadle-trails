@@ -168,4 +168,11 @@ class AvailabilityDaysTest {
         val runs = consecutiveRuns(listOf(dayKey(2027, 5, 15), dayKey(2027, 5, 16), dayKey(2027, 5, 20)))
         assertEquals("May 15–16, May 20", formatDayRuns(runs, label))
     }
+
+    @Test
+    fun upcomingDays_dropsPastDays_keepsToday() {
+        val today = dayKey(2026, 11, 30)
+        val days = setOf(dayKey(2026, 11, 24), dayKey(2026, 11, 26), today, dayKey(2026, 12, 5))
+        assertEquals(setOf(today, dayKey(2026, 12, 5)), upcomingDays(days, today))
+    }
 }
