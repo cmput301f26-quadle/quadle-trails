@@ -2,7 +2,7 @@ name: Generate and Update Dokka Documentation
 
 on:
   push:
-    branches: [ main, chitkarsh ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -43,5 +43,5 @@ jobs:
             echo "No documentation changes to commit."
           else
             git commit -m "docs: auto-generate updated Dokka documentation [skip ci]"
-            git push origin HEAD
+            git push origin main
           fi
