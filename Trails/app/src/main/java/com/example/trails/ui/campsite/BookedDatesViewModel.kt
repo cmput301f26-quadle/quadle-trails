@@ -74,7 +74,8 @@ class BookedDatesViewModel(
     /** The screen state; starts loading. */
     val state: StateFlow<BookedDatesUiState> =
         combine(campsites, campsite, reservations, guestNames, choices) { sites, site, active, names, (month, day) ->
-            val available = site?.let { availabilityToDays(it.availability) }.orEmpty()
+            // past days aren't open any more, even if they were marked available (booked ones stay red)
+            val available = upcomingDays(site?.let { availabilityToDays(it.availability) }.orEmpty(), today())
             val booked = bookedDayKeys(active, site?.id)
             BookedDatesUiState(
                 isLoading = false,

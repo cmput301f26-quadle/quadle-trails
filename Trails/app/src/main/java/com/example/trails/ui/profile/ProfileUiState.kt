@@ -1,4 +1,4 @@
-// UI state, form validation and role rules for the profile screens (US 01.09.01, 01.07.03, 01.08.01, 03.11.01).
+// UI state, form validation, sign up and role rules for the profile screens (US 01.09.01, 01.07.03, 01.08.01, 03.11.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help write the role rules for switching modes and becoming a host.
@@ -13,7 +13,7 @@ sealed interface ProfileUiState {
     /** Waiting for the profile to load. */
     data object Loading : ProfileUiState
 
-    /** This device has no profile yet, so the user sees Welcome (US 01.09.01). */
+    /** This device has no finished profile yet, so the user sees Sign up (US 01.09.01). */
     data object NoProfile : ProfileUiState
 
     /**
@@ -35,13 +35,23 @@ sealed interface ProfileUiState {
 }
 
 /**
- * Picks the screen state from the latest profile.
+ * Whether this profile finished signing up: it has a name and an email. Older profiles
+ * created without details count as not signed up, so the user is sent to Sign up.
+ *
+ * @param user the profile.
+ * @return true when name and email are both filled in.
+ */
+fun isSignedUp(user: User): Boolean = user.name.isNotBlank() && user.email.isNotBlank()
+
+/**
+ * Picks the screen state from the latest profile. A missing or unfinished profile means
+ * Sign up, so nobody reaches the campsites without signing up.
  *
  * @param user the profile for this device, or null if there is none.
  * @return [ProfileUiState.NoProfile] or [ProfileUiState.Loaded].
  */
 fun buildProfileState(user: User?): ProfileUiState =
-    if (user == null) ProfileUiState.NoProfile else ProfileUiState.Loaded(user)
+    if (user == null || !isSignedUp(user)) ProfileUiState.NoProfile else ProfileUiState.Loaded(user)
 
 /**
  * Applies a completed deletion on top of the loaded state, so "Profile deleted"
@@ -151,14 +161,52 @@ fun ProfileForm.trimmed(): ProfileForm =
     ProfileForm(name = name.trim(), email = email.trim(), phone = phone.trim())
 
 /**
- * A new profile for a device that has none (US 01.09.01). It starts as an entrant
- * only; other roles are never granted from the app.
+ * A new profile for a device that has none, made at sign up (US 01.09.01). It starts
+ * as an entrant only; other roles are never granted from the app.
  *
  * @param deviceId the device the profile belongs to.
+ * @param form the name, email and phone typed at sign up.
+ * @param photoUrl the uploaded profile photo, or null.
  * @return the profile to save.
  */
-fun newProfileFor(deviceId: String): User =
-    User(deviceId = deviceId, roles = listOf(Role.ENTRANT), activeMode = Role.ENTRANT)
+fun newProfileFor(deviceId: String, form: ProfileForm = ProfileForm(), photoUrl: String? = null): User =
+    User(
+        deviceId = deviceId,
+        name = form.name,
+        email = form.email,
+        phone = form.phone,
+        profileImageUrl = photoUrl,
+        roles = listOf(Role.ENTRANT),
+        activeMode = Role.ENTRANT
+    )
+
+/**
+ * The profile to save at sign up. An unfinished profile that already exists keeps its
+ * roles, mode and settings and only gets the new details; otherwise a new camper profile
+ * is made.
+ *
+ * @param existing the stored profile for this device, or null.
+ * @param deviceId the device the profile belongs to.
+ * @param form the trimmed name, email and phone.
+ * @param photoUrl the uploaded photo, or null to keep the existing one.
+ * @return the profile to save.
+ */
+fun signUpProfile(existing: User?, deviceId: String, form: ProfileForm, photoUrl: String?): User =
+    existing?.copy(
+        name = form.name,
+        email = form.email,
+        phone = form.phone,
+        profileImageUrl = photoUrl ?: existing.profileImageUrl
+    ) ?: newProfileFor(deviceId, form, photoUrl)
+
+/**
+ * Whether the Sign up button can be pressed: name and email are filled in.
+ * Full validation still runs when it is pressed.
+ *
+ * @param form the values typed in.
+ * @return true when both required fields have text.
+ */
+fun canSubmitSignUp(form: ProfileForm): Boolean = form.name.isNotBlank() && form.email.isNotBlank()
 
 /**
  * The modes this user may switch between (US 03.11.01), in the order

@@ -62,7 +62,7 @@ class ComposeNotificationContentTest {
     fun ready_showsRecipientsAndWaitlist() {
         show()
         composeRule.onNodeWithText("New notification").assertIsDisplayed()
-        composeRule.onNodeWithTag(ComposeTags.TO).assertTextContains("To: 3 entrants", substring = true)
+        composeRule.onNodeWithText("To: 3 entrants", substring = true, useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Maya Singh, Daniel Kim, Lena Fischer").assertIsDisplayed()
         composeRule.onNodeWithText("Grande Cache Ridge · June 2027 waitlist").assertIsDisplayed()
     }

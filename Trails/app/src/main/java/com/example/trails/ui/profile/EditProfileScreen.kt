@@ -60,7 +60,6 @@ import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.common.rememberImagePicker
-import com.example.trails.ui.discovery.DiscoveryRoutes
 import com.example.trails.ui.navigation.goToHomeFor
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -71,7 +70,7 @@ import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
 
 /**
- * Connects the profile screen to its ViewModel and navigation. Shows Welcome when the
+ * Connects the profile screen to its ViewModel and navigation. Shows Sign up when the
  * device has no profile, and Profile deleted after a deletion.
  *
  * @param navController used to go back, to the device profile, and to Browse.
@@ -100,14 +99,7 @@ fun EditProfileScreen(
     when (val current = state) {
         ProfileUiState.Loading -> ProfileLoadingContent(modifier)
         is ProfileUiState.Error -> ProfileErrorContent(viewModel::retry, modifier)
-        ProfileUiState.NoProfile -> WelcomeContent(
-            deviceIdLabel = viewModel.deviceIdLabel,
-            onContinue = {
-                viewModel.ensureProfileExists()
-                navController.navigate(DiscoveryRoutes.BROWSE)
-            },
-            modifier = modifier
-        )
+        ProfileUiState.NoProfile -> SignUpScreen(viewModel = viewModel, modifier = modifier)
         ProfileUiState.Deleted -> ProfileDeletedContent(
             onBrowse = {
                 viewModel.onStartOver()
@@ -358,8 +350,18 @@ fun EditProfileContent(
     }
 }
 
+/**
+ * A labelled text field with its validation message; shared by Edit profile and Sign up.
+ *
+ * @param label the label above the field.
+ * @param value the current text.
+ * @param error the problem to show, or null.
+ * @param onChange called as the text changes.
+ * @param tag test tag for the field; the error uses "<tag>_error".
+ * @param keyboardType the keyboard to show.
+ */
 @Composable
-private fun ProfileField(
+internal fun ProfileField(
     label: String,
     value: String,
     error: ProfileFieldError?,
@@ -388,14 +390,15 @@ private fun ProfileField(
     }
 }
 
+/** A one-line status or error message with a test tag. */
 @Composable
-private fun StatusText(text: String, tag: String, color: Color) {
+internal fun StatusText(text: String, tag: String, color: Color) {
     Text(text, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(tag))
 }
 
 /** The message shown for a validation problem. */
 @Composable
-private fun ProfileFieldError.message(): String = stringResource(
+internal fun ProfileFieldError.message(): String = stringResource(
     when (this) {
         ProfileFieldError.NAME_REQUIRED -> R.string.profile_error_name_required
         ProfileFieldError.EMAIL_REQUIRED -> R.string.profile_error_email_required
