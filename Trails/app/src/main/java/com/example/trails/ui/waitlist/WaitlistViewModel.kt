@@ -2,6 +2,7 @@
 // implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.waitlist
 
 import com.google.firebase.Timestamp
@@ -203,6 +204,10 @@ class WaitlistViewModel(
                         if (!fallbackCampsiteId.isNullOrBlank()) {
                             _campsite.value = campsiteRepository.getById(fallbackCampsiteId)
                         }
+                    }
+                    // rolling lottery feature: reconcile overdue invites when loading a rolling lottery
+                    if (isRollingLottery(_campsite.value?.tags)) {
+                        runCatching { waitlistRepository.expireOverdueInvites(currentLotteryId) }
                     }
                     _activeLotteryId.value = currentLotteryId
                 }

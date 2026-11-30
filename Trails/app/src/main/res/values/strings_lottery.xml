@@ -114,6 +114,10 @@
     <string name="lottery_row_booking">Booking</string>
     <string name="lottery_row_winners">Winners</string>
     <string name="lottery_row_waitlist">Waiting list</string>
+    <!-- rolling lottery feature: review summary row labels -->
+    <string name="lottery_row_rolling">Rolling lottery</string>
+    <string name="lottery_rolling_on">On</string>
+    <string name="lottery_rolling_off">Off</string>
     <string name="lottery_draw_automatic">%1$s · automatic</string>
     <string name="lottery_waitlist_up_to">Up to %1$d people</string>
     <string name="lottery_waitlist_up_to_short">Up to %1$d</string>

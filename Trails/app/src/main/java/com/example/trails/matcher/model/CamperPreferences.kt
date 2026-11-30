@@ -2,6 +2,7 @@
 // implements Bonus CampMatch Recommendation Engine
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Matching
+// edited by chitkarsh rathi for campmatch feature for wow factor
 package com.example.trails.matcher.model
 
 /**
@@ -25,4 +26,9 @@ data class CamperPreferences(
     val minOccupancy: Int? = null,
     val prioritizeHighWinOdds: Boolean = true,
     val minRating: Double? = null
-)
+) {
+    // campmatch feature: indicates whether the camper has chosen any preferences for scoring and badges
+    /** True once the camper has configured at least one amenity, budget, party size, or rating preference. */
+    val isConfigured: Boolean
+        get() = preferredTags.isNotEmpty() || maxPricePerNight != null || minOccupancy != null || minRating != null
+}

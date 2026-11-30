@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch feature for wow factor
 // ViewModel controller loading lottery and multi-campsite options for winner selection (MVVM pattern).
 // implements US 01.04.02, US 02.04.02
 // Outstanding issues: None
@@ -15,6 +16,9 @@ import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.ReservationRepository
+import com.example.trails.matcher.data.InMemoryPreferencesRepository
+import com.example.trails.matcher.data.PreferencesRepository
+import com.example.trails.matcher.engine.CampsiteMatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,10 +39,12 @@ sealed interface SelectCampsiteUiState {
      *
      * @property lottery the winning lottery metadata.
      * @property campsites list of campsites included in this lottery.
+     * @property matchScores computed CampMatch scores when the camper has configured preferences.
      */
     data class Success(
         val lottery: Lottery,
-        val campsites: List<Campsite>
+        val campsites: List<Campsite>,
+        val matchScores: Map<String, Int> = emptyMap()
     ) : SelectCampsiteUiState
 
     /**
@@ -63,14 +69,37 @@ class SelectCampsiteViewModel(
     private val userId: String = CurrentUser.id(),
     private val lotteryRepository: LotteryRepository = AppContainer.lotteryRepository,
     private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
-    private val reservationRepository: ReservationRepository = AppContainer.reservationRepository
+    private val reservationRepository: ReservationRepository = AppContainer.reservationRepository,
+    private val preferencesRepository: PreferencesRepository = InMemoryPreferencesRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<SelectCampsiteUiState>(SelectCampsiteUiState.Loading)
     val uiState: StateFlow<SelectCampsiteUiState> = _uiState.asStateFlow()
 
     init {
+        observePreferences()
         loadCampsites()
+    }
+
+    // campmatch feature: keep match scores synchronized with stored camper preferences for multi-site choice
+    private fun observePreferences() {
+        viewModelScope.launch {
+            preferencesRepository.observePreferences().collect { prefs ->
+                val current = _uiState.value
+                if (current is SelectCampsiteUiState.Success) {
+                    val scores = computeScores(current.campsites, prefs)
+                    _uiState.value = current.copy(matchScores = scores)
+                }
+            }
+        }
+    }
+
+    private fun computeScores(
+        sites: List<Campsite>,
+        prefs: com.example.trails.matcher.model.CamperPreferences = preferencesRepository.getPreferences()
+    ): Map<String, Int> {
+        if (!prefs.isConfigured) return emptyMap()
+        return sites.associate { it.id to CampsiteMatcher.calculateMatch(it, prefs).matchPercentage }
     }
 
     /**
@@ -108,7 +137,11 @@ class SelectCampsiteViewModel(
                 if (sites.isEmpty()) {
                     _uiState.value = SelectCampsiteUiState.Error("No campsites found for this lottery.")
                 } else {
-                    _uiState.value = SelectCampsiteUiState.Success(lottery, sites)
+                    _uiState.value = SelectCampsiteUiState.Success(
+                        lottery = lottery,
+                        campsites = sites,
+                        matchScores = computeScores(sites)
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.value = SelectCampsiteUiState.Error(e.message ?: "Failed to load campsites.")

@@ -2,6 +2,7 @@
 // implements US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.fake
 
 import com.example.trails.data.model.WaitlistEntry
@@ -319,5 +320,62 @@ class FakeWaitlistRepositoryTest {
         assertEquals(1, replacements.size)
         assertEquals("waiting-1", replacements.first().userId)
         assertEquals(WaitlistStatus.WON, replacements.first().status)
+    }
+
+    // rolling lottery feature: verify lost entrants act as fallback pool when no waiting entries remain
+    @Test
+    fun autoRollOnDecline_fallsBackToLostEntrantsWhenNoWaitingRemain(): Unit = runBlocking {
+        val winnerEntry = WaitlistEntry(
+            userId = "winner-user",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WON,
+            rulesAccepted = true
+        )
+        val lostEntry = WaitlistEntry(
+            userId = "lost-user",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.LOST,
+            rulesAccepted = true
+        )
+        repo.save(winnerEntry)
+        repo.save(lostEntry)
+
+        val newWinner = repo.autoRollOnDecline(lotteryId, "winner-user")
+
+        assertEquals(WaitlistStatus.DECLINED, repo.getEntry(lotteryId, "winner-user")?.status)
+        assertNotNull(newWinner)
+        assertEquals("lost-user", newWinner?.userId)
+        assertEquals(WaitlistStatus.WON, newWinner?.status)
+    }
+
+    // rolling lottery feature: verify overdue won entries auto-decline and promote replacement with invite deadline
+    @Test
+    fun expireOverdueInvites_declinesExpiredWinnerAndPromotesReplacementWithDeadline(): Unit = runBlocking {
+        val pastExpiry = Timestamp(Date(System.currentTimeMillis() - 60_000L))
+        repo.save(
+            WaitlistEntry(
+                userId = "overdue-winner",
+                lotteryId = lotteryId,
+                status = WaitlistStatus.WON,
+                rulesAccepted = true,
+                inviteExpiresAt = pastExpiry
+            )
+        )
+        repo.save(
+            WaitlistEntry(
+                userId = "next-camper",
+                lotteryId = lotteryId,
+                status = WaitlistStatus.LOST,
+                rulesAccepted = true
+            )
+        )
+
+        val replacements = repo.expireOverdueInvites(lotteryId)
+
+        assertEquals(WaitlistStatus.DECLINED, repo.getEntry(lotteryId, "overdue-winner")?.status)
+        assertEquals(1, replacements.size)
+        assertEquals("next-camper", replacements.first().userId)
+        assertEquals(WaitlistStatus.WON, replacements.first().status)
+        assertNotNull(replacements.first().inviteExpiresAt)
     }
 }

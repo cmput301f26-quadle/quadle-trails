@@ -2,6 +2,7 @@
 // implements US 01.01.06, US 01.02.01, US 01.02.02
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.model
 
 import com.google.firebase.Timestamp
@@ -28,7 +29,9 @@ data class WaitlistEntry(
     val joinedAt: Timestamp? = null,
     val status: WaitlistStatus = WaitlistStatus.WAITING,
     val rulesAcceptedAt: Timestamp? = null,
-    val rulesAccepted: Boolean = rulesAcceptedAt != null
+    val rulesAccepted: Boolean = rulesAcceptedAt != null,
+    // rolling lottery feature: stores invite acceptance deadline so timed-out spots roll forward
+    val inviteExpiresAt: Timestamp? = null
 ) {
     // checks required fields when joining or updating
     // returns map of error messages

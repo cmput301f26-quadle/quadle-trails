@@ -5,6 +5,7 @@
 //  tab after the draw, not at the moment of the draw; there are no system push notifications.
 // AI assistance: Used AI to help write the result wording rules and the send-once check.
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.notification
 
 import com.example.trails.data.model.Lottery
@@ -12,14 +13,20 @@ import com.example.trails.data.model.Notification
 import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.model.WaitlistStatus
+import com.example.trails.data.model.formatRollingDate
+import com.example.trails.data.model.formatRollingDateTime
+import com.example.trails.data.model.isWithinRollingWindow
+import com.example.trails.data.model.rollingCutoffMillis
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.NotificationRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.ui.waitlist.isRollingLottery
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import java.util.Date
 
 /** Value of [Lottery.drawStatus] before the draw has started. */
 const val DRAW_PENDING = "PENDING"
@@ -46,33 +53,61 @@ fun lotteryResultNotification(
     lottery: Lottery,
     entry: WaitlistEntry,
     campsiteName: String,
-    now: Timestamp
+    now: Timestamp,
+    isRolling: Boolean = false
 ): Notification? {
     val multi = lottery.campsiteIds.size > 1
     val place = (if (multi) lottery.name else campsiteName).ifBlank { lottery.name }.ifBlank { "your lottery" }
     val block = lottery.name.ifBlank { place }
     // bug fixed by chitkarsh rathi: attach lottery and campsite ids to win notifications for booking screen navigation
     val firstCampsiteId = lottery.campsiteIds.firstOrNull().orEmpty()
+    val nowMs = now.toDate().time
     return when (entry.status) {
-        WaitlistStatus.WON -> Notification(
-            recipient = entry.userId,
-            title = if (multi) "You're a multi site winner!" else "You've won the lottery for $place",
-            content = if (multi) "$block\nYou won access to this lottery. Select which campsite and dates to book."
-            else "$block\nYour next trip is one step closer. Select your dates to complete your booking.",
-            timestamp = now,
-            type = if (multi) NotificationType.LOTTERY_MULTI else NotificationType.LOTTERY_SINGLE,
-            related = null,
-            lotteryId = lottery.id,
-            campsiteId = firstCampsiteId
-        )
-        WaitlistStatus.LOST -> Notification(
-            recipient = entry.userId,
-            title = "Lottery not picked for $place this time",
-            content = "$block\nYou were not selected for $place this time.",
-            timestamp = now,
-            type = NotificationType.LOTTERY_LOST,
-            related = null
-        )
+        WaitlistStatus.WON -> {
+            // rolling lottery feature: include invite response deadline and expiry timestamp on win notifications
+            val deadlineLine = entry.inviteExpiresAt?.let {
+                "\nRespond by ${formatRollingDateTime(it.toDate().time)} or your spot rolls to the next camper."
+            }.orEmpty()
+            Notification(
+                recipient = entry.userId,
+                title = if (multi) "You're a multi site winner!" else "You've won the lottery for $place",
+                content = (if (multi) "$block\nYou won access to this lottery. Select which campsite and dates to book."
+                else "$block\nYour next trip is one step closer. Select your dates to complete your booking.") + deadlineLine,
+                timestamp = now,
+                type = if (multi) NotificationType.LOTTERY_MULTI else NotificationType.LOTTERY_SINGLE,
+                related = null,
+                lotteryId = lottery.id,
+                campsiteId = firstCampsiteId,
+                expiresAt = entry.inviteExpiresAt
+            )
+        }
+        WaitlistStatus.LOST -> {
+            // rolling lottery feature: emit "not picked yet" notification with cutoff date while rolling window is active
+            if (isRolling && lottery.isWithinRollingWindow(nowMs)) {
+                val cutoffMs = lottery.rollingCutoffMillis()
+                val untilText = cutoffMs?.let(::formatRollingDate) ?: "the booking cutoff"
+                Notification(
+                    recipient = entry.userId,
+                    title = "Not picked yet for $place",
+                    content = "$block\nYou weren't picked in the initial draw, but this site uses Rolling Lottery — you stay eligible for openings until $untilText unless you withdraw.",
+                    timestamp = now,
+                    type = NotificationType.LOTTERY_LOST,
+                    related = null,
+                    lotteryId = lottery.id,
+                    campsiteId = firstCampsiteId,
+                    expiresAt = cutoffMs?.let { Timestamp(Date(it)) }
+                )
+            } else {
+                Notification(
+                    recipient = entry.userId,
+                    title = "Lottery not picked for $place this time",
+                    content = "$block\nYou were not selected for $place this time.",
+                    timestamp = now,
+                    type = NotificationType.LOTTERY_LOST,
+                    related = null
+                )
+            }
+        }
         else -> null
     }
 }
@@ -113,8 +148,10 @@ class LotteryResultNotifier(
             // One lottery failing (e.g. offline) must not stop the others.
             try {
                 val entry = waitlist.getEntry(lottery.id, userId) ?: continue
-                val campsiteName = lottery.campsiteIds.firstOrNull()?.let { campsites.getById(it)?.name }.orEmpty()
-                val notification = lotteryResultNotification(lottery, entry, campsiteName, clock()) ?: continue
+                val siteObjects = lottery.campsiteIds.mapNotNull { campsites.getById(it) }
+                val campsiteName = siteObjects.firstOrNull()?.name.orEmpty()
+                val isRolling = siteObjects.any { isRollingLottery(it.tags) }
+                val notification = lotteryResultNotification(lottery, entry, campsiteName, clock(), isRolling = isRolling) ?: continue
                 if (notifications.sendOnce(lotteryResultKey(lottery.id, userId), notification)) sent++
             } catch (e: CancellationException) {
                 throw e

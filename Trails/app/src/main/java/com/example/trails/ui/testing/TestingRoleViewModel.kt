@@ -1,3 +1,4 @@
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.testing
 
 import androidx.lifecycle.SavedStateHandle
@@ -38,8 +39,11 @@ class TestingRoleViewModel(
     init {
         // The ViewModel survives rotation; saved state also restores after process death.
         savedState.get<String>("testing_role")?.let { name ->
-            if (name == THIS_DEVICE) selectThisDevice()
-            else Role.entries.find { it.name == name }?.let(::selectRole)
+            when (name) {
+                THIS_DEVICE -> selectThisDevice()
+                ENTRANT_2_KEY -> selectSecondCamper()
+                else -> Role.entries.find { it.name == name }?.let(::selectRole)
+            }
         }
     }
 
@@ -50,24 +54,34 @@ class TestingRoleViewModel(
      * @param role the testing role picked in the dialog.
      */
     fun selectRole(role: Role) {
+        val id = when (role) {
+            Role.ENTRANT -> TestUsers.ENTRANT_ID
+            Role.OWNER -> TestUsers.OWNER_ID
+            Role.ADMIN -> TestUsers.ADMIN_ID
+        }
+        startSampleSession(id, role, savedKey = role.name)
+    }
+
+    // rolling lottery feature: allow launching debug sessions as second sample camper (alex)
+    /** Starts a session as the second sample camper (Alex) for testing rolling-lottery replacements. */
+    fun selectSecondCamper() {
+        startSampleSession(TestUsers.ENTRANT_2_ID, Role.ENTRANT, savedKey = ENTRANT_2_KEY)
+    }
+
+    private fun startSampleSession(id: String, role: Role, savedKey: String) {
         if (_state.value.loading || _state.value.ready) return
         _state.value = TestingRoleState(loading = true)
         viewModelScope.launch {
             try {
-                val id = when (role) {
-                    Role.ENTRANT -> TestUsers.ENTRANT_ID
-                    Role.OWNER -> TestUsers.OWNER_ID
-                    Role.ADMIN -> TestUsers.ADMIN_ID
-                }
                 signInQuietly()
                 // Put back any sample profile that is missing (first run on a fresh Firestore,
-                // or a tester deleted it), so admin and owner screens have all three people.
+                // or a tester deleted it), so admin, owner and rolling-lottery screens have all sample people.
                 TestUsers.all.forEach { sample ->
                     if (users.getById(sample.deviceId) == null) users.save(sample)
                 }
                 users.updateActiveMode(id, role)
                 activateUser(id)
-                savedState["testing_role"] = role.name
+                savedState["testing_role"] = savedKey
                 _state.value = TestingRoleState(ready = true)
             } catch (e: CancellationException) {
                 throw e
@@ -101,6 +115,9 @@ class TestingRoleViewModel(
 
 /** Saved-state value meaning "use this device's real identity". */
 private const val THIS_DEVICE = "DEVICE"
+
+/** Saved-state value meaning "use the second sample camper (Alex)". */
+private const val ENTRANT_2_KEY = "ENTRANT_2"
 
 /**
  * What the testing dialog shows.

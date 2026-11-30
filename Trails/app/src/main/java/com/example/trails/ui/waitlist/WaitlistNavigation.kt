@@ -2,15 +2,13 @@
 // implements US 01.01.06, US 01.02.01, US 01.04.01, US 01.04.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for campmatch feature for wow factor
 package com.example.trails.ui.waitlist
 
 import com.example.trails.ui.ownernotify.OwnerNotifyRoutes
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.example.trails.matcher.ui.CampMatchNavigation
-import com.example.trails.matcher.ui.campMatchDestination
-import com.example.trails.ui.discovery.DiscoveryRoutes
 import com.example.trails.ui.navigation.requireArg
 import com.example.trails.ui.navigation.requiredId
 
@@ -106,15 +104,4 @@ fun NavGraphBuilder.waitlistGraph(navController: NavController) {
             guests = entry.requireArg("guests").toIntOrNull() ?: 1
         )
     }
-
-    // Bonus CampMatch Recommendation Engine destination
-    campMatchDestination(
-        onBack = { navController.popBackStack() },
-        onCampsiteClick = { campsiteId ->
-            navController.navigate(DiscoveryRoutes.campsiteDetails(campsiteId))
-        },
-        onJoinLotteryClick = { lotteryId ->
-            navController.navigate(WaitlistRoutes.lotteryWaitlist(lotteryId))
-        }
-    )
 }

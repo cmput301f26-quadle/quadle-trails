@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch and rolling lottery features for wow factor
 // UI Controller composable displaying waitlist status, rules agreement, and join/leave lottery actions (UI Controller in MVVM).
 // implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.01, US 01.04.02, US 01.04.03, US 02.04.02, US 02.11.01
 // Outstanding issues: None
@@ -53,9 +54,8 @@ import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
-import com.example.trails.matcher.ui.CampMatchBanner
-import com.example.trails.matcher.ui.CampMatchButton
-import com.example.trails.matcher.ui.CampMatchNavigation
+import com.example.trails.data.model.formatRollingDate
+import com.example.trails.data.model.rollingCutoffMillis
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -131,9 +131,6 @@ fun WaitlistScreen(
         onDeclineWinClick = {
             viewModel.declineWin()
         },
-        onOpenCampMatch = {
-            CampMatchNavigation.navigateToCampMatch(navController)
-        },
         modifier = modifier
     )
 }
@@ -157,7 +154,6 @@ fun WaitlistScreen(
  *  who else entered (campers don't).
  * @param onClaimWinClick callback triggered when a winner clicks to claim their reservation.
  * @param onDeclineWinClick callback triggered when a winner clicks to decline their lottery win.
- * @param onOpenCampMatch callback triggered to open the CampMatch recommendation screen.
  * @param modifier optional [Modifier] for layout adjustments.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,7 +168,6 @@ fun WaitlistContent(
     onViewEntrants: (String) -> Unit = {},
     onClaimWinClick: () -> Unit = {},
     onDeclineWinClick: () -> Unit = {},
-    onOpenCampMatch: () -> Unit = {},
     // bug fixed by chitkarsh rathi: remove duplicate modifier parameter from merge conflict resolution
     modifier: Modifier = Modifier,
     canViewEntrants: Boolean = true
@@ -185,13 +180,7 @@ fun WaitlistContent(
             TrailsTopBar(
                 title = "Join Lottery",
                 onBack = onBack,
-                backTestTag = "waitlist_back_button",
-                actions = {
-                    CampMatchButton(
-                        onClick = onOpenCampMatch,
-                        modifier = Modifier.testTag("waitlist_camp_match_button")
-                    )
-                }
+                backTestTag = "waitlist_back_button"
             )
         },
         containerColor = Night,
@@ -324,9 +313,12 @@ fun WaitlistContent(
                     }
                 }
 
+                // rolling lottery feature: show rolling lottery cutoff date badge on waitlist screen
                 if (campsite?.tags?.any { it.equals(RollingLotteryConstants.TAG, ignoreCase = true) } == true) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    RollingLotteryBadge()
+                    RollingLotteryBadge(
+                        cutoffDateText = lottery?.rollingCutoffMillis()?.let(::formatRollingDate)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -461,11 +453,6 @@ fun WaitlistContent(
 
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-
-                CampMatchBanner(
-                    onClick = onOpenCampMatch,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
 
                 // secondary cancel action
                 OutlinedButton(

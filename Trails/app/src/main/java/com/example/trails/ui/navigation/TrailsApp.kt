@@ -4,6 +4,7 @@
 // Outstanding issues: the mode switcher (US 03.11.01) is Aarav's; it should call
 //  goToHomeFor(newMode) after saving the new activeMode.
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch feature for wow factor
 package com.example.trails.ui.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -78,6 +79,15 @@ private fun TrailsShell(mode: Role) {
                                 launchSingleTop = true
                                 restoreState = true
                             }
+                        }
+                    } else if (tab == BottomNavTab.HOME) {
+                        // bug fixed by chitkarsh rathi: tapping Home from My Reservations (or Home sub-screens) pops cleanly back without saving/restoring them onto Home
+                        navController.navigate(routeFor(tab, mode)) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = selectedTab(route) != BottomNavTab.HOME && route != NotificationRoutes.RESERVATION_LIST
+                            }
+                            launchSingleTop = true
+                            restoreState = false
                         }
                     } else {
                         navController.navigate(routeFor(tab, mode)) {

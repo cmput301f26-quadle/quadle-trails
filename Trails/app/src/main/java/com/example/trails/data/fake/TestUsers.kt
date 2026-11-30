@@ -1,5 +1,6 @@
 // Sample users for each role; the admin also holds Owner and Camper (US 03.11.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // Outstanding issues: None currently known.
 package com.example.trails.data.fake
 
@@ -14,6 +15,10 @@ import com.example.trails.data.model.User
 object TestUsers {
     /** Device id of the sample camper. */
     const val ENTRANT_ID = "device-entrant-001"
+
+    // rolling lottery feature: second sample camper identity used for testing rolling decline and refill
+    /** Device id of the second sample camper used for rolling-lottery replacement testing. */
+    const val ENTRANT_2_ID = "device-entrant-002"
 
     /** Device id of the sample owner. */
     const val OWNER_ID = "device-owner-001"
@@ -32,6 +37,14 @@ object TestUsers {
             phone = "780-555-0142",
             profileImageUrl = avatar("Priya"),
             createdAt = daysFromNow(-30)
+        ),
+        User(
+            deviceId = ENTRANT_2_ID,
+            name = "Alex Rivera",
+            email = "alex.rivera@example.com",
+            phone = "780-555-0198",
+            profileImageUrl = avatar("Alex"),
+            createdAt = daysFromNow(-25)
         ),
         User(
             deviceId = OWNER_ID,

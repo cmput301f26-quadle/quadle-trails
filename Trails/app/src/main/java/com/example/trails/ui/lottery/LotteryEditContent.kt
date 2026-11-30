@@ -1,4 +1,5 @@
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // USER STORIES: 02.04.06 (update lottery), plus Delete lottery while nobody has joined
 // PURPOSE: Edit lottery on one screen: name, a settings card whose rows open sheets, and the
 //  winners stepper showing what changed (Figma F20).
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.trails.R
+import com.example.trails.ui.waitlist.RollingLotteryEnrollmentToggle
 
 /** Sheets the edit screen can open besides the period pickers. */
 private enum class EditSheet { CAMPSITES, WAITLIST }
@@ -66,6 +68,14 @@ internal fun LotteryEditBody(state: LotteryFormUiState, actions: LotteryFormActi
         // Problems other than the name, which shows under its own field.
         (state.problems - LotteryField.NAME).values.forEach { ErrorText(problemText(it)) }
         WinnersEditCard(draft.numWinners, state.original?.numWinners, actions.onWinnersChange)
+        // rolling lottery feature: toggle rolling auto-refill and cutoff days when editing a lottery
+        RollingLotteryEnrollmentToggle(
+            enrolled = state.isRollingLotteryEnabled,
+            onEnrolledChange = actions.onRollingLotteryChange,
+            cutoffDaysBeforeBooking = draft.rollingCutoffDaysBeforeBooking,
+            onCutoffDaysChange = actions.onRollingCutoffDaysChange,
+            bookingStartMillis = draft.bookingStart
+        )
         Spacer(Modifier.height(4.dp))
         DeleteLotterySection(state.entrantCount, state.isDeleting, onConfirm = actions.onDelete)
     }

@@ -2,6 +2,7 @@
 // implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.repository
 
 import com.example.trails.data.model.WaitlistEntry
@@ -177,4 +178,14 @@ interface WaitlistRepository {
      * @return the list of newly drawn replacement [WaitlistEntry] records.
      */
     suspend fun reconcileExpiredInvites(lotteryId: String, expiredUserIds: List<String>): List<WaitlistEntry>
+
+    // rolling lottery feature: expire overdue winning invitations and roll vacant spots forward
+    /**
+     * Checks WON waitlist entries whose invite deadline ([WaitlistEntry.inviteExpiresAt]) has passed
+     * and reconciles them so overdue invitations cannot be held indefinitely.
+     */
+    suspend fun expireOverdueInvites(
+        lotteryId: String,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<WaitlistEntry> = emptyList()
 }

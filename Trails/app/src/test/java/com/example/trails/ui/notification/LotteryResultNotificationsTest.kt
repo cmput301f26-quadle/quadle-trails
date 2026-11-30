@@ -3,6 +3,7 @@
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help write tests for the win / lose notification rules.
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.notification
 
 import com.example.trails.data.fake.FakeCampsiteRepository
@@ -173,5 +174,23 @@ class LotteryResultNotificationsTest {
     fun sync_blankUser_sendsNothing() = runTest {
         val notifications = FakeNotificationRepository(emptyList())
         assertEquals(0, notifier(listOf(banffDraw), emptyList(), notifications).sync(""))
+    }
+
+    // rolling lottery feature: verify lost entries inside rolling window emit "not picked yet" notification with cutoff deadline
+    @Test
+    fun lost_rollingLotteryWithinCutoff_saysNotPickedYetAndAttachesLotteryId() {
+        val futureBooking = Timestamp(Date(now.toDate().time + 10L * 86_400_000L))
+        val rollingDraw = banffDraw.copy(bookingStart = futureBooking, rollingCutoffDaysBeforeBooking = 2)
+        val n = lotteryResultNotification(
+            rollingDraw,
+            entry(rollingDraw, WaitlistStatus.LOST),
+            "Tunnel Mountain Site 14",
+            now,
+            isRolling = true
+        )!!
+        assertEquals("Not picked yet for Tunnel Mountain Site 14", n.title)
+        assertTrue(n.content.contains("Rolling Lottery"))
+        assertEquals(rollingDraw.id, n.lotteryId)
+        assertTrue(n.expiresAt != null)
     }
 }

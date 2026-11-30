@@ -2,9 +2,11 @@
 // implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // outstanding issues: none
 // owner: chitkarsh (chitkarshrathi) - waitlist & booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // used antigravity to scaffold this in-memory test fake
 package com.example.trails.data.fake
 
+import com.example.trails.data.model.DEFAULT_INVITE_WINDOW_MS
 import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.repository.RulesNotAcceptedException
@@ -142,14 +144,25 @@ class FakeWaitlistRepository(
         checkFailure()
         if (count <= 0) return emptyList()
 
+        // bug fixed by chitkarsh rathi: pick from WAITING first and fall back to LOST entries on post-draw rolling refills
         val waitingEntries = entries.value
             .filter { it.lotteryId == lotteryId && it.status == WaitlistStatus.WAITING }
+        val drawnFromWaiting = waitingEntries.shuffled(random).take(count)
+        val remainingNeeded = count - drawnFromWaiting.size
+        val drawnFromLost = if (remainingNeeded > 0) {
+            entries.value
+                .filter { it.lotteryId == lotteryId && it.status == WaitlistStatus.LOST }
+                .shuffled(random)
+                .take(remainingNeeded)
+        } else {
+            emptyList()
+        }
 
-        if (waitingEntries.isEmpty()) return emptyList()
+        val drawn = drawnFromWaiting + drawnFromLost
+        if (drawn.isEmpty()) return emptyList()
 
-        // Fair random lottery draw across the remaining waiting pool
-        val drawn = waitingEntries.shuffled(random).take(count)
-        val promoted = drawn.map { it.copy(status = WaitlistStatus.WON) }
+        val expiresAt = Timestamp(Date(System.currentTimeMillis() + DEFAULT_INVITE_WINDOW_MS))
+        val promoted = drawn.map { it.copy(status = WaitlistStatus.WON, inviteExpiresAt = expiresAt) }
         promoted.forEach { save(it) }
         return promoted
     }
@@ -169,5 +182,23 @@ class FakeWaitlistRepository(
             updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
         }
         return drawLotteryRound(lotteryId, expiredUserIds.size)
+    }
+
+    // rolling lottery feature: expire overdue won invites in test double and promote next replacement
+    override suspend fun expireOverdueInvites(
+        lotteryId: String,
+        nowMillis: Long
+    ): List<WaitlistEntry> {
+        checkFailure()
+        val overdueIds = entries.value
+            .filter {
+                it.lotteryId == lotteryId &&
+                    it.status == WaitlistStatus.WON &&
+                    it.inviteExpiresAt != null &&
+                    it.inviteExpiresAt.toDate().time <= nowMillis
+            }
+            .map { it.userId }
+        if (overdueIds.isEmpty()) return emptyList()
+        return reconcileExpiredInvites(lotteryId, overdueIds)
     }
 }

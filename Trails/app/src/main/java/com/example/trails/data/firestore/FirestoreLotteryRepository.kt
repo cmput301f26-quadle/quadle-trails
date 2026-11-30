@@ -1,5 +1,6 @@
 // Firestore-backed LotteryRepository for the lotteries collection.
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // Outstanding issues:
 //  - A listener error closes the flow; screens should show an error state.
 //  - Switch AppContainer to this together with the Firestore campsite repository, so a
@@ -65,11 +66,13 @@ class FirestoreLotteryRepository(
                     "Registration has closed."
                 }
                 // Never overwrite a server draw or accepted collaborators with a stale form.
+                // rolling lottery feature: persist owner rolling cutoff days when updating an existing lottery
                 tx.update(doc, mapOf(
                     "name" to lottery.name, "campsiteIds" to lottery.campsiteIds,
                     "registrationStart" to lottery.registrationStart, "registrationEnd" to lottery.registrationEnd,
                     "bookingStart" to lottery.bookingStart, "bookingEnd" to lottery.bookingEnd,
-                    "numWinners" to lottery.numWinners, "waitlistCapacity" to lottery.waitlistCapacity
+                    "numWinners" to lottery.numWinners, "waitlistCapacity" to lottery.waitlistCapacity,
+                    "rollingCutoffDaysBeforeBooking" to lottery.rollingCutoffDaysBeforeBooking
                 ))
             }.await()
         }

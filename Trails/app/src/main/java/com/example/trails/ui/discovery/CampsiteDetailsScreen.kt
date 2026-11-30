@@ -1,4 +1,5 @@
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // USER STORIES: 01.01.05
 // PURPOSE: Shows a campsite's details to an entrant.
 // Outstanding issues: the Compose preview skips the live map because osmdroid has no storage there.
@@ -27,8 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +55,8 @@ import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.model.Campsite
+import com.example.trails.data.model.formatRollingDate
+import com.example.trails.data.model.rollingCutoffMillis
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.ui.admin.RatingSection
 import com.example.trails.ui.campsite.CampsiteFormFields
@@ -59,6 +66,8 @@ import com.example.trails.ui.campsite.formatDateRange
 import com.example.trails.ui.campsite.formatRating
 import com.example.trails.ui.theme.TrailsTheme
 import com.example.trails.ui.waitlist.JoinLotterySection
+import com.example.trails.ui.waitlist.RollingLotteryBadge
+import com.example.trails.ui.waitlist.isRollingLottery
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -245,6 +254,22 @@ private fun DetailsBody(campsite: Campsite, campsiteId: String, navController: N
             } else {
                 StatTile("–", stringResource(R.string.discovery_card_no_rating), Modifier.weight(1f))
             }
+        }
+
+        // rolling lottery feature: display rolling lottery auto-refill badge and cutoff date on campsite details
+        if (isRollingLottery(campsite.tags)) {
+            var cutoffDateText by remember(campsite.activeLotteryId) { mutableStateOf<String?>(null) }
+            val inspection = LocalInspectionMode.current
+            LaunchedEffect(campsite.activeLotteryId, inspection) {
+                val lid = campsite.activeLotteryId
+                if (!inspection && !lid.isNullOrBlank()) {
+                    cutoffDateText = runCatching {
+                        AppContainer.lotteryRepository.getById(lid)?.rollingCutoffMillis()?.let(::formatRollingDate)
+                    }.getOrNull()
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            RollingLotteryBadge(cutoffDateText = cutoffDateText)
         }
 
         Section(stringResource(R.string.discovery_section_about)) { Body(campsite.description) }

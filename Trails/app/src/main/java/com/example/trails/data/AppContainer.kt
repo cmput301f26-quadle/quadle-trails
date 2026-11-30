@@ -1,7 +1,9 @@
 // Single place that decides which repository implementation the app uses.
 // OWNER: shared — anyone can add via a small PR reviewed by any teammate.
+// edited by chitkarsh rathi for campmatch and rolling lottery features for wow factor
 package com.example.trails.data
 
+import android.content.Context
 import com.example.trails.data.fake.FakeReportRepository
 import com.example.trails.data.fake.FakeUserRepository
 import com.example.trails.data.firestore.FirebaseImageRepository
@@ -23,6 +25,8 @@ import com.example.trails.data.repository.ReportRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.matcher.data.LocalPreferencesRepository
+import com.example.trails.matcher.data.PreferencesRepository
 
 /** Holds the one repository of each kind that the whole app uses. */
 object AppContainer {
@@ -61,4 +65,13 @@ object AppContainer {
     val notificationRepository: NotificationRepository by lazy { FirestoreNotificationRepository() }
     // Messages — Neaz.
     val messageRepository: MessageRepository by lazy { FirestoreMessageRepository() }
+
+    // campmatch feature: shared preferences repository persisted across home and selection screens
+    private var cachedPreferencesRepository: PreferencesRepository? = null
+
+    /** Returns the shared persistent CampMatch [PreferencesRepository] backed by SharedPreferences. */
+    fun preferencesRepository(context: Context): PreferencesRepository =
+        cachedPreferencesRepository ?: LocalPreferencesRepository(context.applicationContext).also {
+            cachedPreferencesRepository = it
+        }
 }

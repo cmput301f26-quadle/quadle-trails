@@ -2,6 +2,7 @@
 // implements Bonus CampMatch Recommendation Engine
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Matching
+// edited by chitkarsh rathi for campmatch feature for wow factor
 package com.example.trails.matcher.ui
 
 import androidx.compose.foundation.background
@@ -16,12 +17,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.trails.ui.theme.Ember
-import com.example.trails.ui.theme.Night
+import com.example.trails.ui.theme.Mist
+import com.example.trails.ui.theme.NightSurface
 import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
 
@@ -50,21 +55,22 @@ fun MatchScoreBadge(
 ) {
     val clamped = score.coerceIn(0, 100)
 
-    val (containerColor, contentColor, borderColor) = when {
+    // campmatch feature: render constant white CampMatch label with dynamic border and score color
+    val (scoreColor, borderColor, containerColor) = when {
         clamped >= 70 -> Triple(
-            TrailGreen.copy(alpha = 0.20f),
             TrailGreen,
-            TrailGreen.copy(alpha = 0.60f)
+            TrailGreen.copy(alpha = 0.70f),
+            NightSurface
         )
         clamped >= 40 -> Triple(
-            Ember.copy(alpha = 0.15f),
             Ember,
-            Ember.copy(alpha = 0.50f)
+            Ember.copy(alpha = 0.70f),
+            NightSurface
         )
         else -> Triple(
-            Color.White.copy(alpha = 0.08f),
-            Color.White.copy(alpha = 0.60f),
-            Color.White.copy(alpha = 0.20f)
+            Mist,
+            Mist.copy(alpha = 0.55f),
+            NightSurface
         )
     }
 
@@ -77,10 +83,15 @@ fun MatchScoreBadge(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "$clamped% Match",
-            color = contentColor,
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Medium)) {
+                    append("CampMatch ")
+                }
+                withStyle(SpanStyle(color = scoreColor, fontWeight = FontWeight.Bold)) {
+                    append("$clamped")
+                }
+            },
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
             fontSize = 11.sp,
             modifier = Modifier.testTag("match_score_text")
         )
