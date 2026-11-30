@@ -10,9 +10,22 @@ import com.google.firebase.Timestamp
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.TimeZone
 
 class ReservationListLogicsTest {
+
+    @Before
+    fun setUp() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Chicago"))
+    }
+
+    @After
+    fun tearDown() {
+        TimeZone.setDefault(null)
+    }
 
     @Test
     fun checkCSVTimeStampConvert() {
