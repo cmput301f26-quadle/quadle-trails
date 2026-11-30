@@ -3,11 +3,13 @@
 // PURPOSE: To display a list of notifications, fetched from the view model.
 //          Was written at first when working on sending notifications for confirmation/cancellation of reservations.
 // OUTSTANDING ISSUES: None known.
+// bugs were fixed by chitkarsh rathi
 
 package com.example.trails.ui.notification
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,6 +55,7 @@ import com.example.trails.data.model.Notification
 import com.example.trails.data.model.NotificationType
 import com.example.trails.ui.lottery.millis
 import com.example.trails.ui.reservation.ReservationList
+import com.example.trails.ui.waitlist.WaitlistRoutes
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -94,17 +97,35 @@ class NotificationList {
                         )
                     }
 
-                    NotificationType.LOTTERY_SINGLE -> LotteryWinCard(item) {
-                        navController.navigate(
-                            NotificationRoutes.RESERVATION_LIST
-                        )
-                    }
+                    // bug fixed by chitkarsh rathi: wire lottery single to reserve dates and lottery multi to choose site matching figma 367:2409
+                    NotificationType.LOTTERY_SINGLE -> LotteryWinCard(
+                        target = item,
+                        actionButtonText = "Select Dates",
+                        onActionClick = {
+                            val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
+                            val targetCampsiteId = item.campsiteId.ifBlank { item.related?.campsiteId.orEmpty() }
+                            if (targetLotteryId.isNotBlank() && targetCampsiteId.isNotBlank()) {
+                                navController.navigate(WaitlistRoutes.reserveDates(targetLotteryId, targetCampsiteId))
+                            } else if (targetLotteryId.isNotBlank()) {
+                                navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
+                            } else {
+                                navController.navigate(NotificationRoutes.RESERVATION_LIST)
+                            }
+                        }
+                    )
 
-                    NotificationType.LOTTERY_MULTI -> LotteryWinCard(item) {
-                        navController.navigate(
-                            NotificationRoutes.RESERVATION_LIST
-                        )
-                    }
+                    NotificationType.LOTTERY_MULTI -> LotteryWinCard(
+                        target = item,
+                        actionButtonText = "Choose Site",
+                        onActionClick = {
+                            val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
+                            if (targetLotteryId.isNotBlank()) {
+                                navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
+                            } else {
+                                navController.navigate(NotificationRoutes.RESERVATION_LIST)
+                            }
+                        }
+                    )
 
                     NotificationType.RESERVE_CONFIRM -> ReserveCard(item, false) {
                         navController.navigate(
@@ -118,9 +139,9 @@ class NotificationList {
                         )
                     }
 
-                    NotificationType.OWNER_MESSAGE -> LotteryWinCard(item) {}
+                    NotificationType.OWNER_MESSAGE -> LotteryWinCard(item)
 
-                    NotificationType.IMAGE_REMOVED -> LotteryWinCard(item) {}
+                    NotificationType.IMAGE_REMOVED -> LotteryWinCard(item)
                 }
             }
         }
@@ -130,10 +151,15 @@ class NotificationList {
      * Helper function to render a card for a lottery win notification.
      *
      * @param target Notification to render.
-     * @param toReservations Lambda for the "My Reservations" button.
+     * @param actionButtonText Optional button text for winner booking action.
+     * @param onActionClick Lambda invoked when the winner action button is clicked.
      */
     @Composable
-    private fun LotteryWinCard(target: Notification, toReservations: () -> Unit) {
+    private fun LotteryWinCard(
+        target: Notification,
+        actionButtonText: String? = null,
+        onActionClick: (() -> Unit)? = null
+    ) {
         val relativeTime = DateUtils.getRelativeTimeSpanString(target.timestamp.millis() as Long, System.currentTimeMillis(),
             DateUtils.MINUTE_IN_MILLIS)
 
@@ -152,7 +178,7 @@ class NotificationList {
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(top = 15.dp)
-                .padding(bottom = 5.dp))
+                .padding(bottom = 12.dp))
             {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -172,13 +198,37 @@ class NotificationList {
                     )
                 }
                 Spacer(modifier = Modifier.size(10.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
+                // bug fixed by chitkarsh rathi: add action button matching figma node 367:2409 to navigate to booking flow
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = relativeTime.toString(),
                         fontSize = 12.sp,
                         color = Color.Gray,
                         fontStyle = FontStyle.Italic
                     )
+                    if (!actionButtonText.isNullOrBlank() && onActionClick != null) {
+                        OutlinedButton(
+                            shape = RoundedCornerShape(5.dp),
+                            border = BorderStroke(1.dp, Color(0xFF1EB155)),
+                            onClick = onActionClick,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF1E4234)
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            modifier = Modifier.height(30.dp).testTag("lottery_action_button")
+                        ) {
+                            Text(
+                                text = actionButtonText,
+                                color = Color(0xFF21AB55),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -2,6 +2,7 @@
 // implements US 01.04.01, US 01.04.02, US 02.11.01
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.waitlist
 
 import androidx.compose.foundation.background
@@ -340,6 +341,12 @@ fun ConfirmReservationScreen(
                                         return@launch
                                     }
 
+                                    // bug fixed by chitkarsh rathi: calculate final price dynamically to avoid 0 price race condition
+                                    val resolvedSite = campsite ?: campsiteRepository.getById(campsiteId)
+                                    val resolvedNightlyRate = resolvedSite?.pricePerNight ?: pricePerNight
+                                    val computedTotal = resolvedNightlyRate * nights
+                                    val finalTotal = if (computedTotal > 0) computedTotal else totalPrice
+
                                     // create and persist confirmed reservation (story 02.11.01)
                                     val newReservation = Reservation(
                                         id = UUID.randomUUID().toString(),
@@ -349,7 +356,7 @@ fun ConfirmReservationScreen(
                                         partySize = guests,
                                         startDate = dayKeyToTimestamp(startKey),
                                         endDate = dayKeyToTimestamp(endKey),
-                                        totalPrice = totalPrice,
+                                        totalPrice = finalTotal,
                                         rulesAccepted = true,
                                         rulesAcceptedAt = now,
                                         createdAt = now,
@@ -367,14 +374,16 @@ fun ConfirmReservationScreen(
                                     }
 
                                     navController.popBackStack()
-                                } catch (_: Exception) {
-                                    // ignore transient failure and re-enable button
+                                } catch (e: Exception) {
+                                    // bug fixed by chitkarsh rathi: show user error message on failure
+                                    errorMessage = e.message ?: "Failed to confirm reservation. Please check your network connection."
                                 } finally {
                                     isSubmitting = false
                                 }
                             }
                         },
-                        enabled = isChecked && !isSubmitting,
+                        // bug fixed by chitkarsh rathi: button enabled only when campsite is loaded to avoid 0 price race condition
+                        enabled = isChecked && !isSubmitting && campsite != null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -416,8 +425,9 @@ fun ConfirmReservationScreen(
                         .padding(12.dp)
                         .testTag("confirm_reservation_error_banner")
                 ) {
+                    // bug fixed by chitkarsh rathi: replace force unwrap with safe string call
                     Text(
-                        text = errorMessage!!,
+                        text = errorMessage.orEmpty(),
                         color = Ember,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium

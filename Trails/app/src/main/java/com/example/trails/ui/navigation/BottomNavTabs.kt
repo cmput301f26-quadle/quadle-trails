@@ -5,6 +5,7 @@
 //   app policy, camping guidelines) keeps the Settings tab highlighted.
 // Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.navigation
 
 import com.example.trails.data.model.Role
@@ -12,6 +13,7 @@ import com.example.trails.ui.admin.AdminRoutes
 import com.example.trails.ui.campsite.CampsiteRoutes
 import com.example.trails.ui.discovery.DiscoveryRoutes
 import com.example.trails.ui.messaging.MessagingRoutes
+import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.profile.ProfileRoutes
 
 /** The four tabs on the bottom bar; the same for every role. */
@@ -63,7 +65,9 @@ fun routeFor(tab: BottomNavTab, mode: Role): String = when (tab) {
  */
 fun selectedTab(route: String?): BottomNavTab? = when (route) {
     null -> null
-    ShellRoutes.NOTIFICATIONS -> BottomNavTab.NOTIFICATIONS
+    // bug fixed by chitkarsh rathi: treat reservation list entered from notifications as notifications tab
+    ShellRoutes.NOTIFICATIONS,
+    NotificationRoutes.RESERVATION_LIST -> BottomNavTab.NOTIFICATIONS
     ShellRoutes.MESSAGES,
     MessagingRoutes.CHAT -> BottomNavTab.MESSAGES
     ShellRoutes.SETTINGS,

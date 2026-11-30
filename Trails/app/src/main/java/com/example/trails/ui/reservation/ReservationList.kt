@@ -2,6 +2,7 @@
 // USER STORIES: US 01.06.01, 01.06.02, 01.07.01
 // PURPOSE: To display a list of user reservations, and render all buttons related, including the cancellation.
 // Outstanding issues: None known.
+// bugs were fixed by chitkarsh rathi
 
 package com.example.trails.ui.reservation
 
@@ -242,22 +243,23 @@ class ReservationList {
                     modifier =
                         Modifier
                 ) {
+                    // bug fixed by chitkarsh rathi: define campsite photo container matching figma 367:3077 to prevent leaking
                     Column(
                         modifier = Modifier
-                            .padding(top = 15.dp)
-                            .padding(bottom = 5.dp)
-                            .padding(start = 20.dp)
-                            .weight(0.25F)
+                            .padding(top = 5.dp, bottom = 5.dp, end = 12.dp)
                     ) {
                         AsyncImage(
                             model = campsite?.imageUrl,
                             contentDescription = "Image of the campsite",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.widthIn(max = 200.dp).heightIn(max = 200.dp)
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                         )
                     }
                     Column(
-                        modifier = Modifier.weight(0.75F)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             campsite?.name?.let {
@@ -284,9 +286,14 @@ class ReservationList {
                                 fontSize = 12.sp,
                             )
                         }
+                        // bug fixed by chitkarsh rathi: fallback to calculated campsite rate if reservation total price is 0
+                        val nights = NotificationList().daysBetween(target.startDate, target.endDate)
+                        val calculatedPrice = (campsite?.pricePerNight ?: 0.0) * nights
+                        val finalPrice = if (target.totalPrice > 0.0) target.totalPrice else calculatedPrice
+                        val priceText = if (finalPrice % 1.0 == 0.0) "$${finalPrice.toInt()} total" else "$${"%.2f".format(finalPrice)} total"
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "${target.partySize} guests · $${target.totalPrice} total",
+                                text = "${target.partySize} guests · $priceText",
                                 fontSize = 12.sp,
                                 color = Color.Gray
                             )
