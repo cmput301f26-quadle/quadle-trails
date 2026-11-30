@@ -3,6 +3,7 @@
 // OWNER: Aarav (aarav-kapoor-cs) — Notifications
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help implement the live notification list with loading and error states.
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.notification
 
 import androidx.lifecycle.ViewModel

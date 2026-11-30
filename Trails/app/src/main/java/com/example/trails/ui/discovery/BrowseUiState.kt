@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
 // USER STORIES: 01.01.01, 01.01.02
 // PURPOSE: Filter rules for the entrant browse list. Plain Kotlin so it can be unit-tested.
@@ -17,7 +18,7 @@ import java.util.TimeZone
  * The same shape is used for the filters on the list and for the draft on the filters page.
  * A blank field means that filter is not applied.
  *
- * @property query keyword matched against the name, location, description, and tags.
+ * @property query keyword matched against the name, location, and tags.
  * @property location text matched against the campsite's location name.
  * @property guestsText minimum number of guests, as typed. Non-numeric text is ignored.
  * @property arriveMillis start of the date filter, or null when unset. UTC midnight from the date picker.
@@ -73,7 +74,7 @@ fun buildBrowseList(campsites: List<Campsite>, filters: BrowseFilters): List<Cam
 /**
  * Checks whether a campsite matches a keyword.
  *
- * The keyword is compared, ignoring case, with the name, location, description, and tags.
+ * The keyword is compared, ignoring case, with the name, location, and tags.
  *
  * @param campsite the campsite to test.
  * @param query the keyword, already trimmed. A blank keyword matches every campsite.
@@ -81,9 +82,9 @@ fun buildBrowseList(campsites: List<Campsite>, filters: BrowseFilters): List<Cam
  */
 fun matchesQuery(campsite: Campsite, query: String): Boolean {
     if (query.isEmpty()) return true
+    // bug fixed by chitkarsh rathi: match only name, location, and tags to prevent noisy false positives from descriptions or source links
     return campsite.name.contains(query, ignoreCase = true) ||
         campsite.locationName.contains(query, ignoreCase = true) ||
-        campsite.description.contains(query, ignoreCase = true) ||
         campsite.tags.any { it.contains(query, ignoreCase = true) }
 }
 

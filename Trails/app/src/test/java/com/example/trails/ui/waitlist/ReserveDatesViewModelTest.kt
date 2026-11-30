@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // Unit test suite verifying ReserveDatesViewModel date availability, guest counts, and decline operations (MVVM pattern).
 // implements US 01.04.01, US 01.04.02, US 01.04.03
 // Outstanding issues: None
@@ -261,5 +262,40 @@ class ReserveDatesViewModelTest {
         // day1 and day2 are already past, so only day3 and day4 can be booked
         assertEquals(setOf(day3, day4), viewModel.uiState.value.availableDays)
         assertEquals(setOf(day3, day4), viewModel.uiState.value.openDays)
+    }
+
+    // bug fixed by chitkarsh rathi: verify that an existing active reservation marks invitation expired and blocks canproceed
+    @Test
+    fun init_alreadyBooked_marksExpiredAndBlocksProceed() {
+        val existingRes = Reservation(
+            id = "res-existing-1",
+            userId = userId,
+            campsiteId = campsiteId,
+            lotteryId = lotteryId,
+            status = ReservationStatus.ACTIVE
+        )
+        val bookedRepo = FakeReservationRepository(initial = listOf(existingRes))
+
+        val viewModel = ReserveDatesViewModel(
+            lotteryId = lotteryId,
+            campsiteId = campsiteId,
+            userId = userId,
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = campsiteRepo,
+            reservationRepository = bookedRepo,
+            waitlistRepository = waitlistRepo,
+            userRepository = userRepo,
+            today = { day1 }
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onNameChange("Priya")
+        viewModel.onEmailChange("priya@example.com")
+        viewModel.onPhoneChange("555-1234")
+        viewModel.onDayTapped(day2)
+
+        assertTrue(viewModel.uiState.value.isExpired)
+        assertFalse(viewModel.uiState.value.canProceed)
+        assertEquals("This invitation has expired. You have already booked a reservation for this lottery.", viewModel.uiState.value.errorMessage)
     }
 }

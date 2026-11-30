@@ -2,6 +2,7 @@
 // USER STORIES: US 01.06.01, 01.06.02, 01.07.01
 // PURPOSE: To display a list of user reservations, and render all buttons related, including the cancellation.
 // Outstanding issues: None known.
+// bugs were fixed by chitkarsh rathi
 
 package com.example.trails.ui.reservation
 
@@ -93,6 +94,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -242,22 +244,23 @@ class ReservationList {
                     modifier =
                         Modifier
                 ) {
+                    // bug fixed by chitkarsh rathi: define campsite photo container matching figma 367:3077 to prevent leaking
                     Column(
                         modifier = Modifier
-                            .padding(top = 15.dp)
-                            .padding(bottom = 5.dp)
-                            .padding(start = 20.dp)
-                            .weight(0.25F)
+                            .padding(top = 5.dp, bottom = 5.dp, end = 12.dp)
                     ) {
                         AsyncImage(
                             model = campsite?.imageUrl,
                             contentDescription = "Image of the campsite",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.widthIn(max = 200.dp).heightIn(max = 200.dp)
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                         )
                     }
                     Column(
-                        modifier = Modifier.weight(0.75F)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             campsite?.name?.let {
@@ -284,9 +287,14 @@ class ReservationList {
                                 fontSize = 12.sp,
                             )
                         }
+                        // bug fixed by chitkarsh rathi: fallback to calculated campsite rate if reservation total price is 0
+                        val nights = NotificationList().daysBetween(target.startDate, target.endDate)
+                        val calculatedPrice = (campsite?.pricePerNight ?: 0.0) * nights
+                        val finalPrice = if (target.totalPrice > 0.0) target.totalPrice else calculatedPrice
+                        val priceText = if (finalPrice % 1.0 == 0.0) "$${finalPrice.toInt()} total" else "$${"%.2f".format(finalPrice)} total"
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "${target.partySize} guests · $${target.totalPrice} total",
+                                text = "${target.partySize} guests · $priceText",
                                 fontSize = 12.sp,
                                 color = Color.Gray
                             )
@@ -535,13 +543,18 @@ class ReservationList {
      * Helper for timestamp to insert into a .csv file.
      *
      * @param target Timestamp to convert/format.
+     * @param timeZone Timezone used to format dates; defaults to device timezone.
      *
      * @return A string version of [target], in YYYY/MM/DD form.
      */
+    // bug fixed by chitkarsh rathi: use device default timezone so dates match device-local midnight across utc and dst
     fun csvTimestamp(
-        target: Timestamp
+        target: Timestamp,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) : String {
-        return SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(target.toDate())
+        val format = SimpleDateFormat("yyyy/MM/dd", Locale.US)
+        format.timeZone = timeZone
+        return format.format(target.toDate())
     }
 
     /**
@@ -554,27 +567,27 @@ class ReservationList {
      *
      * @param start Start of the date range to convert.
      * @param end End of the date range to convert.
+     * @param timeZone Timezone used to format dates; defaults to device timezone.
      */
+    // bug fixed by chitkarsh rathi: use device default timezone so stays match device-local saved dates on utc emulators
     fun timestampToString(
         start: Timestamp,
         end: Timestamp,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) : String {
         val startDate = start.toDate()
         val endDate = end.toDate()
-        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-        val normalFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
-        val sameMonth = SimpleDateFormat("dd", Locale.getDefault())
+        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { this.timeZone = timeZone }
+        val normalFormat = SimpleDateFormat("MMM dd", Locale.US).apply { this.timeZone = timeZone }
+        val sameMonth = SimpleDateFormat("dd", Locale.US).apply { this.timeZone = timeZone }
 
-        val calendar = Calendar.getInstance()
+        val calendar = Calendar.getInstance(timeZone)
         calendar.time = startDate
         val startYear = calendar.get(Calendar.YEAR)
         val startMonth = calendar.get(Calendar.MONTH)
         calendar.time = endDate
         val endYear = calendar.get(Calendar.YEAR)
         val endMonth = calendar.get(Calendar.MONTH)
-
-        println("$startYear $endYear")
-        println("$startMonth $endMonth")
 
         return if (startYear != endYear) {
             "${bothYearShowing.format(startDate)} - ${bothYearShowing.format(endDate)}"

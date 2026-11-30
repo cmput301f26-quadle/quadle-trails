@@ -2,6 +2,7 @@
 // OWNER: Aarav (aarav-kapoor-cs) — Notifications
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help write tests for the win / lose notification rules.
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.notification
 
 import com.example.trails.data.fake.FakeCampsiteRepository
@@ -68,6 +69,9 @@ class LotteryResultNotificationsTest {
         assertEquals(NotificationType.LOTTERY_SINGLE, n.type)
         assertTrue(n.content.startsWith("May long weekend"))
         assertEquals(now, n.timestamp)
+        // bug fixed by chitkarsh rathi: verify notification attaches lottery and campsite ids
+        assertEquals(banffDraw.id, n.lotteryId)
+        assertEquals(TestCampsites.BANFF_ID, n.campsiteId)
     }
 
     @Test
@@ -75,6 +79,9 @@ class LotteryResultNotificationsTest {
         val n = lotteryResultNotification(rockiesDraw, entry(rockiesDraw, WaitlistStatus.WON), "Tunnel Mountain Site 14", now)!!
         assertEquals("You're a multi site winner!", n.title)
         assertEquals(NotificationType.LOTTERY_MULTI, n.type)
+        // bug fixed by chitkarsh rathi: verify multi-site notification attaches lottery id
+        assertEquals(rockiesDraw.id, n.lotteryId)
+        assertEquals(TestCampsites.BANFF_ID, n.campsiteId)
     }
 
     @Test
