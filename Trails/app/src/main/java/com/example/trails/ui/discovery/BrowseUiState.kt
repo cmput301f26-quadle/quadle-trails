@@ -116,7 +116,8 @@ fun matchesGuests(campsite: Campsite, guests: Int?): Boolean {
 }
 
 /**
- * Checks whether a campsite is available on any day in the picked range.
+ * Checks whether a campsite is available on every day in the picked range, so the whole
+ * stay fits (a campsite open Dec 1–31 doesn't match Dec 1 – Jan 17).
  *
  * Both ends are included. If only one end is set, that single day is the whole range.
  * A campsite with no availability dates does not match a date filter.
@@ -134,7 +135,7 @@ fun matchesDates(campsite: Campsite, arriveMillis: Long?, leaveMillis: Long?): B
     val leave = leaveMillis?.let(::datePickerDayKey)
     val from = minOf(arrive ?: leave!!, leave ?: arrive!!)
     val to = maxOf(arrive ?: leave!!, leave ?: arrive!!)
-    return (from..to).any { it in open }
+    return (from..to).all { it in open }
 }
 
 /**
@@ -150,3 +151,17 @@ fun datePickerDayKey(millis: Long): Long {
     val utc = GregorianCalendar(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
     return dayKey(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH) + 1, utc.get(Calendar.DAY_OF_MONTH))
 }
+
+/**
+ * The check-in and check-out after the entrant taps [tapped] in the filters calendar.
+ * The first tap sets check-in; a tap on or after check-in sets check-out (same day means a
+ * one-day range); a tap before check-in, or once both are set, starts a new range.
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param start current check-in day key, or null.
+ * @param end current check-out day key, or null.
+ * @param tapped the day key tapped.
+ * @return the new check-in and check-out (check-out null while picking).
+ */
+fun nextBrowseRange(start: Long?, end: Long?, tapped: Long): Pair<Long?, Long?> =
+    if (start == null || end != null || tapped < start) tapped to null else start to tapped

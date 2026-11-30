@@ -1,5 +1,5 @@
 // OWNER: Skanda (skandarajeev) — Lottery Setup
-// USER STORIES: supports 02.04.06
+// USER STORIES: supports 02.04.06; links to 02.09.01, 02.10.01, 02.10.02 (owner waitlist actions)
 // PURPOSE: The owner's view of one lottery: status, what happens next, timeline and settings,
 //  with Edit until the draw (Figma F19 Scheduled, F22 Changes saved, F23 Registration open,
 //  F24 Winners drawn, F25 No entrants).
@@ -11,6 +11,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,8 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.fake.TestLotteries
+import com.example.trails.ui.ownernotify.OwnerNotifyRoutes
+import com.example.trails.ui.waitlist.WaitlistRoutes
 import com.example.trails.ui.theme.TrailsTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -81,7 +84,10 @@ fun LotteryDetailsScreen(
         deleteState = deleteState,
         onDelete = viewModel::onDelete,
         onDismissDeleteError = viewModel::onDismissDeleteError,
-        onSharing = { navController.navigate(LotteryRoutes.lotterySharing(lotteryId)) }
+        onSharing = { navController.navigate(LotteryRoutes.lotterySharing(lotteryId)) },
+        onEntrants = { navController.navigate(WaitlistRoutes.waitlistEntrants(lotteryId)) },
+        onNotify = { navController.navigate(OwnerNotifyRoutes.compose(lotteryId)) },
+        onSentNotifications = { navController.navigate(OwnerNotifyRoutes.SENT) }
     )
 }
 
@@ -96,6 +102,10 @@ fun LotteryDetailsScreen(
  * @param deleteState progress of Delete lottery, offered when nobody entered a closed lottery.
  * @param onDelete called after the owner confirms Delete lottery.
  * @param onDismissDeleteError called when the "Couldn't delete" message is closed.
+ * @param onSharing called when "Invite other owners" is tapped.
+ * @param onEntrants called when "View entrants" is tapped (US 02.09.01).
+ * @param onNotify called when "Notify entrants" is tapped (US 02.10.01).
+ * @param onSentNotifications called when "Sent notifications" is tapped (US 02.10.02).
  */
 @Composable
 fun LotteryDetailsContent(
@@ -108,7 +118,10 @@ fun LotteryDetailsContent(
     deleteState: DeleteUiState = DeleteUiState(),
     onDelete: () -> Unit = {},
     onDismissDeleteError: () -> Unit = {},
-    onSharing: () -> Unit = {}
+    onSharing: () -> Unit = {},
+    onEntrants: () -> Unit = {},
+    onNotify: () -> Unit = {},
+    onSentNotifications: () -> Unit = {}
 ) {
     val loaded = state as? LotteryDetailsUiState.Loaded
     Scaffold(
@@ -138,7 +151,7 @@ fun LotteryDetailsContent(
             LotteryDetailsUiState.NotFound -> Box(inner.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.lottery_not_found), style = LotteryType.Body, color = LotteryColors.Muted, textAlign = TextAlign.Center)
             }
-            is LotteryDetailsUiState.Loaded -> DetailsBody(state, savedMessage, deleteState.isDeleting, onDelete, onSharing, inner)
+            is LotteryDetailsUiState.Loaded -> DetailsBody(state, savedMessage, deleteState.isDeleting, onDelete, onSharing, OwnerActions(onEntrants, onNotify, onSentNotifications), inner)
         }
     }
     if (deleteState.failed) DeleteFailedDialog(onRetry = onDelete, onDismiss = onDismissDeleteError)
@@ -151,6 +164,7 @@ private fun DetailsBody(
     isDeleting: Boolean,
     onDelete: () -> Unit,
     onSharing: () -> Unit,
+    actions: OwnerActions,
     modifier: Modifier
 ) {
     val lottery = state.lottery
@@ -180,6 +194,9 @@ private fun DetailsBody(
                 if (state.isCreator) DeleteLotterySection(state.entrantCount, isDeleting, onConfirm = onDelete)
             }
         }
+        if (state.status != LotteryStatus.SCHEDULED && state.status != LotteryStatus.NO_ENTRANTS) {
+            EntrantActions(state.entrantCount, actions)
+        }
         if (state.pendingInvites.isNotEmpty()) PendingApprovalCard(state)
         LotteryButton(stringResource(R.string.lottery_sharing_title), onClick = onSharing)
         if (lottery.collaborationLocked) Text(stringResource(R.string.lottery_sharing_locked), style = LotteryType.Hint, color = LotteryColors.Muted)
@@ -187,6 +204,45 @@ private fun DetailsBody(
             DetailsTimeline(state)
             SettingsCard(state)
         }
+    }
+}
+
+/** What the owner can do with the waitlist from this page. */
+private data class OwnerActions(
+    val onEntrants: () -> Unit,
+    val onNotify: () -> Unit,
+    val onSentNotifications: () -> Unit
+)
+
+/**
+ * View entrants (US 02.09.01), Notify entrants (02.10.01) and Sent notifications (02.10.02),
+ * so the owner reaches them from their own lottery instead of the camper's join screen.
+ * Written in assistance with Claude AI by Anthropic.
+ */
+@Composable
+private fun EntrantActions(entrantCount: Int, actions: OwnerActions) {
+    LotteryCard(spacing = 8.dp) {
+        LotteryButton(
+            pluralStringResource(R.plurals.lottery_view_entrants, entrantCount, entrantCount),
+            onClick = actions.onEntrants,
+            modifier = Modifier.testTag(LotteryTags.VIEW_ENTRANTS)
+        )
+        LotteryButton(
+            stringResource(R.string.lottery_notify_entrants),
+            onClick = actions.onNotify,
+            enabled = entrantCount > 0,
+            modifier = Modifier.testTag(LotteryTags.NOTIFY_ENTRANTS)
+        )
+        Text(
+            stringResource(R.string.lottery_sent_notifications),
+            style = LotteryType.Action,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(onClick = actions.onSentNotifications)
+                .padding(4.dp)
+                .testTag(LotteryTags.SENT_NOTIFICATIONS)
+        )
     }
 }
 

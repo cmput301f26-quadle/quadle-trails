@@ -46,4 +46,11 @@ class FakeLotteryRepository(initial: List<Lottery> = TestLotteries.all) : Lotter
         failure?.let { failure = null; throw it }
         lotteries.update { list -> list.filterNot { it.id == id } }
     }
+
+    override suspend fun removeCampsite(lotteryId: String, campsiteId: String) {
+        failure?.let { failure = null; throw it }
+        lotteries.update { list ->
+            list.map { if (it.id == lotteryId) it.copy(campsiteIds = it.campsiteIds - campsiteId) else it }
+        }
+    }
 }

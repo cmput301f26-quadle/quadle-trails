@@ -35,4 +35,11 @@ interface LotteryRepository {
      * nobody is on its waiting list first, so no entries are left pointing at it.
      */
     suspend fun delete(id: String)
+
+    /**
+     * Takes [campsiteId] out of the lottery's campsites, whatever state the lottery is in.
+     * For an admin removing a campsite (US 03.01.01), so unlike [save] it skips the owner's
+     * edit checks (locked, drawn or closed lotteries). Written in assistance with Claude AI by Anthropic.
+     */
+    suspend fun removeCampsite(lotteryId: String, campsiteId: String)
 }
