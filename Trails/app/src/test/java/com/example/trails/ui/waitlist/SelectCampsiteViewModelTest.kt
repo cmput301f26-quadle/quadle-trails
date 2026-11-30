@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // Unit test suite verifying SelectCampsiteViewModel data retrieval and state mapping (MVVM pattern).
 // implements US 01.04.02, US 02.04.02
 // Outstanding issues: None
@@ -6,8 +7,11 @@ package com.example.trails.ui.waitlist
 
 import com.example.trails.data.fake.FakeCampsiteRepository
 import com.example.trails.data.fake.FakeLotteryRepository
+import com.example.trails.data.fake.FakeReservationRepository
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
+import com.example.trails.data.model.Reservation
+import com.example.trails.data.model.ReservationStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -126,5 +130,33 @@ class SelectCampsiteViewModelTest {
         assertTrue(state is SelectCampsiteUiState.Error)
         val error = state as SelectCampsiteUiState.Error
         assertEquals("No campsites found for this lottery.", error.message)
+    }
+
+    // bug fixed by chitkarsh rathi: verify that already booked lottery emits expired error
+    @Test
+    fun init_alreadyBooked_emitsExpiredError() {
+        val testUserId = "user-test-booked"
+        val activeRes = Reservation(
+            id = "res-1",
+            userId = testUserId,
+            campsiteId = "site-1",
+            lotteryId = "lottery-multi",
+            status = ReservationStatus.ACTIVE
+        )
+        val resRepo = FakeReservationRepository(initial = listOf(activeRes))
+
+        val viewModel = SelectCampsiteViewModel(
+            lotteryId = "lottery-multi",
+            userId = testUserId,
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = campsiteRepo,
+            reservationRepository = resRepo
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is SelectCampsiteUiState.Error)
+        val error = state as SelectCampsiteUiState.Error
+        assertEquals("This invitation has expired. You have already booked a reservation for this lottery.", error.message)
     }
 }

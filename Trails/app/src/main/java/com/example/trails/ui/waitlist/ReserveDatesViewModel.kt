@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // ViewModel controller managing date selection, guest count, and lottery decline operations (MVVM pattern).
 // implements US 01.04.01, US 01.04.02, US 01.04.03
 // Outstanding issues: None
@@ -9,8 +10,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
+import com.example.trails.data.model.Collections
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.Reservation
+import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
@@ -23,6 +26,8 @@ import com.example.trails.ui.campsite.openDayKeys
 import com.example.trails.ui.campsite.toDayKey
 import com.example.trails.ui.campsite.todayKey
 import com.example.trails.ui.campsite.upcomingDays
+import com.example.trails.ui.notification.lotteryResultKey
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +35,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
  * UI state for the date reservation screen.
@@ -63,13 +69,16 @@ data class ReserveDatesUiState(
     val phone: String = "",
     val guests: Int = 2,
     val errorMessage: String? = null,
-    val isDeclined: Boolean = false
+    val isDeclined: Boolean = false,
+    // bug fixed by chitkarsh rathi: tracks whether the booking invitation has expired
+    val isExpired: Boolean = false
 ) {
     /**
      * Whether the entrant has fulfilled all conditions to continue to confirmation.
      */
     val canProceed: Boolean
-        get() = name.isNotBlank() &&
+        get() = !isExpired &&
+                name.isNotBlank() &&
                 email.isNotBlank() &&
                 phone.isNotBlank() &&
                 selectedDays.isNotEmpty() &&
@@ -162,12 +171,23 @@ class ReserveDatesViewModel(
                 reservationRepository.observeForCampsite(campsiteId),
                 reservationRepository.observeForUser(userId)
             ) { campsiteReservations, userReservations ->
+                // bug fixed by chitkarsh rathi: check if user already booked a reservation for this lottery
+                val alreadyBooked = userReservations.any {
+                    it.lotteryId == lotteryId && it.status == ReservationStatus.ACTIVE
+                }
                 val campsiteBooked = bookedDayKeys(campsiteReservations, campsiteId)
                 val userBooked = bookedDayKeys(userReservations)
-                (campsiteBooked + userBooked) to userBooked
+                Triple(campsiteBooked + userBooked, userBooked, alreadyBooked)
             }.catch { /* keep existing state on observe failure */ }
-            .collect { (allBooked, userBooked) ->
-                _uiState.update { it.copy(bookedDays = allBooked, userBookedDays = userBooked) }
+            .collect { (allBooked, userBooked, alreadyBooked) ->
+                _uiState.update {
+                    it.copy(
+                        bookedDays = allBooked,
+                        userBookedDays = userBooked,
+                        isExpired = alreadyBooked || it.isExpired,
+                        errorMessage = if (alreadyBooked) "This invitation has expired. You have already booked a reservation for this lottery." else it.errorMessage
+                    )
+                }
                 recalculateOpenDays()
             }
         }
@@ -268,7 +288,19 @@ class ReserveDatesViewModel(
         viewModelScope.launch {
             try {
                 waitlistRepository.updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
-                _uiState.update { it.copy(isDeclined = true) }
+                _uiState.update { it.copy(isDeclined = true, isExpired = true) }
+                // bug fixed by chitkarsh rathi: automatically expire the lottery booking invitation after decline
+                try {
+                    val notifKey = lotteryResultKey(lotteryId, userId)
+                    FirebaseFirestore.getInstance().collection(Collections.NOTIFICATIONS).document(notifKey)
+                        .update(
+                            mapOf(
+                                "expired" to true,
+                                "title" to "Lottery Won (Invitation Expired)",
+                                "content" to "Invitation expired: invitation was declined."
+                            )
+                        ).await()
+                } catch (_: Exception) {}
                 onSuccess()
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = e.message ?: "Failed to decline lottery.") }

@@ -94,6 +94,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -545,10 +546,13 @@ class ReservationList {
      *
      * @return A string version of [target], in YYYY/MM/DD form.
      */
+    // bug fixed by chitkarsh rathi: use alberta timezone (gmt-6) for consistent csv timestamp formatting across seasons
     fun csvTimestamp(
         target: Timestamp
     ) : String {
-        return SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(target.toDate())
+        val format = SimpleDateFormat("yyyy/MM/dd", Locale.US)
+        format.timeZone = TimeZone.getTimeZone("GMT-6")
+        return format.format(target.toDate())
     }
 
     /**
@@ -562,26 +566,25 @@ class ReservationList {
      * @param start Start of the date range to convert.
      * @param end End of the date range to convert.
      */
+    // bug fixed by chitkarsh rathi: use alberta timezone (gmt-6) for consistent date range formatting across seasons
     fun timestampToString(
         start: Timestamp,
         end: Timestamp,
     ) : String {
         val startDate = start.toDate()
         val endDate = end.toDate()
-        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-        val normalFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
-        val sameMonth = SimpleDateFormat("dd", Locale.getDefault())
+        val mdtZone = TimeZone.getTimeZone("GMT-6")
+        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { timeZone = mdtZone }
+        val normalFormat = SimpleDateFormat("MMM dd", Locale.US).apply { timeZone = mdtZone }
+        val sameMonth = SimpleDateFormat("dd", Locale.US).apply { timeZone = mdtZone }
 
-        val calendar = Calendar.getInstance()
+        val calendar = Calendar.getInstance(mdtZone)
         calendar.time = startDate
         val startYear = calendar.get(Calendar.YEAR)
         val startMonth = calendar.get(Calendar.MONTH)
         calendar.time = endDate
         val endYear = calendar.get(Calendar.YEAR)
         val endMonth = calendar.get(Calendar.MONTH)
-
-        println("$startYear $endYear")
-        println("$startMonth $endMonth")
 
         return if (startYear != endYear) {
             "${bothYearShowing.format(startDate)} - ${bothYearShowing.format(endDate)}"

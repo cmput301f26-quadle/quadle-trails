@@ -30,5 +30,7 @@ data class Notification(
     val related: Reservation? = null,
     // bug fixed by chitkarsh rathi: added lotteryid and campsiteid so win notifications link directly to booking
     val lotteryId: String = "",
-    val campsiteId: String = ""
+    val campsiteId: String = "",
+    // bug fixed by chitkarsh rathi: added expired flag to mark when an invitation link has expired
+    val expired: Boolean = false
 )

@@ -9,6 +9,7 @@ package com.example.trails.ui.notification
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,12 +32,14 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +56,8 @@ import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Notification
 import com.example.trails.data.model.NotificationType
+import com.example.trails.data.model.ReservationStatus
+import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.ui.lottery.millis
 import com.example.trails.ui.reservation.ReservationList
 import com.example.trails.ui.waitlist.WaitlistRoutes
@@ -84,12 +89,40 @@ class NotificationList {
      *
      * @param navController An instance of the navigation controller, in order to move to the reservation list screen if needed.
      * @param items The notifications to render; defaults to the ones already loaded for the current user.
+     * @param reservationRepository Optional repository to observe active reservations to expire invitation links dynamically.
      */
     @Composable
-    fun RenderList(navController: NavController, items: List<Notification> = viewModel.fetchAll(CurrentUser.id())) {
+    fun RenderList(
+        navController: NavController,
+        items: List<Notification> = viewModel.fetchAll(CurrentUser.id()),
+        reservationRepository: ReservationRepository = AppContainer.reservationRepository
+    ) {
+        // bug fixed by chitkarsh rathi: observe user reservations to expire lottery booking links if already booked
+        val userReservations by reservationRepository
+            .observeForUser(CurrentUser.id())
+            .collectAsState(initial = emptyList())
+
+        val bookedLotteryIds = remember(userReservations) {
+            userReservations
+                .filter { it.status == ReservationStatus.ACTIVE && !it.lotteryId.isNullOrBlank() }
+                .mapNotNull { it.lotteryId }
+                .toSet()
+        }
+
+        // bug fixed by chitkarsh rathi: deduplicate notifications by lottery or title to prevent duplicate cards
+        val uniqueItems = remember(items) {
+            items.distinctBy { it.lotteryId.ifBlank { it.title } }
+        }
+
         Column(modifier = Modifier.fillMaxSize())
         {
-            for (item in items) {
+            for (item in uniqueItems) {
+                val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
+                val isExpired = item.expired ||
+                    (targetLotteryId.isNotBlank() && bookedLotteryIds.contains(targetLotteryId)) ||
+                    item.title.contains("expired", ignoreCase = true) ||
+                    item.content.contains("expired", ignoreCase = true)
+
                 when (item.type) {
                     NotificationType.LOTTERY_LOST -> LotteryLostCard(item) {
                         navController.navigate(
@@ -97,32 +130,37 @@ class NotificationList {
                         )
                     }
 
-                    // bug fixed by chitkarsh rathi: wire lottery single to reserve dates and lottery multi to choose site matching figma 367:2409
+                    // bug fixed by chitkarsh rathi: wire lottery single to reserve dates and mark expired if already booked
                     NotificationType.LOTTERY_SINGLE -> LotteryWinCard(
                         target = item,
-                        actionButtonText = "Select Dates",
+                        actionButtonText = if (isExpired) "Expired" else "Select Dates",
+                        isExpired = isExpired,
                         onActionClick = {
-                            val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
-                            val targetCampsiteId = item.campsiteId.ifBlank { item.related?.campsiteId.orEmpty() }
-                            if (targetLotteryId.isNotBlank() && targetCampsiteId.isNotBlank()) {
-                                navController.navigate(WaitlistRoutes.reserveDates(targetLotteryId, targetCampsiteId))
-                            } else if (targetLotteryId.isNotBlank()) {
-                                navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
-                            } else {
-                                navController.navigate(NotificationRoutes.RESERVATION_LIST)
+                            if (!isExpired) {
+                                val targetCampsiteId = item.campsiteId.ifBlank { item.related?.campsiteId.orEmpty() }
+                                if (targetLotteryId.isNotBlank() && targetCampsiteId.isNotBlank()) {
+                                    navController.navigate(WaitlistRoutes.reserveDates(targetLotteryId, targetCampsiteId))
+                                } else if (targetLotteryId.isNotBlank()) {
+                                    navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
+                                } else {
+                                    navController.navigate(NotificationRoutes.RESERVATION_LIST)
+                                }
                             }
                         }
                     )
 
+                    // bug fixed by chitkarsh rathi: wire lottery multi to choose site and mark expired if already booked
                     NotificationType.LOTTERY_MULTI -> LotteryWinCard(
                         target = item,
-                        actionButtonText = "Choose Site",
+                        actionButtonText = if (isExpired) "Expired" else "Choose Site",
+                        isExpired = isExpired,
                         onActionClick = {
-                            val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
-                            if (targetLotteryId.isNotBlank()) {
-                                navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
-                            } else {
-                                navController.navigate(NotificationRoutes.RESERVATION_LIST)
+                            if (!isExpired) {
+                                if (targetLotteryId.isNotBlank()) {
+                                    navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
+                                } else {
+                                    navController.navigate(NotificationRoutes.RESERVATION_LIST)
+                                }
                             }
                         }
                     )
@@ -152,12 +190,14 @@ class NotificationList {
      *
      * @param target Notification to render.
      * @param actionButtonText Optional button text for winner booking action.
+     * @param isExpired Whether the booking invitation has expired or has already been booked.
      * @param onActionClick Lambda invoked when the winner action button is clicked.
      */
     @Composable
     private fun LotteryWinCard(
         target: Notification,
         actionButtonText: String? = null,
+        isExpired: Boolean = false,
         onActionClick: (() -> Unit)? = null
     ) {
         val relativeTime = DateUtils.getRelativeTimeSpanString(target.timestamp.millis() as Long, System.currentTimeMillis(),
@@ -211,22 +251,44 @@ class NotificationList {
                         fontStyle = FontStyle.Italic
                     )
                     if (!actionButtonText.isNullOrBlank() && onActionClick != null) {
-                        OutlinedButton(
-                            shape = RoundedCornerShape(5.dp),
-                            border = BorderStroke(1.dp, Color(0xFF1EB155)),
-                            onClick = onActionClick,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1E4234)
-                            ),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                            modifier = Modifier.height(30.dp).testTag("lottery_action_button")
-                        ) {
-                            Text(
-                                text = actionButtonText,
-                                color = Color(0xFF21AB55),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        if (isExpired) {
+                            OutlinedButton(
+                                shape = RoundedCornerShape(5.dp),
+                                border = BorderStroke(1.dp, Color(0xFF666666)),
+                                onClick = {},
+                                enabled = false,
+                                colors = ButtonDefaults.buttonColors(
+                                    disabledContainerColor = Color(0xFF2A2A2A),
+                                    disabledContentColor = Color(0xFF888888)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp).testTag("lottery_action_button")
+                            ) {
+                                Text(
+                                    text = actionButtonText,
+                                    color = Color(0xFF888888),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        } else {
+                            OutlinedButton(
+                                shape = RoundedCornerShape(5.dp),
+                                border = BorderStroke(1.dp, Color(0xFF1EB155)),
+                                onClick = onActionClick,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF1E4234)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp).testTag("lottery_action_button")
+                            ) {
+                                Text(
+                                    text = actionButtonText,
+                                    color = Color(0xFF21AB55),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
@@ -343,28 +405,31 @@ class NotificationList {
                     )
                 }
                 Row(
-                    modifier =
-                        Modifier
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (target.related != null) {
+                        // bug fixed by chitkarsh rathi: campsite photo contained with fixed dimensions and rounded corners matching figma 367:3077
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 15.dp)
-                                .padding(bottom = 5.dp)
-                                .padding(start = 20.dp).weight(0.25F)
+                            modifier = Modifier.padding(end = 12.dp)
                         ) {
                             AsyncImage(
                                 model = campsite?.imageUrl,
                                 contentDescription = "Image of the campsite",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                                        RoundedCornerShape(8.dp)
+                                    )
                             )
                         }
                     }
                     Column(
-                        modifier = Modifier
-                            .weight(0.75F)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             campsite?.name?.let {
@@ -393,14 +458,19 @@ class NotificationList {
                                 )
                             }
                         }
+                        // bug fixed by chitkarsh rathi: calculate total price fallback if total price is 0.0 or not set
+                        val nights = if (target.related?.startDate != null && target.related.endDate != null) daysBetween(target.related.startDate, target.related.endDate) else 1
+                        val computedPrice = (campsite?.pricePerNight ?: 0.0) * nights
+                        val finalPrice = if ((target.related?.totalPrice ?: 0.0) > 0.0) target.related?.totalPrice ?: 0.0 else computedPrice
+                        val priceText = if (finalPrice % 1.0 == 0.0) "$${finalPrice.toInt()} total" else "$${"%.2f".format(finalPrice)} total"
+                        val party = target.related?.partySize ?: 1
+                        val partyText = if (party == 1) "1 guest" else "$party guests"
                         Row(modifier = Modifier.fillMaxWidth()) {
-                            target.related?.partySize?.let {
-                                Text(
-                                    text = "$it · $${target.related.totalPrice} total",
-                                    fontSize = 12.sp,
-                                    color = Color.Gray
-                                )
-                            }
+                            Text(
+                                text = "$partyText · $priceText",
+                                fontSize = 12.sp,
+                                color = Color.Gray
+                            )
                         }
                     }
                 }
