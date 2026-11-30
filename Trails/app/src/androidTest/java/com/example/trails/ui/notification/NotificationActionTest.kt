@@ -5,9 +5,11 @@
 
 package com.example.trails.ui.notification
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
@@ -237,5 +239,58 @@ class NotificationActionTest {
 
         composeRule.onNodeWithText("Lottery not picked for Whistlers Riverside Site 7 this time").assertIsDisplayed()
         composeRule.onNodeWithText("Spring opening\nYou were not selected for Whistlers Riverside Site 7 this time.").assertIsDisplayed()
+    }
+
+    // bug fixed by chitkarsh rathi: verify multiple reservation confirmed notifications with same title are not collapsed
+    @Test
+    fun multipleReserveConfirmNotifications_areBothDisplayed() {
+        val firstReservation = Reservation(
+            id = "res-1",
+            userId = "test-user",
+            campsiteId = "campsite-1",
+            startDate = Timestamp(java.util.Date(1_700_000_000_000L)),
+            endDate = Timestamp(java.util.Date(1_700_172_800_000L)),
+            partySize = 2,
+            totalPrice = 80.0,
+            status = ReservationStatus.ACTIVE
+        )
+        val secondReservation = Reservation(
+            id = "res-2",
+            userId = "test-user",
+            campsiteId = "campsite-2",
+            startDate = Timestamp(java.util.Date(1_700_259_200_000L)),
+            endDate = Timestamp(java.util.Date(1_700_432_000_000L)),
+            partySize = 3,
+            totalPrice = 120.0,
+            status = ReservationStatus.ACTIVE
+        )
+        val notifications = listOf(
+            Notification(
+                recipient = "test-user",
+                title = "Reservation Confirmed",
+                type = NotificationType.RESERVE_CONFIRM,
+                related = firstReservation,
+                timestamp = Timestamp.now()
+            ),
+            Notification(
+                recipient = "test-user",
+                title = "Reservation Confirmed",
+                type = NotificationType.RESERVE_CONFIRM,
+                related = secondReservation,
+                timestamp = Timestamp.now()
+            )
+        )
+
+        composeRule.setContent {
+            val navController = rememberNavController()
+            TrailsTheme {
+                NotificationList().RenderList(
+                    navController = navController,
+                    items = notifications
+                )
+            }
+        }
+
+        composeRule.onAllNodesWithText("Reservation Confirmed").assertCountEquals(2)
     }
 }

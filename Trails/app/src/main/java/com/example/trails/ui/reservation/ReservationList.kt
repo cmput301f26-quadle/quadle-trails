@@ -543,15 +543,17 @@ class ReservationList {
      * Helper for timestamp to insert into a .csv file.
      *
      * @param target Timestamp to convert/format.
+     * @param timeZone Timezone used to format dates; defaults to device timezone.
      *
      * @return A string version of [target], in YYYY/MM/DD form.
      */
-    // bug fixed by chitkarsh rathi: use alberta timezone (gmt-6) for consistent csv timestamp formatting across seasons
+    // bug fixed by chitkarsh rathi: use device default timezone so dates match device-local midnight across utc and dst
     fun csvTimestamp(
-        target: Timestamp
+        target: Timestamp,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) : String {
         val format = SimpleDateFormat("yyyy/MM/dd", Locale.US)
-        format.timeZone = TimeZone.getTimeZone("GMT-6")
+        format.timeZone = timeZone
         return format.format(target.toDate())
     }
 
@@ -565,20 +567,21 @@ class ReservationList {
      *
      * @param start Start of the date range to convert.
      * @param end End of the date range to convert.
+     * @param timeZone Timezone used to format dates; defaults to device timezone.
      */
-    // bug fixed by chitkarsh rathi: use alberta timezone (gmt-6) for consistent date range formatting across seasons
+    // bug fixed by chitkarsh rathi: use device default timezone so stays match device-local saved dates on utc emulators
     fun timestampToString(
         start: Timestamp,
         end: Timestamp,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) : String {
         val startDate = start.toDate()
         val endDate = end.toDate()
-        val mdtZone = TimeZone.getTimeZone("GMT-6")
-        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { timeZone = mdtZone }
-        val normalFormat = SimpleDateFormat("MMM dd", Locale.US).apply { timeZone = mdtZone }
-        val sameMonth = SimpleDateFormat("dd", Locale.US).apply { timeZone = mdtZone }
+        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { this.timeZone = timeZone }
+        val normalFormat = SimpleDateFormat("MMM dd", Locale.US).apply { this.timeZone = timeZone }
+        val sameMonth = SimpleDateFormat("dd", Locale.US).apply { this.timeZone = timeZone }
 
-        val calendar = Calendar.getInstance(mdtZone)
+        val calendar = Calendar.getInstance(timeZone)
         calendar.time = startDate
         val startYear = calendar.get(Calendar.YEAR)
         val startMonth = calendar.get(Calendar.MONTH)

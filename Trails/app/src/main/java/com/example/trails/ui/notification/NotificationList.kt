@@ -109,14 +109,10 @@ class NotificationList {
                 .toSet()
         }
 
-        // bug fixed by chitkarsh rathi: deduplicate notifications by lottery or title to prevent duplicate cards
-        val uniqueItems = remember(items) {
-            items.distinctBy { it.lotteryId.ifBlank { it.title } }
-        }
-
+        // bug fixed by chitkarsh rathi: render all notifications without collapsing identical titles or lottery ids
         Column(modifier = Modifier.fillMaxSize())
         {
-            for (item in uniqueItems) {
+            for (item in items) {
                 val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
                 val isExpired = item.expired ||
                     (targetLotteryId.isNotBlank() && bookedLotteryIds.contains(targetLotteryId)) ||
