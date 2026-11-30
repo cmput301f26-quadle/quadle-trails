@@ -291,6 +291,10 @@ class ReserveDatesViewModelTest {
         assertEquals(WaitlistStatus.DECLINED, waitlistRepo.getEntry(lotteryId, userId)?.status)
         // campsite isn't tagged Rolling Lottery, so nobody is promoted
         assertEquals(WaitlistStatus.WAITING, waitlistRepo.getEntry(lotteryId, "next-in-line-entrant")?.status)
+    }
+
+    // bug fixed by chitkarsh rathi: restore missing closing brace from merge conflict resolution
+    @Test
     fun init_pastDaysAreNotOffered() {
         val viewModel = ReserveDatesViewModel(
             lotteryId = lotteryId,

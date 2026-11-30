@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // UI Controller composable displaying waitlist status, rules agreement, and join/leave lottery actions (UI Controller in MVVM).
 // implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.01, US 01.04.02, US 01.04.03, US 02.04.02, US 02.11.01
 // Outstanding issues: None
@@ -172,7 +173,7 @@ fun WaitlistContent(
     onClaimWinClick: () -> Unit = {},
     onDeclineWinClick: () -> Unit = {},
     onOpenCampMatch: () -> Unit = {},
-    modifier: Modifier = Modifier
+    // bug fixed by chitkarsh rathi: remove duplicate modifier parameter from merge conflict resolution
     modifier: Modifier = Modifier,
     canViewEntrants: Boolean = true
 ) {

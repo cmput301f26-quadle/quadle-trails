@@ -295,8 +295,7 @@ class ReserveDatesViewModel(
                 } else {
                     waitlistRepository.updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
                 }
-                _uiState.update { it.copy(isDeclined = true) }
-                waitlistRepository.updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+                // bug fixed by chitkarsh rathi: remove duplicate update status call after rolling lottery decline
                 _uiState.update { it.copy(isDeclined = true, isExpired = true) }
                 // bug fixed by chitkarsh rathi: automatically expire the lottery booking invitation after decline
                 try {
