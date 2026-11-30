@@ -24,11 +24,13 @@ import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.Rating
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.repository.ImageFolder
 import com.example.trails.data.repository.RatingRepository
+import com.example.trails.data.repository.ReportRepository
 import com.example.trails.data.repository.StoredImage
 import com.google.firebase.Timestamp
 import java.io.IOException
@@ -405,6 +407,71 @@ class AdminRemovalTest {
             ),
             statuses()
         )
+    }
+
+    private fun imageReport(id: String, ownerId: String, campsiteId: String, url: String) =
+        report(id, ownerId, campsiteId).copy(targetType = ReportTarget.IMAGE, imageUrl = url)
+
+    // This checks that removing an image closes every OPEN report about that image and no other.
+    @Test
+    fun removeImage_resolvesOpenImageReports() = runBlocking {
+        withPhotos()
+        reports.save(imageReport("tunnel-image", "device-omar", "tunnel-mountain", tunnelPhoto.url))
+        reports.save(imageReport("pines-image", "device-maya", "jasper-pines", mayaSitePhoto.url))
+        assertTrue(removal.removeImage(tunnelPhoto.url).isSuccess)
+        val after = statuses()
+        assertEquals(ReportStatus.CONTENT_REMOVED, after["tunnel-image"])
+        assertEquals(ReportStatus.OPEN, after["pines-image"])
+        assertEquals(ReportStatus.OPEN, after["omar-photos"])
+    }
+
+    // This checks that removing a campsite closes its OPEN reports, and leaves already closed ones
+    // and other campsites' reports alone.
+    @Test
+    fun removeCampsite_resolvesOpenCampsiteReports() = runBlocking {
+        assertTrue(removal.removeCampsite("jasper-pines").isSuccess)
+        assertEquals(
+            mapOf(
+                "maya-photos" to ReportStatus.CONTENT_REMOVED,
+                "maya-booking" to ReportStatus.OPEN,
+                "maya-old" to ReportStatus.DISMISSED,
+                "omar-photos" to ReportStatus.OPEN
+            ),
+            statuses()
+        )
+    }
+
+    // This checks that a report about a removed campsite's photo stays open while another campsite
+    // still shows that photo, and closes when nothing shows it any more.
+    @Test
+    fun removeCampsite_sharedPhoto_keepsImageReportOpen() = runBlocking {
+        withPhotos()
+        reports.save(imageReport("shared-image", "device-maya", "jasper-pines", mayaSitePhoto.url))
+        reports.save(imageReport("tunnel-image", "device-omar", "tunnel-mountain", tunnelPhoto.url))
+        removal.removeCampsite("jasper-pines")
+        removal.removeCampsite("tunnel-mountain")
+        assertEquals(ReportStatus.OPEN, statuses()["shared-image"])
+        assertEquals(ReportStatus.CONTENT_REMOVED, statuses()["tunnel-image"])
+    }
+
+    // This checks that a campsite that couldn't be removed keeps its reports open.
+    @Test
+    fun removeCampsite_fails_reportsStayOpen() = runBlocking {
+        assertTrue(removal.removeCampsite("no-such-site").isFailure)
+        assertEquals(ReportStatus.OPEN, statuses()["maya-photos"])
+    }
+
+    // This checks that if closing the reports fails after the campsite is gone, the removal still
+    // succeeds, since trying again could never work.
+    @Test
+    fun removeCampsite_resolvingFails_stillSucceeds() = runBlocking {
+        val broken = object : ReportRepository by reports {
+            override suspend fun setStatus(reportId: String, status: ReportStatus) = throw IOException("offline")
+        }
+        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, broken, ratings, images, notifications)
+        assertTrue(adminRemoval.removeCampsite("jasper-pines").isSuccess)
+        assertNull(campsites.getById("jasper-pines"))
+        assertEquals(ReportStatus.OPEN, statuses()["maya-photos"])
     }
 
     // This checks that removing a reported owner deletes the ratings of their campsites, and keeps

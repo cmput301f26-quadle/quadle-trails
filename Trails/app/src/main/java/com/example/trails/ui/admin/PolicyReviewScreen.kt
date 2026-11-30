@@ -1,14 +1,17 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.07.01
+// USER STORIES: 03.07.01, 03.01.01, 03.02.01, 03.03.01
 // PURPOSE: Admin's Policy review page for one reported owner (Figma Scenario 8 · Policy review):
-//   the rule broken, their recent reports, and Remove owner / Dismiss reports.
+//   the rule broken, their recent reports (tapping one opens the campsite, profile or image it is
+//   about), and Remove owner / Dismiss reports.
 // Outstanding issues:
 //   - Guests of the removed owner's campsites aren't notified, since reservations and
 //     notifications don't exist yet (Part 4).
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+//   - A flagged user who isn't a campsite owner is still labelled "Owner" here.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -34,7 +38,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,11 +49,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.fake.TestReports
 import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Report
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
@@ -60,7 +68,7 @@ internal val ReportAmber = Color(0xFFF59E0B)
  * Connects [PolicyReviewViewModel] to navigation and renders [PolicyReviewContent].
  * Only the owner's id arrives through navigation; the ViewModel loads the rest itself.
  *
- * @param navController used to go back to the Policy reports list.
+ * @param navController used to go back to the Policy reports list and to open what a report is about.
  * @param userId device id of the reported owner.
  */
 @Composable
@@ -81,6 +89,7 @@ fun PolicyReviewScreen(
         onDismissDialog = viewModel::onDismissDialog,
         onConfirmRemove = viewModel::onConfirmRemove,
         onDismissReports = viewModel::onDismissReports,
+        onOpenReport = { report -> reportRoute(report)?.let { navController.navigate(it) } },
         modifier = modifier
     )
 }
@@ -94,6 +103,7 @@ fun PolicyReviewScreen(
  * @param onDismissDialog called when Cancel is tapped or the dialog is dismissed.
  * @param onConfirmRemove called when Remove is tapped in the dialog.
  * @param onDismissReports called when "Dismiss reports" is tapped.
+ * @param onOpenReport called with the report when its row is tapped.
  */
 @Composable
 fun PolicyReviewContent(
@@ -103,7 +113,8 @@ fun PolicyReviewContent(
     onRemoveClick: () -> Unit = {},
     onDismissDialog: () -> Unit = {},
     onConfirmRemove: () -> Unit = {},
-    onDismissReports: () -> Unit = {}
+    onDismissReports: () -> Unit = {},
+    onOpenReport: (Report) -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier,
@@ -132,7 +143,7 @@ fun PolicyReviewContent(
                     )
                 }
                 is PolicyReviewUiState.Loaded -> {
-                    ReviewDetails(state, onRemoveClick, onDismissReports)
+                    ReviewDetails(state, onRemoveClick, onDismissReports, onOpenReport)
                     if (state.action == PolicyActionState.Confirming) {
                         AdminRemoveDialog(
                             title = stringResource(R.string.admin_policy_review_remove_title),
@@ -156,12 +167,18 @@ fun PolicyReviewContent(
 /**
  * Header, rule broken card, report cards and impact line, then (unless it's the admin
  * themselves) any error and the Remove owner / Dismiss reports buttons.
+ *
+ * @param state the owner and their reports.
+ * @param onRemoveClick called when "Remove owner" is tapped.
+ * @param onDismissReports called when "Dismiss reports" is tapped.
+ * @param onOpenReport called with the report when its row is tapped.
  */
 @Composable
 private fun ReviewDetails(
     state: PolicyReviewUiState.Loaded,
     onRemoveClick: () -> Unit,
-    onDismissReports: () -> Unit
+    onDismissReports: () -> Unit,
+    onOpenReport: (Report) -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
@@ -184,7 +201,11 @@ private fun ReviewDetails(
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.reports.forEach { report ->
-                    ReportCard(report, state.campsiteNames[report.campsiteId] ?: report.campsiteId)
+                    ReportCard(
+                        report,
+                        state.campsiteNames[report.campsiteId] ?: report.campsiteId,
+                        onClick = { onOpenReport(report) }
+                    )
                 }
             }
             val impactLine = removeOwnerImpactLine(state.impact.campsiteCount, state.impact.entryCount)
@@ -251,10 +272,18 @@ private fun RuleBrokenCard(rule: String) {
     }
 }
 
-/** One report: the reason in bold and the grey campsite · campers · date line. */
+/**
+ * One report: a small thumbnail if it's about an image, the reason in bold, and the grey
+ * target · campers · date line. The whole card is tappable.
+ *
+ * @param report the report to draw.
+ * @param campsiteName the reported campsite's display name; not used for profiles.
+ * @param onClick called when the card is tapped.
+ */
 @Composable
-private fun ReportCard(report: Report, campsiteName: String) {
+private fun ReportCard(report: Report, campsiteName: String, onClick: () -> Unit) {
     OutlinedCard(
+        onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
@@ -262,13 +291,32 @@ private fun ReportCard(report: Report, campsiteName: String) {
             .fillMaxWidth()
             .testTag(PolicyReviewTags.report(report.id))
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(report.reason, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Text(
-                reportSubtitle(report, campsiteName),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (report.targetType == ReportTarget.IMAGE) {
+                AsyncImage(
+                    model = report.imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .testTag(PolicyReviewTags.thumbnail(report.id))
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(report.reason, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    reportSubtitle(report, campsiteName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(PolicyReviewTags.target(report.id))
+                )
+            }
         }
     }
 }
@@ -329,6 +377,22 @@ object PolicyReviewTags {
 
     /** Tag for one report's card. */
     fun report(id: String) = "admin_policy_review_report_$id"
+
+    /**
+     * Tag for the line saying what one report is about.
+     *
+     * @param id the report's id.
+     * @return the line's test tag.
+     */
+    fun target(id: String) = "admin_policy_review_target_$id"
+
+    /**
+     * Tag for an image report's thumbnail.
+     *
+     * @param id the report's id.
+     * @return the thumbnail's test tag.
+     */
+    fun thumbnail(id: String) = "admin_policy_review_thumbnail_$id"
 
     /** The dialog's tags, bundled for [AdminRemoveDialog]. */
     internal val dialogTags = AdminRemoveDialogTags(DIALOG, DIALOG_MESSAGE, DIALOG_CANCEL, DIALOG_REMOVE)

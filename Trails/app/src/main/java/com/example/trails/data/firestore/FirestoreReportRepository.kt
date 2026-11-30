@@ -1,13 +1,15 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.07.01
+// USER STORIES: 03.07.01, 03.01.01, 03.02.01, 03.03.01
 // PURPOSE: Firestore-backed ReportRepository for the reports collection.
 // Outstanding issues:
 //  - Needs a live Firestore, so it isn't unit-tested itself; FakeReportRepository and
-//    Report.validate() are.
-//  - Campers have no screen to file reports (no user story covers it), so reports are added
-//    as sample data or from the Firebase console.
-//  - Read errors (e.g. PERMISSION_DENIED) are logged and treated as "no reports" so the app
-//    doesn't crash; write errors are logged and passed on to the caller.
+//    Report.validate() are, and FirestoreReportRepositoryTest (androidTest) checks it live.
+//  - Campers have no screen to file reports (no user story covers it), so reports come from
+//    admins flagging content or from the Firebase console.
+//  - Read errors (e.g. PERMISSION_DENIED) while watching are logged and treated as "no reports" so
+//    the app doesn't crash; findOpen and write errors are logged and passed on to the caller.
+//  - Documents saved before targetType existed load as campsite reports but findOpen doesn't
+//    match them, because the stored field is missing.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.data.firestore
 
@@ -15,9 +17,11 @@ import android.util.Log
 import com.example.trails.data.model.Collections
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.repository.ReportRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -67,6 +71,55 @@ class FirestoreReportRepository(
             batch.commit().await()
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't move reports for $ownerId from $from to $to", e)
+            throw e
+        }
+    }
+
+    /**
+     * Finds an OPEN report about exactly one campsite, profile or image. Only equality filters, so
+     * no composite index is needed. Always asks the server: offline, a default read would answer
+     * from the local cache and the save after it would then wait forever instead of failing.
+     *
+     * @param targetType what kind of content the report is about.
+     * @param ownerId device id of the reported user.
+     * @param campsiteId id of the reported campsite; not used for images.
+     * @param imageUrl URL of the reported image; only used for images.
+     * @return the newest matching report, or null if there is none.
+     * @throws Exception if the read fails (logged first).
+     */
+    override suspend fun findOpen(
+        targetType: ReportTarget,
+        ownerId: String,
+        campsiteId: String,
+        imageUrl: String?
+    ): Report? {
+        try {
+            val query = reports
+                .whereEqualTo("status", ReportStatus.OPEN.name)
+                .whereEqualTo("targetType", targetType.name)
+                .whereEqualTo("ownerId", ownerId)
+            val exact = if (targetType == ReportTarget.IMAGE) query.whereEqualTo("imageUrl", imageUrl)
+            else query.whereEqualTo("campsiteId", campsiteId)
+            return exact.get(Source.SERVER).await().toObjects(Report::class.java)
+                .maxByOrNull { it.createdAt?.toDate()?.time ?: Long.MIN_VALUE }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't look for an open $targetType report against $ownerId", e)
+            throw e
+        }
+    }
+
+    /**
+     * Updates only the status field of one report; fails if the document doesn't exist.
+     *
+     * @param reportId id of the report to change.
+     * @param status the status it is given, stored as its enum name.
+     * @throws Exception if no report has that id or the write fails (logged first).
+     */
+    override suspend fun setStatus(reportId: String, status: ReportStatus) {
+        try {
+            reports.document(reportId).update("status", status.name).await()
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't set report $reportId to $status", e)
             throw e
         }
     }

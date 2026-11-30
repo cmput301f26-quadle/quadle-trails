@@ -3,11 +3,12 @@
 // PURPOSE: Read/write access to policy reports against campsite owners, in the reports collection.
 // FIRESTORE IMPLEMENTATION: Zainab (zsaghir)
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.data.repository
 
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -46,4 +47,26 @@ interface ReportRepository {
      * @param to the status those reports are given.
      */
     suspend fun setStatusForOwner(ownerId: String, from: ReportStatus, to: ReportStatus)
+
+    /**
+     * Finds an OPEN report about exactly one campsite, profile or image. Image reports are matched
+     * by [imageUrl], the others by [campsiteId].
+     *
+     * @param targetType what kind of content the report is about.
+     * @param ownerId device id of the reported user.
+     * @param campsiteId id of the reported campsite; blank for a profile. Not used for images.
+     * @param imageUrl URL of the reported image. Only used for images.
+     * @return the newest matching report, or null if there is none.
+     * @throws Exception if the read fails, so a caller never mistakes a failure for "no report".
+     */
+    suspend fun findOpen(targetType: ReportTarget, ownerId: String, campsiteId: String, imageUrl: String?): Report?
+
+    /**
+     * Gives one report a new status; its other fields are left alone.
+     *
+     * @param reportId id of the report to change.
+     * @param status the status it is given.
+     * @throws Exception if no report has that id or the write fails.
+     */
+    suspend fun setStatus(reportId: String, status: ReportStatus)
 }

@@ -2,7 +2,7 @@
 // USER STORIES: 03.07.01
 // PURPOSE: Unit tests for Report.validate().
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.data.model
 
 import com.example.trails.data.fake.TestCampsites
@@ -71,6 +71,29 @@ class ReportTest {
     @Test
     fun zeroReporterCount_reporterCountError() {
         assertEquals(setOf("reporterCount"), report.copy(reporterCount = 0).validate().keys)
+    }
+
+    // This checks that an image report needs an image URL but not a campsite.
+    @Test
+    fun report_validate_imageNeedsUrl() {
+        val image = report.copy(targetType = ReportTarget.IMAGE, campsiteId = "", imageUrl = null)
+        assertEquals(setOf("imageUrl"), image.validate().keys)
+        assertEquals(setOf("imageUrl"), image.copy(imageUrl = " ").validate().keys)
+        assertTrue(image.copy(imageUrl = "https://example.com/priya.jpg").validate().isEmpty())
+    }
+
+    // This checks that a profile report needs neither a campsite nor an image URL.
+    @Test
+    fun report_validate_profileNeedsNoCampsite() {
+        assertTrue(report.copy(targetType = ReportTarget.PROFILE, campsiteId = "").validate().isEmpty())
+    }
+
+    // This checks that a report saved before targets existed counts as a campsite report by campers.
+    @Test
+    fun newReport_defaultsToCampsiteTarget() {
+        assertEquals(ReportTarget.CAMPSITE, Report().targetType)
+        assertEquals("", Report().flaggedBy)
+        assertEquals(null, Report().imageUrl)
     }
 
     // This checks that an empty report lists every missing field at once.

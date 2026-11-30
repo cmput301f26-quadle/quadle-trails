@@ -3,12 +3,13 @@
 // PURPOSE: Unit tests for buildReportedOwners(), buildPolicyReviewState() and the policy
 //   review text helpers.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.google.firebase.Timestamp
@@ -178,9 +179,42 @@ class PolicyReviewStateTest {
     @Test
     fun reportSubtitle_formats() {
         val apr3 = Report(reporterCount = 2, createdAt = daysAgo(7))
-        assertEquals("Pine Ridge · Site 04 · 2 campers · Apr 3", reportSubtitle(apr3, "Pine Ridge · Site 04"))
-        assertEquals("Pine Ridge · 1 camper · Apr 3", reportSubtitle(apr3.copy(reporterCount = 1), "Pine Ridge"))
-        assertEquals("Pine Ridge · 1 camper", reportSubtitle(Report(reporterCount = 1), "Pine Ridge"))
+        assertEquals("Campsite: Pine Ridge · Site 04 · 2 campers · Apr 3", reportSubtitle(apr3, "Pine Ridge · Site 04"))
+        assertEquals("Campsite: Pine Ridge · 1 camper · Apr 3", reportSubtitle(apr3.copy(reporterCount = 1), "Pine Ridge"))
+        assertEquals("Campsite: Pine Ridge · 1 camper", reportSubtitle(Report(reporterCount = 1), "Pine Ridge"))
+    }
+
+    // This checks that the subtitle says what kind of content the report is about, and that an
+    // admin's flag isn't counted as a camper.
+    @Test
+    fun reportSubtitle_showsTarget() {
+        val site = Report(campsiteId = "lake", createdAt = daysAgo(7), flaggedBy = "device-jordan")
+        assertEquals("Campsite: Lakeview · Admin flag · Apr 3", reportSubtitle(site, "Lakeview"))
+        val photo = site.copy(targetType = ReportTarget.IMAGE, imageUrl = "https://example.com/lake.jpg")
+        assertEquals("Campsite photo: Lakeview · Admin flag · Apr 3", reportSubtitle(photo, "Lakeview"))
+        assertEquals("Profile photo · Admin flag · Apr 3", reportSubtitle(photo.copy(campsiteId = ""), ""))
+        val profile = Report(targetType = ReportTarget.PROFILE, flaggedBy = "device-jordan")
+        assertEquals("Profile · Admin flag", reportSubtitle(profile, ""))
+    }
+
+    // This checks that the reported owners list says what each owner's reports are about, newest
+    // first and without repeats.
+    @Test
+    fun reportedOwners_listsTargets() {
+        val site = Campsite(id = "site-device-maya", ownerId = "device-maya", name = "Lakeview")
+        val profile = mayaNew.copy(id = "p", targetType = ReportTarget.PROFILE, campsiteId = "", createdAt = daysAgo(1))
+        val owner = buildReportedOwners(listOf(mayaOld, mayaMid, profile), users, listOf(site), now).single()
+        assertEquals(listOf("Profile", "Campsite: Lakeview"), owner.targets)
+    }
+
+    // This checks which admin page a report opens, and that one missing its id opens nothing.
+    @Test
+    fun reportRoute_opensTarget() {
+        assertEquals("admin_campsite/lake", reportRoute(Report(campsiteId = "lake")))
+        val profile = Report(ownerId = "device-maya", targetType = ReportTarget.PROFILE)
+        assertEquals("admin_profile/device-maya", reportRoute(profile))
+        assertNull(reportRoute(Report()))
+        assertNull(reportRoute(Report(targetType = ReportTarget.IMAGE)))
     }
 
     // This checks the report count label for one and many.

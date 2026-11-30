@@ -2,14 +2,16 @@
 // USER STORIES: 03.07.01
 // PURPOSE: Unit tests for the in-memory FakeReportRepository.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.data.fake
 
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -98,6 +100,38 @@ class FakeReportRepositoryTest {
         val all = repo.observeAll().first()
         assertEquals(TestReports.all.size + 1, all.size)
         assertTrue(all.none { it.id.isBlank() })
+    }
+
+    // This checks that findOpen matches images by URL, the rest by campsite, and only OPEN reports.
+    @Test
+    fun findOpen_matchesTargetAndOpenOnly(): Unit = runBlocking {
+        val image = Report(
+            id = "report-image", ownerId = TestUsers.ENTRANT_ID, reason = "Rude photo", ruleBroken = "Other",
+            targetType = ReportTarget.IMAGE, imageUrl = "https://example.com/a.jpg"
+        )
+        repo.save(image)
+        assertEquals(image, repo.findOpen(ReportTarget.IMAGE, TestUsers.ENTRANT_ID, "", "https://example.com/a.jpg"))
+        assertNull(repo.findOpen(ReportTarget.IMAGE, TestUsers.ENTRANT_ID, "", "https://example.com/b.jpg"))
+        assertNull(repo.findOpen(ReportTarget.PROFILE, TestUsers.ENTRANT_ID, "", null))
+        val banff = repo.findOpen(ReportTarget.CAMPSITE, TestUsers.OWNER_ID, TestCampsites.BANFF_ID, null)
+        assertEquals("report-banff-photos", banff?.id)
+        repo.setStatus("report-banff-photos", ReportStatus.DISMISSED)
+        assertNull(repo.findOpen(ReportTarget.CAMPSITE, TestUsers.OWNER_ID, TestCampsites.BANFF_ID, null))
+    }
+
+    // This checks that setStatus changes only the report with that id.
+    @Test
+    fun setStatus_changesOnlyThatReport(): Unit = runBlocking {
+        repo.setStatus("report-banff-photos", ReportStatus.CONTENT_REMOVED)
+        val before = TestReports.all.associate { it.id to it.status }
+        val after = repo.observeAll().first().associate { it.id to it.status }
+        assertEquals(before + ("report-banff-photos" to ReportStatus.CONTENT_REMOVED), after)
+    }
+
+    // This checks that setStatus on a report that doesn't exist fails.
+    @Test(expected = NoSuchElementException::class)
+    fun setStatus_unknownId_throws(): Unit = runBlocking {
+        repo.setStatus("report-gone", ReportStatus.DISMISSED)
     }
 
     // This checks that an invalid report (no reason) is refused.

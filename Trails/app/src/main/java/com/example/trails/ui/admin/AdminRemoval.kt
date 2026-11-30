@@ -3,7 +3,7 @@
 // PURPOSE: Removes campsites and user profiles an administrator takes down,
 //   and everything that depends on them, so no lottery or waitlist entry is
 //   left pointing at something that no longer exists. Also closes policy
-//   reports when the admin removes a reported owner or dismisses the reports,
+//   reports when the admin removes a reported owner, campsite or image, or dismisses the reports,
 //   removes single ratings that break app policy, keeping the campsite's
 //   average and count in step, or only a rating's review text, keeping its stars,
 //   and removes uploaded images, clearing every campsite or profile that uses one
@@ -20,12 +20,18 @@
 //   - removeImage is also separate writes: if deleting the file fails after the
 //     campsites and profiles were cleared, it returns the failure with the
 //     references already gone and nobody notified; the file is left in Storage.
+//   - Closing the reports about a removed campsite or image is best effort: the content is already
+//     gone, so if it fails (or another admin's report hasn't reached this device yet) the removal
+//     still succeeds and the report stays open until an admin dismisses it.
+//   - removeProfile leaves the user's reports OPEN; policy review hides them because the user is gone.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.AppContainer
 import com.example.trails.data.model.NotificationType
+import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.ImageRepository
 import com.example.trails.data.repository.LotteryRepository
@@ -34,6 +40,7 @@ import com.example.trails.data.repository.RatingRepository
 import com.example.trails.data.repository.ReportRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -97,11 +104,31 @@ class AdminRemoval(
      * it from [com.example.trails.data.model.Lottery.campsiteIds], or, if it was the
      * lottery's only campsite, is deleted together with every waitlist entry in it.
      * Then every rating of the campsite is deleted, and the campsite itself is deleted last.
+     * Afterwards its OPEN reports are marked CONTENT_REMOVED (US 03.07.01), except ones about a
+     * photo that another campsite or a profile still shows.
      *
      * @param campsiteId id of the campsite to remove.
-     * @return success, or a failure if the campsite doesn't exist or a write fails.
+     * @return success, or a failure if the campsite doesn't exist or a write fails; a failure to
+     *   close the reports doesn't count.
      */
     suspend fun removeCampsite(campsiteId: String): Result<Unit> = runCatching {
+        deleteCampsite(campsiteId)
+        bestEffort {
+            val shown = campsiteRepository.observeAll().first().filter { it.id != campsiteId }.map { it.imageUrl } +
+                userRepository.observeAll().first().map { it.profileImageUrl }
+            resolveReports {
+                it.campsiteId == campsiteId && (it.targetType != ReportTarget.IMAGE || it.imageUrl !in shown)
+            }
+        }
+    }
+
+    /**
+     * Deletes a campsite with its lotteries, entries and ratings, leaving its reports alone.
+     *
+     * @param campsiteId id of the campsite to delete.
+     * @throws Exception if the campsite doesn't exist or a write fails.
+     */
+    private suspend fun deleteCampsite(campsiteId: String) {
         campsiteRepository.getById(campsiteId)
             ?: throw IllegalArgumentException("Campsite not found")
         for (lottery in lotteriesFor(campsiteId)) {
@@ -136,8 +163,8 @@ class AdminRemoval(
 
     /**
      * Removes a user profile for everyone (US 03.02.01). Each campsite the user owns is
-     * removed with [removeCampsite], then the user's waitlist entries in every lottery are
-     * deleted, and the profile itself is deleted last.
+     * removed like [removeCampsite] but keeping its reports as they are, then the user's waitlist
+     * entries in every lottery are deleted, and the profile itself is deleted last.
      *
      * @param userId device id of the user to remove.
      * @param currentUserId device id of the admin doing the removal; an admin can't remove
@@ -149,7 +176,7 @@ class AdminRemoval(
         require(userId != currentUserId) { "An admin can't remove their own profile" }
         userRepository.getById(userId) ?: throw IllegalArgumentException("User not found")
         for (campsite in campsiteRepository.observeByOwner(userId).first()) {
-            removeCampsite(campsite.id).getOrThrow()
+            deleteCampsite(campsite.id)
         }
         for (lottery in lotteryRepository.observeAll().first()) {
             if (waitlistRepository.getEntry(lottery.id, userId) != null) {
@@ -226,11 +253,12 @@ class AdminRemoval(
      * with no photo (nothing else changed), every profile using it has its photo cleared, the
      * file is deleted from Storage (sample photos that aren't in Storage are skipped by the
      * repository), and then each affected owner or user gets one IMAGE_REMOVED notification,
-     * unless they opted out of notifications (US 01.10.01).
+     * unless they opted out of notifications (US 01.10.01). OPEN reports about the image are
+     * marked CONTENT_REMOVED (US 03.07.01).
      *
      * @param url the image's URL.
-     * @return success; a failure with nothing changed if [url] is blank or no campsite, profile
-     *   or stored file has it; or a failure if a write fails (see the file's Outstanding issues).
+     * @return success (also if only closing the reports failed); a failure with nothing changed if
+     *   [url] is blank or no campsite, profile or stored file has it; or a failure if a write fails (see the file's Outstanding issues).
      */
     suspend fun removeImage(url: String): Result<Unit> = runCatching {
         require(url.isNotBlank()) { "Image URL is blank" }
@@ -242,6 +270,7 @@ class AdminRemoval(
         campsites.forEach { campsiteRepository.save(it.copy(imageUrl = null)) }
         users.forEach { userRepository.updateProfileImage(it.deviceId, null) }
         imageRepository.delete(url)
+        bestEffort { resolveReports { it.targetType == ReportTarget.IMAGE && it.imageUrl == url } }
 
         // One notification per person: a campsite owner hears about their campsites, and a user
         // whose profile photo it was (and who owns none of those campsites) about their profile.
@@ -262,6 +291,31 @@ class AdminRemoval(
     private suspend fun notifyImageRemoved(userId: String, content: String) {
         if (userRepository.getById(userId)?.notificationsOptOut == true) return
         notificationRepository.sendNotif(userId, "Image removed", content, NotificationType.IMAGE_REMOVED, null)
+    }
+
+    /**
+     * Marks OPEN reports as CONTENT_REMOVED.
+     *
+     * @param matches picks the reports about the content that was removed.
+     */
+    private suspend fun resolveReports(matches: (Report) -> Boolean) {
+        reportRepository.observeAll().first()
+            .filter { it.status == ReportStatus.OPEN && matches(it) }
+            .forEach { bestEffort { reportRepository.setStatus(it.id, ReportStatus.CONTENT_REMOVED) } }
+    }
+
+    /**
+     * Runs a follow-up step whose failure must not fail the removal. The repositories log it.
+     *
+     * @param step what to do.
+     */
+    private suspend fun bestEffort(step: suspend () -> Unit) {
+        try {
+            step()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
     }
 
     /** Every lottery whose campsiteIds include [campsiteId]. */

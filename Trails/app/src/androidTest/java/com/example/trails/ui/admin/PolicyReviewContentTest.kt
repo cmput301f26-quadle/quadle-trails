@@ -3,7 +3,7 @@
 // PURPOSE: UI (intent) tests for the admin's Policy review page, its Remove owner dialog and
 //   Dismiss reports.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.runtime.getValue
@@ -18,10 +18,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.example.trails.data.model.Report
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.ui.theme.TrailsTheme
 import com.google.firebase.Timestamp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,11 +116,41 @@ class PolicyReviewContentTest {
         show(mayaWith())
         composeRule.onNodeWithText("Reports · last 30 days").assertIsDisplayed()
         composeRule.onNodeWithText("Misleading photos").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Pine Ridge · 2 campers · Nov 21").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Campsite: Pine Ridge · 2 campers · Nov 21").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Not as described").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Lakeview · 1 camper · Nov 12").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Campsite: Lakeview · 1 camper · Nov 12").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Confirmed booking cancelled").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Ridge Camp · 1 camper · Nov 3").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Campsite: Ridge Camp · 1 camper · Nov 3").performScrollTo().assertIsDisplayed()
+    }
+
+    // This checks that each row shows what it is about, image reports have a thumbnail and others
+    // don't, and tapping a row asks to open that report.
+    @Test
+    fun policyReviewRow_showsTarget() {
+        val photo = Report(
+            id = "img", ownerId = maya.deviceId, campsiteId = "lake", reason = "Rude photo", ruleBroken = rule,
+            targetType = ReportTarget.IMAGE, imageUrl = "https://example.com/lake.jpg", flaggedBy = "device-jordan"
+        )
+        val profile = Report(
+            id = "prof", ownerId = maya.deviceId, reason = "Fake name", ruleBroken = rule,
+            targetType = ReportTarget.PROFILE, flaggedBy = "device-jordan"
+        )
+        var opened: Report? = null
+        composeRule.setContent {
+            TrailsTheme {
+                PolicyReviewContent(
+                    mayaWith().copy(reports = listOf(photo, profile)), onBack = {}, onOpenReport = { opened = it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag(PolicyReviewTags.target("img"), useUnmergedTree = true)
+            .performScrollTo().assertTextEquals("Campsite photo: Lakeview · Admin flag")
+        composeRule.onNodeWithTag(PolicyReviewTags.thumbnail("img"), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(PolicyReviewTags.target("prof"), useUnmergedTree = true)
+            .performScrollTo().assertTextEquals("Profile · Admin flag")
+        composeRule.onNodeWithTag(PolicyReviewTags.thumbnail("prof"), useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag(PolicyReviewTags.report("img")).performScrollTo().performClick()
+        assertEquals(photo, opened)
     }
 
     // This checks the muted line saying what removing the owner takes with them.

@@ -1,15 +1,16 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.07.01
+// USER STORIES: 03.07.01, 03.01.01, 03.02.01, 03.03.01
 // PURPOSE: State and display logic for the admin's policy review: the list of
 //   reported campsite owners and the review page for one owner, where the admin
-//   removes the owner or dismisses their reports.
+//   removes the owner or dismisses their reports, with what each report is about.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportStatus
+import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.model.User
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
@@ -26,12 +27,15 @@ const val REPORT_WINDOW_DAYS = 30L
  * @property openReports their open reports from the last [REPORT_WINDOW_DAYS] days, newest first.
  * @property campsiteCount campsites the owner has listed.
  * @property oldestReportAt when the oldest of [openReports] was filed, or null if none has a date.
+ * @property targets what [openReports] are about, newest first and without repeats, from
+ *   [reportTargetLabel].
  */
 data class ReportedOwner(
     val user: User,
     val openReports: List<Report>,
     val campsiteCount: Int,
-    val oldestReportAt: Timestamp?
+    val oldestReportAt: Timestamp?,
+    val targets: List<String> = emptyList()
 )
 
 /** Every situation the admin's policy review page for one owner can be in. */
@@ -99,6 +103,7 @@ fun buildReportedOwners(
     now: Timestamp
 ): List<ReportedOwner> {
     val usersById = users.associateBy { it.deviceId }
+    val campsiteNames = campsites.associate { it.id to it.name }
     return openRecent(reports, now)
         .groupBy { it.ownerId }
         .mapNotNull { (ownerId, ownerReports) ->
@@ -107,7 +112,10 @@ fun buildReportedOwners(
                 user = user,
                 openReports = newestFirst(ownerReports),
                 campsiteCount = campsites.count { it.ownerId == ownerId },
-                oldestReportAt = ownerReports.mapNotNull { it.createdAt }.minOrNull()
+                oldestReportAt = ownerReports.mapNotNull { it.createdAt }.minOrNull(),
+                targets = newestFirst(ownerReports)
+                    .map { reportTargetLabel(it, campsiteNames[it.campsiteId] ?: it.campsiteId) }
+                    .distinct()
             )
         }
         .sortedWith(compareBy(nullsLast()) { it.oldestReportAt })
@@ -161,18 +169,53 @@ fun mostCommonRule(reports: List<Report>): String? =
     reports.groupingBy { it.ruleBroken }.eachCount().maxByOrNull { it.value }?.key
 
 /**
- * The grey line under a report's reason, e.g. "Pine Ridge · Site 04 · 2 campers · Apr 3".
+ * What a report is about.
+ *
+ * @param report the report being drawn.
+ * @param campsiteName the reported campsite's display name; not used for profiles.
+ * @return e.g. "Campsite: Lakeview", "Campsite photo: Lakeview", "Profile photo" or "Profile"; just
+ *   "Campsite" or "Campsite photo" if the name is blank.
+ */
+fun reportTargetLabel(report: Report, campsiteName: String): String {
+    val named = if (campsiteName.isBlank()) "" else ": $campsiteName"
+    return when (report.targetType) {
+        ReportTarget.CAMPSITE -> "Campsite$named"
+        ReportTarget.IMAGE -> if (report.campsiteId.isBlank()) "Profile photo" else "Campsite photo$named"
+        ReportTarget.PROFILE -> "Profile"
+    }
+}
+
+/**
+ * The admin page that shows what a report is about.
+ *
+ * @param report the report that was tapped.
+ * @return the route of the campsite's, profile's or image's admin page, or null if the report is
+ *   missing the id or URL it needs.
+ */
+fun reportRoute(report: Report): String? = when (report.targetType) {
+    ReportTarget.CAMPSITE -> report.campsiteId.takeIf { it.isNotBlank() }?.let(AdminRoutes::adminCampsite)
+    ReportTarget.PROFILE -> report.ownerId.takeIf { it.isNotBlank() }?.let(AdminRoutes::adminProfile)
+    ReportTarget.IMAGE -> report.imageUrl?.takeIf { it.isNotBlank() }?.let(AdminRoutes::adminImage)
+}
+
+/**
+ * The grey line under a report's reason, e.g. "Campsite: Pine Ridge · 2 campers · Apr 3", or
+ * "Profile photo · Admin flag · Apr 3" when an admin flagged it.
  *
  * @param report the report being drawn.
  * @param campsiteName the reported campsite's display name.
  * @param locale locale used for the month name; defaults to US English.
- * @return the campsite, camper count and filing date separated by " · "; the date is left out
- *   if the report has none.
+ * @return what the report is about, the camper count (or "Admin flag") and the filing date
+ *   separated by " · "; the date is left out if the report has none.
  */
 fun reportSubtitle(report: Report, campsiteName: String, locale: Locale = Locale.US): String {
-    val campers = if (report.reporterCount == 1) "1 camper" else "${report.reporterCount} campers"
+    val source = when {
+        report.flaggedBy.isNotBlank() -> "Admin flag"
+        report.reporterCount == 1 -> "1 camper"
+        else -> "${report.reporterCount} campers"
+    }
     val date = report.createdAt?.let { SimpleDateFormat("MMM d", locale).format(it.toDate()) }
-    return listOfNotNull(campsiteName, campers, date).joinToString(" · ")
+    return listOfNotNull(reportTargetLabel(report, campsiteName), source, date).joinToString(" · ")
 }
 
 /**
@@ -287,14 +330,21 @@ fun policyOwnerLine(user: User, campsiteCount: Int, locale: Locale = Locale.US):
     return listOfNotNull("Owner", campsites, joinedLabel(user.createdAt, locale)).joinToString(" · ")
 }
 
-/** OPEN reports filed within [REPORT_WINDOW_DAYS] days before [now]; undated ones are kept. */
-private fun openRecent(reports: List<Report>, now: Timestamp): List<Report> {
+/**
+ * Whether policy review still lists a report by its age.
+ *
+ * @param report the report to check; its status isn't looked at.
+ * @param now the current time, which the window is measured back from.
+ * @return true if it was filed within [REPORT_WINDOW_DAYS] days before [now], or has no date.
+ */
+internal fun isInReportWindow(report: Report, now: Timestamp): Boolean {
     val cutoff = now.toDate().time - TimeUnit.DAYS.toMillis(REPORT_WINDOW_DAYS)
-    return reports.filter { report ->
-        report.status == ReportStatus.OPEN &&
-            (report.createdAt?.toDate()?.time?.let { it >= cutoff } ?: true)
-    }
+    return report.createdAt?.toDate()?.time?.let { it >= cutoff } ?: true
 }
+
+/** OPEN reports filed within [REPORT_WINDOW_DAYS] days before [now]; undated ones are kept. */
+private fun openRecent(reports: List<Report>, now: Timestamp): List<Report> =
+    reports.filter { it.status == ReportStatus.OPEN && isInReportWindow(it, now) }
 
 /** [reports] sorted newest first; undated ones go last. */
 private fun newestFirst(reports: List<Report>): List<Report> =

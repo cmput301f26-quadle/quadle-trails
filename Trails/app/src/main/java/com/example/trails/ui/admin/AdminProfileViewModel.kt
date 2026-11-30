@@ -1,7 +1,9 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
 // USER STORIES: 03.05.01, 03.02.01, 03.07.01
-// PURPOSE: Controller for the admin's Profile page: loads one profile and runs its removal.
+// PURPOSE: Controller for the admin's Profile page: loads one profile, runs its removal, and flags it
+//   for policy review.
 // Outstanding issues: Firestore listener errors are not surfaced to the screen yet.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.lifecycle.ViewModel
@@ -31,7 +33,7 @@ import kotlinx.coroutines.launch
 /**
  * Controller for [AdminProfileScreen]: watches one user by id, every campsite (to count the
  * ones they own), their entry in every lottery's waitlist and the policy reports against them,
- * so the page updates by itself if any of these change. Also runs the Remove profile flow.
+ * so the page updates by itself if any of these change. Also runs the Remove profile and Flag flows.
  *
  * @param userId device id of the user to show.
  * @param userRepository where user profiles are stored.
@@ -39,9 +41,10 @@ import kotlinx.coroutines.launch
  * @param lotteryRepository where lotteries are stored, used to find the user's waitlist entries.
  * @param waitlistRepository where each lottery's waitlist entries are stored.
  * @param reportRepository where policy reports are stored, used to count the user's open reports.
- * @param currentUserId device id of the signed-in admin; their own profile can't be removed.
+ * @param currentUserId device id of the signed-in admin; their own profile can't be removed or flagged.
  * @param removal does the removal itself.
  * @param now returns the current time, which the report window is measured back from.
+ * @param flagging saves the admin's flags.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdminProfileViewModel(
@@ -53,8 +56,14 @@ class AdminProfileViewModel(
     reportRepository: ReportRepository = AppContainer.reportRepository,
     private val currentUserId: String = CurrentUser.id(),
     private val removal: AdminRemoval = AdminRemoval(),
-    private val now: () -> Timestamp = { Timestamp.now() }
+    private val now: () -> Timestamp = { Timestamp.now() },
+    flagging: AdminFlagging = AdminFlagging()
 ) : ViewModel() {
+
+    private val flagFlow = FlagFlow(viewModelScope, flagging, currentUserId) { profileFlagSubject(userId) }
+
+    /** Where the Flag for policy review flow is. */
+    val flagState: StateFlow<FlagState> = flagFlow.state
 
     private val removalState = MutableStateFlow<ProfileRemovalState>(ProfileRemovalState.Idle)
     private val removedEvents = Channel<Unit>(Channel.BUFFERED)
@@ -103,4 +112,18 @@ class AdminProfileViewModel(
             }
         }
     }
+
+    /** Opens the "Flag for policy review" dialog; ignored while a flag is being saved. */
+    fun onFlagClick() = flagFlow.onClick()
+
+    /**
+     * Flags this profile for policy review (US 03.07.01); ignored unless the dialog is open.
+     *
+     * @param rule the app rule the admin chose.
+     * @param note the admin's note, possibly blank.
+     */
+    fun onFlagConfirm(rule: String, note: String) = flagFlow.onConfirm(rule, note)
+
+    /** Closes the flag dialog without saving; ignored while a flag is being saved. */
+    fun onFlagDismiss() = flagFlow.onDismiss()
 }

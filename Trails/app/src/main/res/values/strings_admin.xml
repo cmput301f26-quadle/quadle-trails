@@ -117,6 +117,22 @@
     <string name="admin_image_remove_title">Remove image?</string>
     <string name="admin_image_remove_error">Couldn\'t remove this image. Please try again.</string>
 
+    <!-- Admin flagging (US 03.07.01) -->
+    <string name="admin_flag_button">Flag for policy review</string>
+    <string name="admin_flag_title">Flag for policy review</string>
+    <string name="admin_flag_rule_label">Which rule does it break?</string>
+    <string name="admin_flag_rule_accurate">Accurate listings</string>
+    <string name="admin_flag_rule_respectful">Respectful content</string>
+    <string name="admin_flag_rule_bookings">Honour confirmed bookings</string>
+    <string name="admin_flag_rule_safety">Safety</string>
+    <string name="admin_flag_rule_other">Other</string>
+    <string name="admin_flag_note_label">Note (optional)</string>
+    <string name="admin_flag_note_counter">%1$d / %2$d</string>
+    <string name="admin_flag_confirm">Flag</string>
+    <string name="admin_flag_done">Added to policy review</string>
+    <string name="admin_flag_already">Already in policy review</string>
+    <string name="admin_flag_error">Couldn\'t flag. Please try again.</string>
+
     <!-- Rating section and Rate campsite sheet (US 01.13.01) -->
     <string name="rating_rate_button">Rate this campsite</string>
     <string name="rating_edit_button">Edit rating</string>
