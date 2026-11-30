@@ -35,6 +35,7 @@ import com.example.trails.ui.theme.TrailGreen
  * @param screenTag test tag for the whole screen.
  * @param messageTag test tag for [message].
  * @param modifier modifier for the screen.
+ * @param showTitle false when the screen around it already has a header.
  */
 @Composable
 internal fun ShellEmptyState(
@@ -44,14 +45,15 @@ internal fun ShellEmptyState(
     hint: String,
     screenTag: String,
     messageTag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showTitle: Boolean = true
 ) {
     Column(
         modifier
             .fillMaxSize()
             .testTag(screenTag)
     ) {
-        TrailsTopBar(title = title)
+        if (showTitle) TrailsTopBar(title = title)
         Box(
             Modifier
                 .weight(1f)

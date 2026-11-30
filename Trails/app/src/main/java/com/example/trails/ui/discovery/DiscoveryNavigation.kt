@@ -33,7 +33,7 @@ object DiscoveryRoutes {
 }
 
 /**
- * Registers the browse and campsite details screens.
+ * Registers the camper home (Explore, My lotteries, Bookings) and campsite details.
  *
  * The details screen also answers campsite QR links, so scanning a code with the
  * phone's own camera opens the same page as scanning it inside the app.
@@ -41,7 +41,7 @@ object DiscoveryRoutes {
  * @param navController passed into each screen so it can open the next one.
  */
 fun NavGraphBuilder.discoveryGraph(navController: NavController) {
-    composable(DiscoveryRoutes.BROWSE) { BrowseScreen(navController) }
+    composable(DiscoveryRoutes.BROWSE) { CamperHomeScreen(navController) }
     composable(
         DiscoveryRoutes.CAMPSITE_DETAILS,
         arguments = listOf(requiredId("campsiteId")),

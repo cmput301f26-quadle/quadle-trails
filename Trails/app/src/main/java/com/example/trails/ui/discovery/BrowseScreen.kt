@@ -135,13 +135,16 @@ private enum class BrowsePane { Search, Filters, Results, Preview }
  * @param viewModel supplies the list and records what the user types.
  * @param modePill the mode pill shown at the top right of the Browse header (US 03.11.01);
  *   tests can pass a plain chip so they don't need the profile ViewModel.
+ * @param tabs the camper home's tabs, shown under the Browse header but not on the filters,
+ *   results or preview pages.
  */
 @Composable
 fun BrowseScreen(
     navController: NavController,
     modifier: Modifier = Modifier,
     viewModel: BrowseViewModel? = null,
-    modePill: @Composable () -> Unit = { ModePill(navController) }
+    modePill: @Composable () -> Unit = { ModePill(navController) },
+    tabs: @Composable () -> Unit = {}
 ) {
     val appContext = LocalContext.current.applicationContext
     val resolvedViewModel: BrowseViewModel = viewModel ?: viewModel {
@@ -198,15 +201,18 @@ fun BrowseScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             when (pane) {
-                BrowsePane.Search -> TrailsTopBar(
-                    title = stringResource(R.string.discovery_browse_title),
-                    subtitle = stringResource(R.string.discovery_search_hint),
-                    actions = {
-                        Box(Modifier.padding(end = 12.dp).testTag(BrowseTags.MODE_PILL)) {
-                            modePill()
+                BrowsePane.Search -> Column {
+                    TrailsTopBar(
+                        title = stringResource(R.string.discovery_browse_title),
+                        subtitle = stringResource(R.string.discovery_search_hint),
+                        actions = {
+                            Box(Modifier.padding(end = 12.dp).testTag(BrowseTags.MODE_PILL)) {
+                                modePill()
+                            }
                         }
-                    }
-                )
+                    )
+                    tabs()
+                }
                 BrowsePane.Filters -> TrailsTopBar(
                     title = stringResource(R.string.discovery_filters_title),
                     onBack = ::leaveFilters,

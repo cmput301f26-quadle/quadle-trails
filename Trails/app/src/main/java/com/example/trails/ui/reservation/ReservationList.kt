@@ -113,9 +113,11 @@ class ReservationList {
 
     /**
      * Renders a list of reservations for the current user.
+     *
+     * @param showTitle false when the screen around it already has a header.
      */
     @Composable
-    fun ShowList() {
+    fun ShowList(showTitle: Boolean = true) {
         // tab index: 0 = Active, 1 = Past; open on Active
         var showingActive by remember { mutableIntStateOf(0) }
         var list by remember {mutableStateOf<List<Reservation>>(listOf())}
@@ -133,12 +135,15 @@ class ReservationList {
                 screenTag = ReservationTags.EMPTY_SCREEN,
                 messageTag = ReservationTags.EMPTY_TEXT,
                 modifier = Modifier,
+                showTitle = showTitle,
             )
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                TrailsTopBar(
-                    title = "My Reservations"
-                )
+                if (showTitle) {
+                    TrailsTopBar(
+                        title = "My Reservations"
+                    )
+                }
                 SecondaryTabRow(
                     modifier = Modifier
                         .padding(15.dp)
