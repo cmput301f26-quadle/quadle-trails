@@ -1,4 +1,4 @@
-// Test double: a user repository whose operations can be made to fail (US 01.07.03, 01.08.01, 03.11.01).
+// Test double: a user repository whose operations can be made to fail (US 01.09.01, 01.07.03, 01.08.01, 03.11.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help make each repository operation fail on demand for error-state tests.
@@ -33,6 +33,14 @@ class FlakyUserRepository(private val inner: FakeUserRepository) : UserRepositor
 
     /** Thrown by [delete] when set. */
     var deleteFailure: Exception? = null
+
+    /** Thrown by [save] when set, e.g. signing up offline. */
+    var saveFailure: Exception? = null
+
+    override suspend fun save(user: User) {
+        saveFailure?.let { throw it }
+        inner.save(user)
+    }
 
     override fun observe(deviceId: String): Flow<User?> {
         val failure = observeFailure ?: return inner.observe(deviceId)

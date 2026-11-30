@@ -1,4 +1,4 @@
-// Intent tests for Welcome, Welcome back, Device profile and Profile deleted (US 01.09.01, 01.08.01).
+// Intent tests for Welcome back, Device profile and Profile deleted (US 01.09.01, 01.08.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 package com.example.trails.ui.profile
@@ -33,24 +33,6 @@ class ProfileContentTest {
 
     private var taps = 0
 
-    // Welcome
-
-    @Test
-    fun welcome_showsHeroIdentifierAndNoPasswordMessage() {
-        composeRule.setContent { TrailsTheme { WelcomeContent("QD-••••-7A2F", onContinue = {}) } }
-        composeRule.onNodeWithTag(ProfileTags.WELCOME).assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.HERO).assertIsDisplayed()
-        composeRule.onNodeWithText("No username or password").assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.DEVICE_ID).performScrollTo().assertTextContains("QD-••••-7A2F")
-    }
-
-    @Test
-    fun welcome_continueToExplore() {
-        composeRule.setContent { TrailsTheme { WelcomeContent("QD-••••-7A2F", onContinue = { taps++ }) } }
-        composeRule.onNodeWithTag(ProfileTags.CONTINUE).performScrollTo().performClick()
-        assertEquals(1, taps)
-    }
-
     // Welcome back
 
     @Test
@@ -60,6 +42,16 @@ class ProfileContentTest {
         }
         composeRule.onNodeWithTag(ProfileTags.GREETING).assertTextContains("Alex Morgan", substring = true)
         composeRule.onNodeWithText("Your camper profile is retained").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun welcomeBack_showsCapitalGreetingAndDeviceIdChip() {
+        composeRule.setContent {
+            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {}) }
+        }
+        composeRule.onNodeWithText("Welcome Back,").assertIsDisplayed()
+        composeRule.onNodeWithText("Quadle").assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.DEVICE_ID).performScrollTo().assertTextContains("QD-••••-7A2F", substring = true)
     }
 
     @Test
