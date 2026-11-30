@@ -1,10 +1,9 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 01.13.01, 03.01.01, 03.09.01
-// PURPOSE: Read/write access to ratings, which live under campsites/{id}/ratings.
+// USER STORIES: 01.13.01, 01.13.02, 03.01.01, 03.09.01
+// PURPOSE: Read/write access to ratings, which live in Firestore under campsites/{id}/ratings.
 // FIRESTORE IMPLEMENTATION: Zainab (zsaghir)
-// Outstanding issues: AppContainer still uses FakeRatingRepository; FirestoreRatingRepository
-//   isn't switched on until ratings are seeded in Firestore.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// Outstanding issues: none.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.data.repository
 
 import com.example.trails.data.model.Rating
@@ -21,6 +20,17 @@ interface RatingRepository {
      * @return a flow that emits the campsite's ratings now and again whenever they change.
      */
     fun observeForCampsite(campsiteId: String): Flow<List<Rating>>
+
+    /**
+     * Reads every rating of one campsite once. Unlike [observeForCampsite], whose Firestore
+     * version logs a read error and emits an empty list, this throws, so a failed read is never
+     * mistaken for "no ratings".
+     *
+     * @param campsiteId id of the campsite whose ratings to read.
+     * @return the campsite's ratings as stored now.
+     * @throws Exception if the read fails.
+     */
+    suspend fun getAllForCampsite(campsiteId: String): List<Rating>
 
     /**
      * Looks up one user's rating of a campsite.

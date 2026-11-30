@@ -35,6 +35,23 @@ interface CampsiteRepository {
     suspend fun save(campsite: Campsite): String
 
     /**
+     * Sets only the campsite's ratingAverage and ratingCount (US 01.13.01, 03.09.01).
+     *
+     * The default reads the campsite and writes it back; Firestore overrides it with a
+     * single update so other fields are never rewritten.
+     *
+     * @param id id of the rated campsite.
+     * @param average the new mean score.
+     * @param count the new number of ratings.
+     * @throws NoSuchElementException if the campsite does not exist.
+     * @throws Exception if the write fails.
+     */
+    suspend fun updateRatingStats(id: String, average: Double, count: Int) {
+        val campsite = getById(id) ?: throw NoSuchElementException("No campsite for $id.")
+        save(campsite.copy(ratingAverage = average, ratingCount = count))
+    }
+
+    /**
      * Deletes the campsite with [id]; does nothing if it doesn't exist (US 03.01.01).
      * Callers take it out of any lotteries first, so none are left pointing at it.
      *

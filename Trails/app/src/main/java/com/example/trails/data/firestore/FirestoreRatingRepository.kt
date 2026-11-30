@@ -1,12 +1,11 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 01.13.01, 03.01.01, 03.09.01
+// USER STORIES: 01.13.01, 01.13.02, 03.01.01, 03.09.01
 // PURPOSE: Firestore-backed RatingRepository for ratings stored under
 //   campsites/{campsiteId}/ratings/{userId}, one document per reviewer per campsite.
 // Outstanding issues:
-//  - AppContainer still uses the fake; switch once ratings are seeded.
 //  - Needs a live Firestore, so it isn't unit-tested itself; FakeRatingRepository is.
-//  - Read errors (e.g. PERMISSION_DENIED) are logged and treated as "no ratings" so the app
-//    doesn't crash; write errors are logged and passed on to the caller.
+//  - Read errors (e.g. PERMISSION_DENIED) while watching are logged and treated as "no ratings" so
+//    the app doesn't crash; one-time read errors and write errors are logged and passed on to the caller.
 //  - deleteForCampsite deletes one document at a time, not in a batch, so a failure part-way
 //    through can leave some of the campsite's ratings in storage.
 // AI assistance: Used AI (Claude Code) to help write this file.
@@ -18,6 +17,7 @@ import com.example.trails.data.model.Rating
 import com.example.trails.data.repository.RatingRepository
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -72,6 +72,24 @@ class FirestoreRatingRepository(
             }
         }
         awaitClose { registration.remove() }
+    }
+
+    /**
+     * Reads every rating of a campsite once. Always asks the server: offline, a default read would
+     * quietly return whatever is in the local cache instead of failing.
+     *
+     * @param campsiteId id of the campsite whose ratings to read.
+     * @return the campsite's ratings, or an empty list for a blank id.
+     * @throws Exception if the read fails (logged first).
+     */
+    override suspend fun getAllForCampsite(campsiteId: String): List<Rating> {
+        if (campsiteId.isBlank()) return emptyList()
+        return try {
+            ratingsOf(campsiteId).get(Source.SERVER).await().toObjects(Rating::class.java)
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read ratings of $campsiteId", e)
+            throw e
+        }
     }
 
     /**

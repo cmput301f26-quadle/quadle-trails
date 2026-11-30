@@ -52,6 +52,7 @@ android {
         }
         release {
             buildConfigField("boolean", "TESTING_TOOLS", "false")
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = false
             }

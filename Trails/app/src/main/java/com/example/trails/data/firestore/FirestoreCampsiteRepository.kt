@@ -67,6 +67,18 @@ class FirestoreCampsiteRepository(
         return doc.id
     }
 
+    /**
+     * Updates only the two rating fields; fails if the campsite doesn't exist.
+     *
+     * @param id id of the rated campsite.
+     * @param average the new mean score.
+     * @param count the new number of ratings.
+     * @throws Exception if the campsite doesn't exist or the write fails.
+     */
+    override suspend fun updateRatingStats(id: String, average: Double, count: Int) {
+        campsites.document(id).update("ratingAverage", average, "ratingCount", count).await()
+    }
+
     /** Firestore's delete already succeeds when the document doesn't exist. */
     override suspend fun delete(id: String) {
         campsites.document(id).delete().await()
