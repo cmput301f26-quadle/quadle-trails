@@ -4,13 +4,12 @@
 //   Remove campsite button and confirmation dialog (Figma Scenario 8 · Remove campsite?),
 //   and a Ratings & reviews section where each rating can be removed (US 03.09.01), or
 //   only its review text, keeping the stars (US 03.10.01). No Figma mockup for either,
-//   so they follow this page's card style.
+//   so they follow this page's card style. Ratings are stored in Firestore (campsites/{id}/ratings).
 // Outstanding issues:
 //   - Guests with reservations aren't notified and reservations aren't cancelled
 //     (needs reservations and notifications, Part 4).
-//   - Ratings come from FakeRatingRepository until AppContainer is switched to
-//     FirestoreRatingRepository (once ratings are seeded).
 //   - Every rating is listed; there is no way for campers to flag one yet.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke

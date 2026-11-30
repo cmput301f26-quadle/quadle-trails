@@ -1,14 +1,13 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
 // USER STORIES: 03.01.01, 03.09.01, 03.10.01
 // PURPOSE: Controller for the admin's Campsite page: loads one campsite with its
-//   ratings, and runs the removal of the campsite, of a single rating, or of
+//   ratings (stored in Firestore, campsites/{id}/ratings), and runs the removal of the campsite, of a single rating, or of
 //   only a rating's review text.
 // Outstanding issues:
 //   - The entry count refreshes when the campsite, users or lotteries change,
 //     not when someone joins or leaves a waitlist.
 //   - Firestore listener errors are not surfaced to the screen yet.
-//   - Ratings come from FakeRatingRepository until AppContainer is switched to
-//     FirestoreRatingRepository (once ratings are seeded).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.lifecycle.ViewModel

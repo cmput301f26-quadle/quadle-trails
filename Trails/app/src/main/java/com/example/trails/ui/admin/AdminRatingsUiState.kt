@@ -1,13 +1,13 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.09.01, 03.10.01
+// USER STORIES: 01.13.02, 03.09.01, 03.10.01
 // PURPOSE: State and display logic for the "Ratings & reviews" section on the
 //   admin's Campsite page, where an administrator removes ratings, or only their
-//   review text, when they violate app policy.
+//   review text, when they violate app policy. nameAndDateRatings is also used by the public
+//   reviews list (US 01.13.02).
 // Outstanding issues:
 //   - There is no way for campers to flag a rating yet, so the admin reads
 //     every rating to find the ones that break policy.
-//   - AppContainer still uses FakeRatingRepository; FirestoreRatingRepository
-//     isn't switched on until ratings are seeded in Firestore.
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.model.Rating
@@ -58,6 +58,23 @@ fun buildAdminRatingItems(
     ratings: List<Rating>,
     users: List<User>,
     locale: Locale = Locale.US
+): List<AdminRatingItem> = nameAndDateRatings(ratings, users, "Unknown user", locale)
+
+/**
+ * Adds reviewer names and date labels to ratings and sorts them newest first, undated last.
+ * Shared by [buildAdminRatingItems] and [buildCampsiteReviews].
+ *
+ * @param ratings the ratings to show.
+ * @param users every user profile, used to look up reviewer names by device id.
+ * @param unknownName shown when the reviewer has no profile or a blank name.
+ * @param locale locale used for the month name.
+ * @return one [AdminRatingItem] per rating.
+ */
+internal fun nameAndDateRatings(
+    ratings: List<Rating>,
+    users: List<User>,
+    unknownName: String,
+    locale: Locale
 ): List<AdminRatingItem> {
     val names = users.associate { it.deviceId to it.name }
     val format = SimpleDateFormat("MMM d, yyyy", locale)
@@ -66,7 +83,7 @@ fun buildAdminRatingItems(
         .map { rating ->
             AdminRatingItem(
                 rating = rating,
-                reviewerName = names[rating.userId]?.takeIf { it.isNotBlank() } ?: "Unknown user",
+                reviewerName = names[rating.userId]?.takeIf { it.isNotBlank() } ?: unknownName,
                 dateLabel = rating.createdAt?.let { format.format(it.toDate()) }.orEmpty()
             )
         }

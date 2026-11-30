@@ -1,17 +1,21 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
 // USER STORIES: 01.13.01, 03.10.01
 // PURPOSE: Unit tests for RatingSubmitter, which saves ratings and updates campsite stats,
-//   and clears an admin's review removal once the user writes a new review.
+//   clears an admin's review removal once the user writes a new review, and leaves the stats
+//   alone when the ratings can't be read, so that retrying puts them right.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import com.example.trails.data.fake.FakeCampsiteRepository
 import com.example.trails.data.fake.FakeRatingRepository
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Rating
+import com.example.trails.data.repository.RatingRepository
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -143,5 +147,56 @@ class RatingSubmitterTest {
         assertFalse(saved.reviewRemoved)
         assertEquals("Came back, the site was tidy this time.", saved.review)
         assertEquals(3, saved.score)
+    }
+
+    // This checks that when the ratings can't be read back, the submit fails and the campsite keeps its
+    // average and count instead of getting 0.
+    @Test
+    fun submit_readFails_doesNotOverwriteAverage() = runTest {
+        val rated = jasperPines.copy(ratingAverage = 4.5, ratingCount = 2)
+        campsites.save(rated)
+        val unreadable = object : RatingRepository by ratings {
+            override suspend fun getAllForCampsite(campsiteId: String): List<Rating> = throw IOException("no network")
+        }
+        val result = runCatching {
+            RatingSubmitter(unreadable, campsites).submit("jasper-pines", "device-ava", 1, "Windy.").getOrThrow()
+        }
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(rated, savedCampsite())
+    }
+
+    /** The fake ratings, except that the first [failures] calls to getAllForCampsite throw. */
+    private fun failingReads(failures: Int) = object : RatingRepository by ratings {
+        var reads = 0
+        override suspend fun getAllForCampsite(campsiteId: String): List<Rating> {
+            reads++
+            if (reads <= failures) throw IOException("no network")
+            return ratings.getAllForCampsite(campsiteId)
+        }
+    }
+
+    // This checks that when the first read fails, the ratings are read once more and the average is saved.
+    @Test
+    fun syncRatingStats_firstReadFails_retriesAndSucceeds() = runTest {
+        ratings.save(Rating(userId = "device-ava", campsiteId = "jasper-pines", score = 4))
+        val flaky = failingReads(1)
+        assertEquals(RatingStats(4.0, 1), syncRatingStats("jasper-pines", flaky, campsites))
+        assertEquals(2, flaky.reads)
+        assertEquals(jasperPines.copy(ratingAverage = 4.0, ratingCount = 1), savedCampsite())
+    }
+
+    // This checks that after a submit whose average couldn't be recalculated (both reads failed), submitting
+    // again saves the right average and doesn't count the rating twice.
+    @Test
+    fun submit_afterFailedSync_retryFixesAverage() = runTest {
+        val flaky = failingReads(2)
+        val retrying = RatingSubmitter(flaky, campsites)
+        assertTrue(runCatching { retrying.submit("jasper-pines", "device-ava", 4, "Windy.").getOrThrow() }.isFailure)
+        assertEquals(2, flaky.reads)
+        assertEquals(jasperPines, savedCampsite())
+
+        val result = retrying.submit("jasper-pines", "device-ava", 4, "Windy.")
+        assertEquals(RatingStats(4.0, 1), result.getOrNull())
+        assertEquals(jasperPines.copy(ratingAverage = 4.0, ratingCount = 1), savedCampsite())
     }
 }

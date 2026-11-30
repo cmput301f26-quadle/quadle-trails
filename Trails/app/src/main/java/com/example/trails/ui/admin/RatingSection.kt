@@ -1,9 +1,11 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 01.13.01, 03.09.01, 03.10.01
+// USER STORIES: 01.13.01, 01.13.02, 03.09.01, 03.10.01
 // PURPOSE: Lets a user rate a campsite from its details page, using a bottom sheet (Figma Scenario 4 · Rate campsite / Rating submitted).
+// Below that it lists everyone's reviews, with a way to write one (US 01.13.02).
 // StarIcon is also used by the admin Campsite page's Ratings & reviews section (US 03.09.01).
 // If an admin removed the user's review, a muted line says so under their stars (US 03.10.01).
-// Outstanding issues: anyone except the owner can rate (no completed-stay check until reservations, Part 4); other users' reviews aren't listed.
+// Outstanding issues: anyone except the owner can rate (no completed-stay check until reservations, Part 4).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
@@ -102,10 +104,12 @@ fun RatingSection(
 
 /**
  * Stateless section shown on the details page, split out so UI tests can drive it directly.
- * Shows nothing when the user can't rate (e.g. they own the campsite).
+ * The Rate/Edit part is hidden when the user can't rate (e.g. they own the campsite); the
+ * reviews below it (US 01.13.02) show for everyone once loaded.
  *
- * @param state what to show: the Rate button, or the user's rating with an Edit button.
- * @param onRateClick called when Rate this campsite or Edit rating is tapped.
+ * @param state what to show: the Rate button, or the user's rating with an Edit button, and the reviews.
+ * @param onRateClick called when Rate this campsite, Edit rating or Write a review is tapped.
+ * @param modifier applied to the whole section.
  */
 @Composable
 fun RatingSectionContent(
@@ -113,36 +117,175 @@ fun RatingSectionContent(
     onRateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (!state.canRate) return
+    if (state.isLoading) return
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (state.justSubmitted) ThanksBanner()
-        val mine = state.myRating
-        if (mine == null) {
-            Button(
-                onClick = onRateClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(RatingTags.RATE_BUTTON)
+        if (state.canRate) RateBlock(state, onRateClick)
+        ReviewsBlock(
+            reviews = state.reviews,
+            showWriteReview = state.canRate && state.myRating?.review.isNullOrBlank(),
+            onWriteReviewClick = onRateClick
+        )
+    }
+}
+
+/**
+ * The Rate button, or the user's rating with an Edit button. Only for people who can rate.
+ *
+ * @param state the user's rating, if any, and whether they just submitted it.
+ * @param onRateClick called when Rate this campsite or Edit rating is tapped.
+ */
+@Composable
+private fun RateBlock(state: RatingSectionUiState, onRateClick: () -> Unit) {
+    if (state.justSubmitted) ThanksBanner()
+    val mine = state.myRating
+    if (mine == null) {
+        Button(
+            onClick = onRateClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(RatingTags.RATE_BUTTON)
+        ) {
+            Text(stringResource(R.string.rating_rate_button))
+        }
+    } else {
+        YourRatingCard(mine)
+        OutlinedButton(
+            onClick = onRateClick,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(RatingTags.EDIT_BUTTON)
+        ) {
+            Text(stringResource(R.string.rating_edit_button))
+        }
+    }
+}
+
+/**
+ * "Reviews" heading with one card per review, or a line saying there are none (US 01.13.02).
+ *
+ * @param reviews the reviews to list, in order.
+ * @param showWriteReview true to show the Write a review button.
+ * @param onWriteReviewClick called when Write a review is tapped.
+ */
+@Composable
+private fun ReviewsBlock(
+    reviews: List<ReviewItem>,
+    showWriteReview: Boolean,
+    onWriteReviewClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            reviewsHeading(reviews.size),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.testTag(RatingTags.REVIEWS_HEADING)
+        )
+        if (showWriteReview) {
+            TextButton(
+                onClick = onWriteReviewClick,
+                modifier = Modifier.testTag(RatingTags.WRITE_REVIEW)
             ) {
-                Text(stringResource(R.string.rating_rate_button))
-            }
-        } else {
-            YourRatingCard(mine)
-            OutlinedButton(
-                onClick = onRateClick,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(RatingTags.EDIT_BUTTON)
-            ) {
-                Text(stringResource(R.string.rating_edit_button))
+                Text(stringResource(R.string.rating_write_review))
             }
         }
+    }
+    if (reviews.isEmpty()) {
+        Text(
+            stringResource(R.string.rating_reviews_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag(RatingTags.REVIEWS_EMPTY)
+        )
+    } else {
+        reviews.forEach { ReviewCard(it) }
+    }
+}
+
+/**
+ * One review: initials circle, reviewer name (with "You" on the user's own), stars, date and text.
+ *
+ * @param item the review to show.
+ */
+@Composable
+private fun ReviewCard(item: ReviewItem) {
+    OutlinedCard(
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(RatingTags.reviewItem(item.userId))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        item.initials,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            item.reviewerName,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (item.isMine) {
+                            Text(
+                                stringResource(R.string.rating_review_you),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.testTag(RatingTags.reviewMine(item.userId))
+                            )
+                        }
+                    }
+                    StarsRow(score = item.score, size = 16.dp)
+                }
+                Text(
+                    item.dateLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                item.review,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * Five stars in a row, read out as e.g. "4 out of 5 stars".
+ *
+ * @param score how many stars are filled.
+ * @param size width and height of each star.
+ */
+@Composable
+private fun StarsRow(score: Int, size: Dp) {
+    val starsDesc = stringResource(R.string.rating_stars_desc, score)
+    Row(Modifier.clearAndSetSemantics { contentDescription = starsDesc }) {
+        for (n in 1..5) StarIcon(filled = n <= score, size = size)
     }
 }
 
@@ -179,10 +322,7 @@ private fun YourRatingCard(rating: Rating) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag(RatingTags.YOUR_RATING)
             )
-            val starsDesc = stringResource(R.string.rating_stars_desc, rating.score)
-            Row(Modifier.clearAndSetSemantics { contentDescription = starsDesc }) {
-                for (n in 1..5) StarIcon(filled = n <= rating.score, size = 20.dp)
-            }
+            StarsRow(score = rating.score, size = 20.dp)
             if (rating.reviewRemoved) {
                 Text(
                     stringResource(R.string.rating_review_removed),
@@ -363,8 +503,33 @@ object RatingTags {
     const val SUMMARY = "rating_summary"
     const val REVIEW_REMOVED = "rating_review_removed"
 
+    /** The heading above the reviews list. */
+    const val REVIEWS_HEADING = "rating_reviews_heading"
+
+    /** The line shown when there are no reviews. */
+    const val REVIEWS_EMPTY = "rating_reviews_empty"
+
+    /** The Write a review button. */
+    const val WRITE_REVIEW = "rating_write_review"
+
     /** Tag for the [n]th star (1 to 5) in the sheet. */
     fun star(n: Int) = "rating_star_$n"
+
+    /**
+     * Tag for one review card.
+     *
+     * @param userId device id of the reviewer.
+     * @return the card's test tag.
+     */
+    fun reviewItem(userId: String) = "rating_review_item_$userId"
+
+    /**
+     * Tag for the "You" label on the user's own review.
+     *
+     * @param userId device id of the reviewer.
+     * @return the label's test tag.
+     */
+    fun reviewMine(userId: String) = "rating_review_mine_$userId"
 }
 
 /** Design-time preview of the section for someone who hasn't rated yet. */
@@ -391,6 +556,52 @@ private fun RatingSectionRatedPreview() {
                     score = 4,
                     review = "Quiet site with a great view of Rundle. Washrooms were a short walk."
                 )
+            ),
+            onRateClick = {}
+        )
+    }
+}
+
+/** Design-time preview of the reviews list with the user's own review first. */
+@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
+@Composable
+private fun RatingSectionReviewsPreview() {
+    val myRating = Rating(
+        userId = TestUsers.ENTRANT_ID,
+        campsiteId = TestCampsites.BANFF_ID,
+        score = 4,
+        review = "Quiet site with a great view of Rundle. Washrooms were a short walk."
+    )
+    TrailsTheme {
+        RatingSectionContent(
+            state = RatingSectionUiState(
+                canRate = true,
+                myRating = myRating,
+                reviews = listOf(
+                    ReviewItem(
+                        myRating.userId, "Priya Sharma", "PS", myRating.score, myRating.review,
+                        "Sep 14, 2026", isMine = true
+                    ),
+                    ReviewItem(
+                        "device-ava", "Ava Chen", "AC", 5, "Woke up to elk wandering past the site.",
+                        "Nov 2, 2026", isMine = false
+                    )
+                )
+            ),
+            onRateClick = {}
+        )
+    }
+}
+
+/** Design-time preview of the section for a campsite with no reviews yet. */
+@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
+@Composable
+private fun RatingSectionNoReviewsPreview() {
+    TrailsTheme {
+        RatingSectionContent(
+            state = RatingSectionUiState(
+                canRate = true,
+                myRating = Rating(userId = TestUsers.ENTRANT_ID, campsiteId = TestCampsites.BANFF_ID, score = 4)
             ),
             onRateClick = {}
         )
