@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -65,6 +64,7 @@ import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Role
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.lottery.MyLotteriesScreen
 import com.example.trails.ui.profile.ModePill
 import com.example.trails.ui.profile.ModePillChip
@@ -293,7 +293,7 @@ private fun CampsitesTab(
     onOpenCampsite: (String) -> Unit
 ) {
     if (state == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TrailsLoading() }
         return
     }
     Column {

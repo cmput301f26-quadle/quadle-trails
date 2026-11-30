@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +46,7 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestNotifications
 import com.example.trails.data.fake.TestUsers
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.TrailsTheme
 
@@ -139,7 +139,7 @@ internal fun NotificationLogBody(
         when (state) {
             NotificationLogUiState.Loading ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.testTag(NotificationLogTags.LOADING))
+                    TrailsLoading(Modifier.testTag(NotificationLogTags.LOADING))
                 }
             is NotificationLogUiState.Loaded -> {
                 NotificationList(state, onQueryChange, onFilterChange, onOpen)

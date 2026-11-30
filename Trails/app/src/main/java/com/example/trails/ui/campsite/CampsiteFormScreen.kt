@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -60,6 +59,7 @@ import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.matcher.ui.OwnerAmenitySuggestions
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.rememberImagePicker
 import com.example.trails.ui.theme.TrailsTheme
 import com.example.trails.ui.waitlist.RollingLotteryEnrollmentToggle
@@ -152,7 +152,7 @@ fun CampsiteFormContent(
     ) { padding ->
         when {
             state.isLoading -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                TrailsLoading()
             }
             state.notFound -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.campsite_form_not_found))

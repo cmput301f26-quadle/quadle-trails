@@ -1,10 +1,11 @@
 // Sign up on a new device: a made-up name and one button, nothing to type (US 01.09.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
-// Outstanding issues: The logo space is blank until the logo file is added.
+// Outstanding issues: None currently known.
 // AI assistance: Used AI to help build the one-tap sign up screen.
 package com.example.trails.ui.profile
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -98,7 +101,7 @@ fun SignUpScreen(viewModel: ProfileViewModel, modifier: Modifier = Modifier) {
 }
 
 /**
- * Stateless Sign up: space for the logo, the name this camper will go by, and one button.
+ * Stateless Sign up: the logo, the name this camper will go by, and one button.
  *
  * @param name the made-up name.
  * @param saveState progress of signing up.
@@ -143,21 +146,21 @@ fun SignUpContent(
                     .padding(top = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Blank on purpose: the logo goes here.
-                Spacer(
-                    Modifier
-                        .size(144.dp)
-                        .testTag(SignUpTags.LOGO)
+                Image(
+                    painterResource(R.drawable.trails_mark),
+                    contentDescription = null,
+                    modifier = Modifier.size(96.dp)
                 )
                 Spacer(Modifier.size(24.dp))
-                Text(
-                    stringResource(R.string.signup_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() }
+                Image(
+                    painterResource(R.drawable.trails_wordmark),
+                    contentDescription = stringResource(R.string.signup_title),
+                    modifier = Modifier
+                        .height(60.dp)
+                        .semantics { heading() }
+                        .testTag(SignUpTags.LOGO)
                 )
-                Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.size(16.dp))
                 Text(
                     stringResource(R.string.signup_tagline),
                     style = MaterialTheme.typography.bodyLarge,

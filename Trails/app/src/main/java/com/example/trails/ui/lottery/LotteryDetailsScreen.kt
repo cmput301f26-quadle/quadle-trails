@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +48,7 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.fake.TestLotteries
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.ownernotify.OwnerNotifyRoutes
 import com.example.trails.ui.waitlist.WaitlistRoutes
 import com.example.trails.ui.theme.TrailsTheme
@@ -146,7 +146,7 @@ fun LotteryDetailsContent(
             .fillMaxSize()
         when (state) {
             LotteryDetailsUiState.Loading -> Box(inner, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(LotteryTags.LOADING))
+                TrailsLoading(Modifier.testTag(LotteryTags.LOADING))
             }
             LotteryDetailsUiState.NotFound -> Box(inner.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.lottery_not_found), style = LotteryType.Body, color = LotteryColors.Muted, textAlign = TextAlign.Center)

@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -54,6 +53,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.lottery.LotteryRoutes
 import com.example.trails.ui.qr.CampsiteQrCard
 import com.example.trails.ui.theme.TrailsTheme
@@ -119,7 +119,7 @@ fun OwnerCampsiteContent(
             .fillMaxSize()
         when (state) {
             OwnerCampsiteUiState.Loading ->
-                Box(inner, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(inner, contentAlignment = Alignment.Center) { TrailsLoading() }
             OwnerCampsiteUiState.NotFound ->
                 Box(inner, contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.campsite_form_not_found))

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -199,10 +199,7 @@ fun WaitlistEntrantsContent(
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(
-                        color = TrailGreen,
-                        modifier = Modifier.testTag("waitlist_loading_spinner")
-                    )
+                    TrailsLoading(Modifier.testTag("waitlist_loading_spinner"))
                 }
             } else if (entrants.isEmpty()) {
                 Box(

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +34,7 @@ import com.example.trails.R
 import com.example.trails.data.model.Notification
 import com.example.trails.ui.admin.AdminModeViewModel
 import com.example.trails.ui.admin.AdminNotificationsTab
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.notification.NotificationList
 import com.example.trails.ui.notification.NotificationsTabViewModel
 import com.example.trails.ui.notification.NotificationsUiState
@@ -122,7 +122,7 @@ fun NotificationsContent(
             }
             when (state) {
                 NotificationsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.testTag(NotificationsTags.LOADING))
+                    TrailsLoading(Modifier.testTag(NotificationsTags.LOADING))
                 }
                 is NotificationsUiState.Error -> Column(
                     Modifier.fillMaxSize().padding(24.dp).testTag(NotificationsTags.ERROR),

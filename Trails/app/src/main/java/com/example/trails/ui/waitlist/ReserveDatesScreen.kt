@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +69,7 @@ import com.example.trails.ui.campsite.dayOfMonth
 import com.example.trails.ui.campsite.monthCells
 import com.example.trails.ui.campsite.monthOf
 import com.example.trails.ui.campsite.todayKey
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -242,7 +242,7 @@ fun ReserveDatesContent(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = TrailGreen)
+                TrailsLoading()
             }
             return@Scaffold
         }

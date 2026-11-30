@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the Trails brand kit: the crew, moose. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="140dp"
+    android:viewportWidth="120"
+    android:viewportHeight="140">
+    <group
+        android:pivotX="23"
+        android:pivotY="21"
+        android:rotation="-18">
+        <path
+            android:pathData="M13,14h20a7,7 0 0,1 7,7v0a7,7 0 0,1 -7,7h-20a7,7 0 0,1 -7,-7v-0a7,7 0 0,1 7,-7Z"
+            android:fillColor="#E8C9A0" />
+    </group>
+    <path
+        android:pathData="M5,12a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#E8C9A0" />
+    <path
+        android:pathData="M15,8a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#E8C9A0" />
+    <path
+        android:pathData="M26,6a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#E8C9A0" />
+    <group
+        android:pivotX="97"
+        android:pivotY="21"
+        android:rotation="18">
+        <path
+            android:pathData="M87,14h20a7,7 0 0,1 7,7v0a7,7 0 0,1 -7,7h-20a7,7 0 0,1 -7,-7v-0a7,7 0 0,1 7,-7Z"
+            android:fillColor="#E8C9A0" />
+    </group>
+    <path
+        android:pathData="M105,12a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#E8C9A0" />
+    <path
+        android:pathData="M95,8a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#E8C9A0" />
+    <path
+        android:pathData="M84,6a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#E8C9A0" />
+    <path
+        android:pathData="M35,128a11,6 0 1,0 22,0a11,6 0 1,0 -22,0Z"
+        android:fillColor="#3F2516" />
+    <path
+        android:pathData="M63,128a11,6 0 1,0 22,0a11,6 0 1,0 -22,0Z"
+        android:fillColor="#3F2516" />
+    <group
+        android:pivotX="28"
+        android:pivotY="44"
+        android:rotation="-25">
+        <path
+            android:pathData="M18,44a10,5 0 1,0 20,0a10,5 0 1,0 -20,0Z"
+            android:fillColor="#6B3F26" />
+    </group>
+    <group
+        android:pivotX="92"
+        android:pivotY="44"
+        android:rotation="25">
+        <path
+            android:pathData="M82,44a10,5 0 1,0 20,0a10,5 0 1,0 -20,0Z"
+            android:fillColor="#6B3F26" />
+    </group>
+    <path
+        android:pathData="M60,28h0a32,32 0 0,1 32,32v36a32,32 0 0,1 -32,32h-0a32,32 0 0,1 -32,-32v-36a32,32 0 0,1 32,-32Z"
+        android:fillColor="#7C4A2E" />
+    <path
+        android:pathData="M47 96 L73 96 L60 107 Z"
+        android:fillColor="#22C55E" />
+    <path
+        android:pathData="M43,52a7,8.5 0 1,0 14,0a7,8.5 0 1,0 -14,0Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M63,52a7,8.5 0 1,0 14,0a7,8.5 0 1,0 -14,0Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M46.8,53.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z"
+        android:fillColor="#0B0F0C" />
+    <path
+        android:pathData="M66.8,53.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z"
+        android:fillColor="#0B0F0C" />
+    <path
+        android:pathData="M41,77a19,14 0 1,0 38,0a19,14 0 1,0 -38,0Z"
+        android:fillColor="#A0673F" />
+    <path
+        android:pathData="M50.5,77a2.5,3.5 0 1,0 5,0a2.5,3.5 0 1,0 -5,0Z"
+        android:fillColor="#3F2516" />
+    <path
+        android:pathData="M64.5,77a2.5,3.5 0 1,0 5,0a2.5,3.5 0 1,0 -5,0Z"
+        android:fillColor="#3F2516" />
+</vector>

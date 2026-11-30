@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import com.example.trails.data.fake.TestNotifications
 import com.example.trails.data.fake.TestReports
 import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Role
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.messaging.MessageLogTile
 import com.example.trails.ui.messaging.MessagingRoutes
 import com.example.trails.ui.profile.ModePill
@@ -123,7 +123,7 @@ fun AdminHomeContent(
         }
         if (state == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(AdminHomeTags.LOADING))
+                TrailsLoading(Modifier.testTag(AdminHomeTags.LOADING))
             }
             return@Column
         }

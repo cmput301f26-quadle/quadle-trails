@@ -45,9 +45,9 @@ class SignUpContentTest {
     }
 
     @Test
-    fun signUp_showsTheNameAndSpaceForTheLogo() {
+    fun signUp_showsTheLogoAndTheName() {
         showSignUp()
-        composeRule.onNodeWithTag(SignUpTags.LOGO).assertExists()
+        composeRule.onNodeWithTag(SignUpTags.LOGO).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(SignUpTags.NAME).performScrollTo().assertTextEquals("Mossy Otter")
     }
 

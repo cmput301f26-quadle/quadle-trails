@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -47,6 +46,7 @@ import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.fake.TestMessages
 import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Role
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.shell.MessagesContent
 import com.example.trails.ui.shell.MessagesTags
@@ -101,7 +101,7 @@ fun MessagesInboxContent(
         TrailsTopBar(title = stringResource(R.string.shell_messages_title))
         when (state) {
             MessagesInboxUiState.Loading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(MessagesInboxTags.LOADING))
+                TrailsLoading(Modifier.testTag(MessagesInboxTags.LOADING))
             }
             is MessagesInboxUiState.Loaded -> InboxList(state, onOpenChat, now, Modifier.weight(1f))
         }

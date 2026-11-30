@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.example.trails.data.device.FirebaseDeviceIdProvider
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.ui.navigation.TrailsApp
@@ -19,6 +20,7 @@ import com.example.trails.ui.testing.TestingRoleGate
 /** The app's only activity; every screen is a Compose destination in TrailsApp. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // Release builds identify the user by device with Firebase anonymous sign-in
         // (US 01.09.01). Only once per process, so a rotation keeps the session.

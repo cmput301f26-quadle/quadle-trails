@@ -58,6 +58,7 @@ import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.User
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.messaging.MessagingRoutes
 import com.example.trails.ui.profile.Avatar
 import com.example.trails.ui.theme.Ember
@@ -132,7 +133,7 @@ fun ReservationDetailsContent(
     ) { padding ->
         val inner = Modifier.padding(padding).fillMaxSize()
         when (state) {
-            ReservationDetailsUiState.Loading -> Box(inner, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            ReservationDetailsUiState.Loading -> Box(inner, contentAlignment = Alignment.Center) { TrailsLoading() }
             ReservationDetailsUiState.NotFound -> Box(inner.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.details_not_found), textAlign = TextAlign.Center)
             }

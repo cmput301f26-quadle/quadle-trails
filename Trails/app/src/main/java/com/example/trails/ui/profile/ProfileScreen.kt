@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +63,7 @@ import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.ui.admin.AdminRoutes
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -272,7 +272,7 @@ fun ProfileDeletedContent(onBrowse: () -> Unit, onSetUpNew: () -> Unit, modifier
 @Composable
 fun ProfileLoadingContent(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().testTag(ProfileTags.LOADING), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        TrailsLoading()
     }
 }
 

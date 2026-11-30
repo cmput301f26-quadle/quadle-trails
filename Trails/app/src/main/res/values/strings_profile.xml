@@ -4,13 +4,12 @@
 <resources>
 
     <!-- US 01.09.01: identity gate -->
-    <string name="identity_starting">Recognizing this device…</string>
     <string name="identity_failed_title">Couldn\'t recognize this device</string>
     <string name="identity_failed_body">Trails needs an internet connection the first time it opens. Check your connection and try again.</string>
     <string name="identity_retry">Try again</string>
 
     <!-- US 01.09.01: Sign up on a new device -->
-    <string name="signup_title">Welcome to Trails</string>
+    <string name="signup_title">Trails, campsite lottery</string>
     <string name="signup_tagline">A fair shot at every campsite.</string>
     <string name="signup_name_label">You\'ll go by</string>
     <string name="signup_reroll">Pick a different name</string>

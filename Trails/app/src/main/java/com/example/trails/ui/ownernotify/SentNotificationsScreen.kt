@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.model.SentNotification
 import com.example.trails.data.model.SentRecipient
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.profile.InitialsAvatar
 import com.example.trails.ui.theme.TrailsTheme
@@ -119,7 +119,7 @@ fun SentNotificationsContent(
             }
         }
         when {
-            state.isLoading -> Centered { CircularProgressIndicator() }
+            state.isLoading -> Centered { TrailsLoading() }
             state.error != null -> Centered { Text(stringResource(R.string.sent_load_failed), textAlign = TextAlign.Center) }
             state.items.isEmpty() -> Centered {
                 Text(stringResource(R.string.sent_empty), textAlign = TextAlign.Center, modifier = Modifier.testTag(SentTags.EMPTY))
@@ -213,7 +213,7 @@ fun SentNotificationDetailsContent(
     Column(modifier.fillMaxSize().testTag(SentTags.DETAILS)) {
         TrailsTopBar(title = stringResource(R.string.sent_details_title), onBack = onBack)
         when (state) {
-            SentDetailsUiState.Loading -> Centered { CircularProgressIndicator() }
+            SentDetailsUiState.Loading -> Centered { TrailsLoading() }
             SentDetailsUiState.NotFound -> Centered { Text(stringResource(R.string.sent_not_found), textAlign = TextAlign.Center) }
             is SentDetailsUiState.Error -> Centered {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -62,6 +61,7 @@ import com.example.trails.R
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.TrailsTheme
 import java.text.SimpleDateFormat
@@ -116,7 +116,7 @@ fun OwnerReservationsContent(
     rejectedBanner: String? = null
 ) {
     if (state.isLoading) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TrailsLoading() }
         return
     }
     Column(modifier.fillMaxSize().testTag(ReservationsTags.SCREEN)) {

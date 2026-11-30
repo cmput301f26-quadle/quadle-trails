@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -64,6 +63,7 @@ import com.example.trails.ui.campsite.CampsiteMap
 import com.example.trails.ui.campsite.formatCoordinates
 import com.example.trails.ui.campsite.formatDateRange
 import com.example.trails.ui.campsite.formatRating
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.TrailsTheme
 import com.example.trails.ui.waitlist.JoinLotterySection
 import com.example.trails.ui.waitlist.RollingLotteryBadge
@@ -156,7 +156,7 @@ fun CampsiteDetailsContent(
         when (state) {
             CampsiteDetailsUiState.Loading ->
                 Box(inner.testTag(CampsiteDetailsTags.LOADING), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    TrailsLoading()
                 }
             CampsiteDetailsUiState.NotFound ->
                 Box(inner, contentAlignment = Alignment.Center) {

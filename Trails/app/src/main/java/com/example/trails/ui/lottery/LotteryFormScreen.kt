@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.TrailsTheme
 
 /** Connects [LotteryFormViewModel] to navigation and renders [LotteryFormContent]. */
@@ -162,7 +162,7 @@ fun LotteryFormContent(state: LotteryFormUiState, actions: LotteryFormActions, m
             .fillMaxSize()
         when {
             state.isLoading -> Box(inner, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(LotteryTags.LOADING))
+                TrailsLoading(Modifier.testTag(LotteryTags.LOADING))
             }
             state.notFound -> CenteredNote(stringResource(R.string.lottery_not_found), inner)
             state.isLocked -> CenteredNote(stringResource(R.string.lottery_closed_note), inner)
