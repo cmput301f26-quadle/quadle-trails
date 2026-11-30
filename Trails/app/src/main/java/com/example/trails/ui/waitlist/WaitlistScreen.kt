@@ -313,6 +313,11 @@ fun WaitlistContent(
                     }
                 }
 
+                if (campsite?.tags?.any { it.equals(RollingLotteryConstants.TAG, ignoreCase = true) } == true) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    RollingLotteryBadge()
+                }
+
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // information card 1: lottery registrations open or no active lottery notice

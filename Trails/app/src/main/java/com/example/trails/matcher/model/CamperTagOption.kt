@@ -63,6 +63,7 @@ object CamperTagRegistry {
 
         // Camping Style
         CamperTagOption(tag = "Pet friendly", label = "🐾 Pet friendly", category = TagCategory.CAMPING_STYLE),
+        CamperTagOption(tag = "Rolling Lottery", label = "🎲 Rolling Lottery", category = TagCategory.CAMPING_STYLE),
         CamperTagOption(tag = "Quiet hours", label = "🌙 Quiet hours", category = TagCategory.CAMPING_STYLE),
         CamperTagOption(tag = "RV pull-through", label = "🚐 RV pull-through", category = TagCategory.CAMPING_STYLE),
         CamperTagOption(tag = "Tent only", label = "⛺ Tent only", category = TagCategory.CAMPING_STYLE)
