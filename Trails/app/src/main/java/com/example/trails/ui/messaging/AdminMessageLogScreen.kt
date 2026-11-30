@@ -3,6 +3,7 @@
 // PURPOSE: The admin's read-only log of owner-to-camper messages, opened from the Message log
 //  tile on the admin home. No reply field and no delete.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import androidx.compose.foundation.BorderStroke

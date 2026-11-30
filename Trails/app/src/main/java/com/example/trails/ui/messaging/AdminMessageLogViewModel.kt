@@ -3,6 +3,7 @@
 // PURPOSE: Feeds the admin's read-only log of every message an owner sent to a camper,
 //  newest first, with a search box.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import androidx.lifecycle.ViewModel

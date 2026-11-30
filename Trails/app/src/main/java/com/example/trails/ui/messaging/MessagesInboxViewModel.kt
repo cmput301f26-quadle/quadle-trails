@@ -3,6 +3,7 @@
 // PURPOSE: Feeds the Messages tab: the user's conversations plus the guests (owner mode) or
 //  campsite owners (camper mode) they can start one with.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import androidx.lifecycle.ViewModel

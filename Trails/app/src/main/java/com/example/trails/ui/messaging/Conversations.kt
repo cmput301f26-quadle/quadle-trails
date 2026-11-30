@@ -3,6 +3,7 @@
 // PURPOSE: Pure rules behind the Messages tab and the chat: who an owner's guests are, which
 //  owners a camper can message, conversation summaries and message times.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import com.example.trails.data.model.Campsite

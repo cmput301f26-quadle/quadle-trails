@@ -1,8 +1,9 @@
 // OWNER: Neaz (NeazMZ06) — Messaging
-// USER STORIES: 02.12.01, 01.14.01
+// USER STORIES: 02.12.01, 01.14.01, 03.12.01
 // PURPOSE: One chat message between a campsite's owner and a camper reserving it, stored in
 //  the messages collection.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.data.model
 
 import com.google.firebase.Timestamp
@@ -21,7 +22,8 @@ import com.google.firebase.firestore.DocumentId
  * @property ownerId device id of the campsite's owner.
  * @property camperId device id of the camper reserving the campsite.
  * @property senderId who wrote it; always [ownerId] or [camperId].
- * @property senderRole [Role.OWNER] when the owner wrote it, otherwise [Role.ENTRANT].
+ * @property senderRole [Role.OWNER] when the owner wrote it, otherwise [Role.ENTRANT]. The admin
+ *  message log (US 03.12.01) lists only [Role.OWNER] messages.
  * @property text the message body.
  * @property sentAt when it was sent.
  */

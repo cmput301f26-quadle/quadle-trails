@@ -3,6 +3,7 @@
 // PURPOSE: Routes and nav graph for the chat screen and the admin message log. The Messages tab
 //  itself is ShellRoutes.MESSAGES.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import androidx.navigation.NavController
