@@ -99,7 +99,12 @@ fun EditProfileScreen(
     when (val current = state) {
         ProfileUiState.Loading -> ProfileLoadingContent(modifier)
         is ProfileUiState.Error -> ProfileErrorContent(viewModel::retry, modifier)
-        ProfileUiState.NoProfile -> SignUpScreen(viewModel = viewModel, modifier = modifier)
+        // While deleting, the profile is gone a moment before "Profile deleted" can show.
+        ProfileUiState.NoProfile -> if (deleteState == DeleteState.Deleting) {
+            ProfileLoadingContent(modifier)
+        } else {
+            SignUpScreen(viewModel = viewModel, modifier = modifier)
+        }
         ProfileUiState.Deleted -> ProfileDeletedContent(
             onBrowse = {
                 viewModel.onStartOver()
@@ -401,7 +406,6 @@ internal fun StatusText(text: String, tag: String, color: Color) {
 internal fun ProfileFieldError.message(): String = stringResource(
     when (this) {
         ProfileFieldError.NAME_REQUIRED -> R.string.profile_error_name_required
-        ProfileFieldError.EMAIL_REQUIRED -> R.string.profile_error_email_required
         ProfileFieldError.EMAIL_INVALID -> R.string.profile_error_email_invalid
         ProfileFieldError.PHONE_INVALID -> R.string.profile_error_phone_invalid
     }

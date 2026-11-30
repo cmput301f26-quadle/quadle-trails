@@ -1,288 +1,269 @@
-// Sign up on a new device and the one-time "You're signed in" screen (US 01.09.01, 01.07.03, 01.08.02).
+// Sign up on a new device: a made-up name and one button, nothing to type (US 01.09.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
-// Outstanding issues: None currently known.
-// AI assistance: Used AI to help build the sign up form and signed-in confirmation screens.
+// Outstanding issues: The logo space is blank until the logo file is added.
+// AI assistance: Used AI to help build the one-tap sign up screen.
 package com.example.trails.ui.profile
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.trails.R
-import com.example.trails.data.model.User
-import com.example.trails.ui.common.rememberImagePicker
-import com.example.trails.ui.theme.Ember
-import com.example.trails.ui.theme.Mist
-import com.example.trails.ui.theme.TrailGreen
+import com.example.trails.ui.admin.GuidelinesContent
+import com.example.trails.ui.admin.PolicyContent
+import com.example.trails.ui.admin.appPolicyCards
+import com.example.trails.ui.admin.campingGuidelineCards
 import com.example.trails.ui.theme.TrailsTheme
 
+/** What Sign up is showing; the policy opens over it because there is no nav graph yet. */
+private enum class SignUpPage { SIGN_UP, POLICY, GUIDELINES }
+
 /**
- * Connects Sign up to the profile ViewModel. Shown whenever this device has no profile,
- * so nobody reaches the campsites without signing up.
+ * Connects Sign up to the profile ViewModel. Shown whenever this device has no profile.
  *
  * @param viewModel the profile controller for this device.
- * @param onSignUpPressed called when Sign up is pressed, before the profile is saved.
  * @param modifier modifier for the screen.
- * @param currentId the device id the app runs as, to mark it in the sample user list.
- * @param onUseSampleUser switches to a sample user, or null to hide that list.
  */
 @Composable
-fun SignUpScreen(
-    viewModel: ProfileViewModel,
-    onSignUpPressed: () -> Unit = {},
-    modifier: Modifier = Modifier,
-    currentId: String? = null,
-    onUseSampleUser: ((String) -> Unit)? = null
-) {
-    val form by viewModel.form.collectAsState()
-    val errors by viewModel.errors.collectAsState()
-    val saveState by viewModel.saveState.collectAsState()
-    val photo by viewModel.signUpPhoto.collectAsState()
-    val pickPhoto = rememberImagePicker(viewModel::onSignUpPhotoPicked)
+fun SignUpScreen(viewModel: ProfileViewModel, modifier: Modifier = Modifier) {
+    val name by viewModel.signUpName.collectAsState()
+    val saveState by viewModel.signUpState.collectAsState()
+    var page by rememberSaveable { mutableStateOf(SignUpPage.SIGN_UP) }
 
-    SignUpContent(
-        form = form,
-        errors = errors,
-        saveState = saveState,
-        deviceIdLabel = viewModel.deviceIdLabel,
-        photoUri = photo,
-        onNameChange = viewModel::onNameChange,
-        onEmailChange = viewModel::onEmailChange,
-        onPhoneChange = viewModel::onPhoneChange,
-        onPickPhoto = pickPhoto,
-        onRemovePhoto = viewModel::onSignUpPhotoRemoved,
-        onSignUp = {
-            onSignUpPressed()
-            viewModel.onSignUpClicked()
-        },
-        modifier = modifier,
-        currentId = currentId,
-        onUseSampleUser = onUseSampleUser
-    )
+    BackHandler(enabled = page != SignUpPage.SIGN_UP) {
+        page = if (page == SignUpPage.GUIDELINES) SignUpPage.POLICY else SignUpPage.SIGN_UP
+    }
+
+    when (page) {
+        SignUpPage.SIGN_UP -> SignUpContent(
+            name = name,
+            saveState = saveState,
+            onReroll = viewModel::onRerollName,
+            onSignUp = viewModel::onSignUpClicked,
+            onPolicy = { page = SignUpPage.POLICY },
+            modifier = modifier
+        )
+        SignUpPage.POLICY -> PolicyContent(
+            cards = appPolicyCards,
+            onBack = { page = SignUpPage.SIGN_UP },
+            onGuidelinesClick = { page = SignUpPage.GUIDELINES },
+            onBackToSettings = { page = SignUpPage.SIGN_UP },
+            modifier = modifier,
+            fromSettings = false
+        )
+        SignUpPage.GUIDELINES -> GuidelinesContent(
+            cards = campingGuidelineCards,
+            onBack = { page = SignUpPage.POLICY },
+            onBackToPolicy = { page = SignUpPage.POLICY },
+            modifier = modifier
+        )
+    }
 }
 
 /**
- * Stateless Sign up form: optional photo, name, email and optional phone. Sign up stays
- * disabled until name and email have text.
+ * Stateless Sign up: space for the logo, the name this camper will go by, and one button.
  *
- * @param form the values typed in.
- * @param errors validation problems to show under the fields.
+ * @param name the made-up name.
  * @param saveState progress of signing up.
- * @param deviceIdLabel the masked device id the profile will be saved under.
- * @param photoUri the picked photo, or null.
- * @param onNameChange called as the name is typed.
- * @param onEmailChange called as the email is typed.
- * @param onPhoneChange called as the phone is typed.
- * @param onPickPhoto opens the photo picker.
- * @param onRemovePhoto clears the picked photo.
- * @param onSignUp called from "Sign up".
+ * @param onReroll asks for a different name.
+ * @param onSignUp called from "Start exploring".
+ * @param onPolicy opens the app policy.
  * @param modifier modifier for the screen.
- * @param currentId the device id the app runs as, to mark it in the sample user list.
- * @param onUseSampleUser switches to a sample user, or null to hide that list.
  */
 @Composable
 fun SignUpContent(
-    form: ProfileForm,
-    errors: ProfileFormErrors,
+    name: String,
     saveState: SaveState,
-    deviceIdLabel: String,
-    photoUri: String?,
-    onNameChange: (String) -> Unit,
-    onEmailChange: (String) -> Unit,
-    onPhoneChange: (String) -> Unit,
-    onPickPhoto: () -> Unit,
-    onRemovePhoto: () -> Unit,
+    onReroll: () -> Unit,
     onSignUp: () -> Unit,
-    modifier: Modifier = Modifier,
-    currentId: String? = null,
-    onUseSampleUser: ((String) -> Unit)? = null
-) {
-    val saving = saveState == SaveState.Saving
-
-    ProfilePage(
-        title = stringResource(R.string.signup_screen_title),
-        tag = SignUpTags.SCREEN,
-        modifier = modifier
-    ) {
-        Image(
-            painter = painterResource(R.drawable.sample_campsite_hinton),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .testTag(ProfileTags.HERO)
-        )
-        Text(stringResource(R.string.profile_welcome_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.signup_body), style = MaterialTheme.typography.bodyMedium, color = Mist)
-        GreenCard(stringResource(R.string.profile_no_password_title), stringResource(R.string.signup_no_password_body))
-
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .clickable(enabled = !saving, onClick = onPickPhoto)
-                    .border(2.dp, TrailGreen, CircleShape)
-                    .padding(4.dp)
-                    .testTag(SignUpTags.PHOTO),
-                contentAlignment = Alignment.Center
-            ) {
-                Avatar(photoUri, size = 86.dp)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onPickPhoto, enabled = !saving, modifier = Modifier.testTag(SignUpTags.ADD_PHOTO)) {
-                    Text(
-                        stringResource(if (photoUri == null) R.string.signup_add_photo else R.string.profile_change_photo),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-                if (photoUri != null) {
-                    TextButton(onClick = onRemovePhoto, enabled = !saving, modifier = Modifier.testTag(SignUpTags.REMOVE_PHOTO)) {
-                        Text(stringResource(R.string.profile_remove_photo), style = MaterialTheme.typography.labelMedium, color = Ember)
-                    }
-                }
-            }
-        }
-
-        ProfileField(stringResource(R.string.profile_name_label), form.name, errors.name, onNameChange, SignUpTags.NAME)
-        ProfileField(
-            stringResource(R.string.profile_email_label), form.email, errors.email, onEmailChange,
-            SignUpTags.EMAIL, KeyboardType.Email
-        )
-        ProfileField(
-            stringResource(R.string.profile_phone_label), form.phone, errors.phone, onPhoneChange,
-            SignUpTags.PHONE, KeyboardType.Phone
-        )
-
-        if (saveState is SaveState.Failed) {
-            StatusText(stringResource(R.string.signup_error), SignUpTags.ERROR, Ember)
-        }
-        Button(
-            onClick = onSignUp,
-            enabled = !saving && canSubmitSignUp(form),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp)
-                .testTag(SignUpTags.SIGN_UP)
-        ) {
-            Text(stringResource(if (saving) R.string.signup_signing_up else R.string.signup_button))
-        }
-
-        DeviceIdCard(deviceIdLabel, stringResource(R.string.signup_device_hint))
-        if (onUseSampleUser != null) SampleUserSwitcher(currentId, onUseSampleUser)
-    }
-}
-
-/**
- * Shown once, right after signing up: confirms the profile is saved and that the device
- * was signed in with Firebase anonymous sign-in (US 01.09.01).
- *
- * @param user the new profile.
- * @param deviceIdLabel the masked device id; its last four characters match the Firebase UID.
- * @param onContinue called from "Continue to campsites".
- * @param modifier modifier for the screen.
- */
-@Composable
-fun SignedInContent(
-    user: User,
-    deviceIdLabel: String,
-    onContinue: () -> Unit,
+    onPolicy: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ProfilePage(
-        title = stringResource(R.string.signed_in_screen_title),
-        tag = SignUpTags.SIGNED_IN,
-        modifier = modifier
+    // Saved counts as busy too: the app opens a moment later, once the profile arrives.
+    val busy = saveState == SaveState.Saving || saveState == SaveState.Saved
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .testTag(SignUpTags.SCREEN)
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Avatar(user.profileImageUrl, size = 96.dp)
-        }
-        Text(
-            stringResource(R.string.signed_in_title, user.name),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
+        Column(
+            // At least as tall as the screen, so the button sits at the bottom, but it can
+            // still scroll on small screens and with large text.
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag(SignUpTags.SIGNED_IN_GREETING)
-        )
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            GreenBadge(stringResource(R.string.signed_in_badge), withCheck = true)
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Blank on purpose: the logo goes here.
+                Spacer(
+                    Modifier
+                        .size(144.dp)
+                        .testTag(SignUpTags.LOGO)
+                )
+                Spacer(Modifier.size(24.dp))
+                Text(
+                    stringResource(R.string.signup_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    stringResource(R.string.signup_tagline),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = muted,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(stringResource(R.string.signup_name_label), style = MaterialTheme.typography.bodyMedium, color = muted)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Spacer(Modifier.size(48.dp)) // balances the button, so the name stays centered
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                            .testTag(SignUpTags.NAME)
+                    )
+                    IconButton(onClick = onReroll, enabled = !busy, modifier = Modifier.testTag(SignUpTags.REROLL)) {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.signup_reroll))
+                    }
+                }
+                Spacer(Modifier.size(24.dp))
+                if (saveState is SaveState.Failed) {
+                    Text(
+                        stringResource(R.string.signup_error),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                            .testTag(SignUpTags.ERROR)
+                    )
+                    Spacer(Modifier.size(12.dp))
+                }
+                Button(
+                    onClick = onSignUp,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag(SignUpTags.SIGN_UP)
+                ) {
+                    Text(
+                        stringResource(if (busy) R.string.signup_signing_up else R.string.signup_button),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                Spacer(Modifier.size(16.dp))
+                Text(
+                    stringResource(R.string.signup_device_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = muted,
+                    textAlign = TextAlign.Center
+                )
+                TextButton(onClick = onPolicy, enabled = !busy, modifier = Modifier.testTag(SignUpTags.POLICY)) {
+                    Text(
+                        stringResource(R.string.signup_policy),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
-        GreenCard(stringResource(R.string.signed_in_method_title), stringResource(R.string.signed_in_method_body))
-        DeviceIdCard(deviceIdLabel, stringResource(R.string.signed_in_device_hint))
-        Text(stringResource(R.string.signed_in_next_time), style = MaterialTheme.typography.bodySmall, color = Mist)
-        PrimaryButton(stringResource(R.string.signed_in_continue), onContinue, SignUpTags.CONTINUE)
     }
 }
 
-/** Test tags for Sign up and the signed-in screen. */
+/** Test tags for Sign up. */
 object SignUpTags {
     const val SCREEN = "signup"
-    const val PHOTO = "signup_photo"
-    const val ADD_PHOTO = "signup_add_photo"
-    const val REMOVE_PHOTO = "signup_remove_photo"
+    const val LOGO = "signup_logo"
     const val NAME = "signup_name"
-    const val EMAIL = "signup_email"
-    const val PHONE = "signup_phone"
+    const val REROLL = "signup_reroll"
     const val SIGN_UP = "signup_button"
+    const val POLICY = "signup_policy"
     const val ERROR = "signup_error"
-    const val SIGNED_IN = "signed_in"
-    const val SIGNED_IN_GREETING = "signed_in_greeting"
-    const val CONTINUE = "signed_in_continue"
 }
 
 /** Preview: Sign up on a new device. */
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C, widthDp = 390, heightDp = 844)
 @Composable
 private fun SignUpPreview() {
     TrailsTheme {
-        SignUpContent(
-            form = ProfileForm(name = "Aarav Kapoor"), errors = ProfileFormErrors(), saveState = SaveState.Idle,
-            deviceIdLabel = "QD-••••-7A2F", photoUri = null, onNameChange = {}, onEmailChange = {},
-            onPhoneChange = {}, onPickPhoto = {}, onRemovePhoto = {}, onSignUp = {}
-        )
+        SignUpContent("Mossy Otter", SaveState.Idle, onReroll = {}, onSignUp = {}, onPolicy = {})
     }
 }
 
-/** Preview: right after signing up. */
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
+/** Preview: signing up failed, on a small screen. */
+@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C, widthDp = 320, heightDp = 568)
 @Composable
-private fun SignedInPreview() {
+private fun SignUpFailedPreview() {
     TrailsTheme {
-        SignedInContent(
-            User(deviceId = "d", name = "Aarav Kapoor", email = "aarav@example.com"),
-            "QD-••••-7A2F",
-            onContinue = {}
-        )
+        SignUpContent("Northern Kingfisher", SaveState.Failed(null), onReroll = {}, onSignUp = {}, onPolicy = {})
     }
 }

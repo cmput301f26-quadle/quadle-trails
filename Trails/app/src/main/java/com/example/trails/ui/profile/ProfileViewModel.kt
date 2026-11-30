@@ -19,6 +19,7 @@ import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long signing up may take before it counts as failed. */
+const val SIGN_UP_TIMEOUT_MS = 15_000L
 
 /**
  * Signs up this device, loads its profile and carries out the profile stories.
@@ -50,6 +55,7 @@ import kotlinx.coroutines.launch
  * @param images where profile photos are uploaded (US 01.08.02).
  * @param reservations supplies the reservation store, used to remove the user's reservations
  *  on deletion; only asked for when a profile is deleted.
+ * @param makeName makes up a name for Sign up that differs from the one it is given.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
@@ -60,7 +66,8 @@ class ProfileViewModel(
     private val deleteIdentity: suspend () -> Unit = { CurrentUser.deleteIdentity() },
     private val startNewSession: () -> Unit = { CurrentUser.endSession() },
     private val images: ImageRepository = AppContainer.imageRepository,
-    private val reservations: () -> ReservationRepository = { AppContainer.reservationRepository }
+    private val reservations: () -> ReservationRepository = { AppContainer.reservationRepository },
+    private val makeName: (String?) -> String = { NameGenerator.next(it) }
 ) : ViewModel() {
 
     private val reloads = MutableStateFlow(0)
@@ -107,63 +114,67 @@ class ProfileViewModel(
     private fun profileStates(): Flow<ProfileUiState> {
         if (deviceId.isBlank()) return flowOf(ProfileUiState.Error(null))
         return flow { emitAll(repository.observe(deviceId)) }
-            .map { buildProfileState(it) }
+            .map { user -> stateOf(user) }
             .onStart { emit(ProfileUiState.Loading) }
             .catch { emit(ProfileUiState.Error(it.message)) }
     }
+
+    /**
+     * Offline, a profile that was never read on this device looks missing, so the server
+     * has to agree before a returning user could be sent to Sign up. If it cannot be
+     * asked, this throws and the screen offers a retry.
+     */
+    private suspend fun stateOf(user: User?): ProfileUiState =
+        if (user == null && repository.existsOnServer(deviceId)) ProfileUiState.Loading
+        else buildProfileState(user)
 
     /** Loads the profile again after [ProfileUiState.Error]. */
     fun retry() {
         reloads.value += 1
     }
 
-    private val _signUpPhoto = MutableStateFlow<String?>(null)
+    private val _signUpName = MutableStateFlow(makeName(null))
 
-    /** The photo picked on Sign up, not uploaded until Sign up is pressed (US 01.08.02). */
-    val signUpPhoto: StateFlow<String?> = _signUpPhoto.asStateFlow()
+    /** The made-up name shown on Sign up. Nothing is saved until Sign up is pressed. */
+    val signUpName: StateFlow<String> = _signUpName.asStateFlow()
 
-    /** @param localUri the photo picked on Sign up, e.g. a "content://" URI. */
-    fun onSignUpPhotoPicked(localUri: String) {
-        if (_saveState.value != SaveState.Saving) _signUpPhoto.value = localUri
-    }
+    private val _signUpState = MutableStateFlow<SaveState>(SaveState.Idle)
 
-    /** Clears the photo picked on Sign up. */
-    fun onSignUpPhotoRemoved() {
-        if (_saveState.value != SaveState.Saving) _signUpPhoto.value = null
+    /** Progress of signing up. */
+    val signUpState: StateFlow<SaveState> = _signUpState.asStateFlow()
+
+    /** Offers a different name on Sign up. */
+    fun onRerollName() {
+        if (!isSigningUp()) _signUpName.value = makeName(_signUpName.value)
     }
 
     /**
-     * Signs up this device (US 01.09.01): validates the form, uploads the picked photo if
-     * there is one, and saves a new entrant profile under the device's id. No password is
-     * involved; the device id comes from Firebase anonymous sign-in. An unfinished profile
-     * from before keeps its roles. On failure nothing is kept in storage and the typed
-     * values stay on screen.
+     * Signs up this device (US 01.09.01) under the name on screen. Nothing is typed and no
+     * password is involved; the device id comes from Firebase anonymous sign-in. Safe to
+     * retry: a device that already has a profile keeps it.
      */
     fun onSignUpClicked() {
-        if (_saveState.value == SaveState.Saving || deviceId.isBlank()) return
+        if (isSigningUp() || deviceId.isBlank()) return
 
-        val found = validateProfileForm(_form.value)
-        _errors.value = found
-        if (found.hasErrors) return
-
-        val values = _form.value.trimmed()
-        val photo = _signUpPhoto.value
-        _saveState.value = SaveState.Saving
+        val profile = newProfileFor(deviceId, _signUpName.value, Timestamp.now())
+        _signUpState.value = SaveState.Saving
         viewModelScope.launch {
-            var uploaded: String? = null
-            _saveState.value = try {
-                uploaded = photo?.let { images.upload(it, ImageFolder.PROFILES) }
-                repository.save(signUpProfile(repository.getById(deviceId), deviceId, values, uploaded))
-                _signUpPhoto.value = null
-                SaveState.Saved
+            _signUpState.value = try {
+                // Firestore can wait for a connection for a long time, so give up and offer a retry.
+                withTimeoutOrNull(SIGN_UP_TIMEOUT_MS) {
+                    repository.signUp(profile)
+                    SaveState.Saved
+                } ?: SaveState.Failed(null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                uploaded?.let { deletePhotoQuietly(it) }
                 SaveState.Failed(e.message)
             }
         }
     }
+
+    private fun isSigningUp(): Boolean =
+        _signUpState.value == SaveState.Saving || _signUpState.value == SaveState.Saved
 
     /**
      * Loads the profile's current values into the form.
@@ -333,6 +344,8 @@ class ProfileViewModel(
     fun onStartOver() {
         deleted.value = false
         _deleteState.value = DeleteState.Idle
+        _signUpState.value = SaveState.Idle
+        _signUpName.value = makeName(_signUpName.value)
         startNewSession()
     }
 

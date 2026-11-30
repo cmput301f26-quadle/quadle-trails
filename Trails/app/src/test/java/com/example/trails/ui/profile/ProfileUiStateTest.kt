@@ -44,53 +44,22 @@ class ProfileUiStateTest {
     }
 
     @Test
-    fun newProfile_isEntrantOnly() {
-        val created = newProfileFor("uid-1")
+    fun newProfile_isAnEntrantWithTheGeneratedName() {
+        val created = newProfileFor("uid-1", "Mossy Otter")
         assertEquals("uid-1", created.deviceId)
+        assertEquals("Mossy Otter", created.name)
+        assertEquals("Mossy Otter", created.generatedName)
         assertEquals(listOf(Role.ENTRANT), created.roles)
         assertEquals(Role.ENTRANT, created.activeMode)
     }
 
     @Test
-    fun newProfile_keepsTheSignUpDetails() {
-        val created = newProfileFor("uid-1", ProfileForm("Aarav Kapoor", "aarav@example.com", "780-555-0100"), "photo-url")
-        assertEquals("Aarav Kapoor", created.name)
-        assertEquals("aarav@example.com", created.email)
-        assertEquals("780-555-0100", created.phone)
-        assertEquals("photo-url", created.profileImageUrl)
-        assertEquals(listOf(Role.ENTRANT), created.roles)
-    }
-
-    @Test
-    fun buildState_profileWithoutNameOrEmail_isNoProfile() {
-        assertEquals(ProfileUiState.NoProfile, buildProfileState(newProfileFor("uid-1")))
-        assertEquals(ProfileUiState.NoProfile, buildProfileState(priya.copy(email = "")))
-        assertFalse(isSignedUp(priya.copy(name = " ")))
-        assertTrue(isSignedUp(priya))
-    }
-
-    @Test
-    fun signUpProfile_fillsAnUnfinishedProfileAndKeepsItsRoles() {
-        val unfinished = User(deviceId = "uid-1", roles = listOf(Role.ENTRANT, Role.ADMIN), activeMode = Role.ADMIN, profileImageUrl = "old")
-        val saved = signUpProfile(unfinished, "uid-1", ProfileForm("Aarav Kapoor", "aarav@example.com", ""), null)
-        assertEquals("Aarav Kapoor", saved.name)
-        assertEquals(listOf(Role.ENTRANT, Role.ADMIN), saved.roles)
-        assertEquals(Role.ADMIN, saved.activeMode)
-        assertEquals("old", saved.profileImageUrl)
-    }
-
-    @Test
-    fun signUpProfile_withNoProfile_makesANewCamper() {
-        val saved = signUpProfile(null, "uid-1", ProfileForm("Aarav Kapoor", "aarav@example.com", ""), "photo")
-        assertEquals(newProfileFor("uid-1", ProfileForm("Aarav Kapoor", "aarav@example.com", ""), "photo"), saved)
-    }
-
-    @Test
-    fun canSubmitSignUp_needsNameAndEmail() {
-        assertFalse(canSubmitSignUp(ProfileForm()))
-        assertFalse(canSubmitSignUp(ProfileForm(name = "Aarav")))
-        assertFalse(canSubmitSignUp(ProfileForm(name = " ", email = "a@b.co")))
-        assertTrue(canSubmitSignUp(ProfileForm(name = "Aarav", email = "a@b.co")))
+    fun buildState_onlyANameIsNeeded() {
+        assertEquals(ProfileUiState.NoProfile, buildProfileState(priya.copy(name = " ")))
+        val noEmail = priya.copy(email = "")
+        assertEquals(ProfileUiState.Loaded(noEmail), buildProfileState(noEmail))
+        assertFalse(isSignedUp(priya.copy(name = "")))
+        assertTrue(isSignedUp(noEmail))
     }
 
     // US 01.08.01
@@ -132,8 +101,8 @@ class ProfileUiStateTest {
     }
 
     @Test
-    fun validate_blankEmail_isRejected() {
-        assertEquals(ProfileFieldError.EMAIL_REQUIRED, validateProfileForm(form(email = "")).email)
+    fun validate_blankEmail_isAllowed() {
+        assertNull(validateProfileForm(form(email = "")).email)
     }
 
     @Test

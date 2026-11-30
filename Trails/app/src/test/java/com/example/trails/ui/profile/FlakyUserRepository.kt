@@ -8,6 +8,7 @@ import com.example.trails.data.fake.FakeUserRepository
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.data.repository.UserRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -34,12 +35,29 @@ class FlakyUserRepository(private val inner: FakeUserRepository) : UserRepositor
     /** Thrown by [delete] when set. */
     var deleteFailure: Exception? = null
 
-    /** Thrown by [save] when set, e.g. signing up offline. */
-    var saveFailure: Exception? = null
+    /** Thrown by [signUp] when set, e.g. signing up offline. */
+    var signUpFailure: Exception? = null
 
-    override suspend fun save(user: User) {
-        saveFailure?.let { throw it }
-        inner.save(user)
+    /** How long [signUp] takes. */
+    var signUpDelayMs = 0L
+
+    /** Number of times [signUp] was called. */
+    var signUps = 0
+        private set
+
+    /** Thrown by [existsOnServer] when set, e.g. starting offline. */
+    var serverFailure: Exception? = null
+
+    override suspend fun signUp(profile: User) {
+        signUps++
+        delay(signUpDelayMs)
+        signUpFailure?.let { throw it }
+        inner.signUp(profile)
+    }
+
+    override suspend fun existsOnServer(deviceId: String): Boolean {
+        serverFailure?.let { throw it }
+        return inner.existsOnServer(deviceId)
     }
 
     override fun observe(deviceId: String): Flow<User?> {

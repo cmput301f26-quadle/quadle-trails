@@ -1,6 +1,6 @@
-// Shows Welcome back, Device profile and Profile deleted (US 01.09.01, 01.08.01). Sign up is in SignUpScreen.kt.
+// Shows Device profile and Profile deleted (US 01.09.01, 01.08.01). Sign up is in SignUpScreen.kt.
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
-// Outstanding issues: Welcome back has no "View my entries" button because there is no entries screen yet.
+// Outstanding issues: None currently known.
 package com.example.trails.ui.profile
 
 import android.app.Activity
@@ -32,7 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -99,81 +98,6 @@ fun DeviceProfileScreen(
         )
         ProfileUiState.Loading -> ProfileLoadingContent(modifier)
         else -> ProfileErrorContent(viewModel::retry, modifier)
-    }
-}
-
-/**
- * Welcome back, for a device whose profile was recognised (US 01.09.01): photo, name,
- * one Continue button and the device id as a small chip.
- *
- * @param user the recognised profile.
- * @param deviceIdLabel the masked device id.
- * @param onContinue called from "Continue exploring".
- * @param onOpenDeviceProfile called from the profile row.
- * @param modifier modifier for the screen.
- * @param pill the mode pill shown in the top bar.
- * @param onUseSampleUser switches to a sample user, or null to hide that list.
- */
-@Composable
-fun WelcomeBackContent(
-    user: User,
-    deviceIdLabel: String,
-    onContinue: () -> Unit,
-    onOpenDeviceProfile: () -> Unit,
-    modifier: Modifier = Modifier,
-    pill: @Composable () -> Unit = { ModePillChip(effectiveMode(user), onClick = {}) },
-    onUseSampleUser: ((String) -> Unit)? = null
-) {
-    ProfilePage(
-        title = stringResource(R.string.profile_welcome_back_screen_title),
-        tag = ProfileTags.WELCOME_BACK,
-        actions = { pill(); Spacer(Modifier.width(12.dp)) },
-        modifier = modifier
-    ) {
-        Column(
-            Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, TrailGreen, CircleShape)
-                    .padding(4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Avatar(user.profileImageUrl, size = 86.dp)
-            }
-            Text(stringResource(R.string.profile_welcome_back_greeting), style = MaterialTheme.typography.titleMedium, color = Mist)
-            Text(
-                user.name,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag(ProfileTags.GREETING)
-            )
-            GreenBadge(stringResource(R.string.profile_recognised_badge), withCheck = true)
-        }
-        Text(
-            stringResource(R.string.profile_welcome_back_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Mist,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        ProfileRow(user, onOpenDeviceProfile)
-        GreenCard(stringResource(R.string.profile_retained_title), stringResource(R.string.profile_retained_body))
-        PrimaryButton(stringResource(R.string.profile_continue_exploring), onContinue, ProfileTags.CONTINUE_EXPLORING)
-        DeviceIdChip(deviceIdLabel)
-        Text(
-            stringResource(R.string.profile_recognition_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = Mist,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (onUseSampleUser != null) SampleUserSwitcher(user.deviceId, onUseSampleUser)
     }
 }
 
@@ -508,29 +432,6 @@ internal fun DeviceIdCard(deviceIdLabel: String, hint: String) {
     }
 }
 
-/** One small centered line with a lock icon and the masked device id (Welcome back). */
-@Composable
-private fun DeviceIdChip(deviceIdLabel: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .border(1.dp, Moss, RoundedCornerShape(50))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Outlined.Lock, contentDescription = null, tint = TrailGreen, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                stringResource(R.string.profile_device_id_chip, deviceIdLabel),
-                style = MaterialTheme.typography.labelMedium,
-                color = Mist,
-                modifier = Modifier.testTag(ProfileTags.DEVICE_ID)
-            )
-        }
-    }
-}
-
 /** Small green label, optionally with a check mark. */
 @Composable
 internal fun GreenBadge(text: String, withCheck: Boolean = false) {
@@ -568,11 +469,7 @@ object ProfileTags {
     const val LOADING = "profile_loading"
     const val ERROR = "profile_error"
     const val RETRY = "profile_retry"
-    const val HERO = "profile_hero"
-    const val WELCOME_BACK = "profile_welcome_back"
-    const val GREETING = "profile_greeting"
     const val PROFILE_ROW = "profile_row"
-    const val CONTINUE_EXPLORING = "profile_continue_exploring"
     const val DEVICE_PROFILE = "profile_device_profile"
     const val DEVICE_ID = "profile_device_id"
     const val BACK = "profile_back"
@@ -591,13 +488,6 @@ private val previewUser = User(
     deviceId = "device-entrant-001", name = "Alex Morgan", email = "alex.morgan@email.com",
     roles = listOf(Role.ENTRANT), activeMode = Role.ENTRANT
 )
-
-/** Preview: Welcome back on a recognised device. */
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
-@Composable
-private fun WelcomeBackPreview() {
-    TrailsTheme { WelcomeBackContent(previewUser, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {}) }
-}
 
 /** Preview: Device profile. */
 @Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)

@@ -11,6 +11,7 @@ import com.example.trails.data.model.User
 import com.example.trails.data.repository.UserRepository
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -77,6 +78,26 @@ class FirestoreUserRepository(
         require(user.deviceId.isNotBlank()) { "A profile needs a device id before it can be saved." }
         usersCollection().document(user.deviceId).set(user).await()
     }
+
+    override suspend fun signUp(profile: User) {
+        require(profile.deviceId.isNotBlank()) { "A profile needs a device id before it can be saved." }
+        val document = usersCollection().document(profile.deviceId)
+        db.runTransaction { transaction ->
+            val stored = transaction.get(document)
+            if (!stored.exists()) {
+                transaction.set(document, profile)
+            } else if (stored.getString("name").isNullOrBlank()) {
+                transaction.update(
+                    document,
+                    mapOf("name" to profile.name, "generatedName" to profile.generatedName)
+                )
+            }
+            null
+        }.await()
+    }
+
+    override suspend fun existsOnServer(deviceId: String): Boolean =
+        usersCollection().document(deviceId).get(Source.SERVER).await().exists()
 
     override suspend fun updateProfile(deviceId: String, name: String, email: String, phone: String) {
         require(deviceId.isNotBlank()) { "A device id is required." }

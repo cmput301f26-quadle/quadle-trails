@@ -514,13 +514,4 @@ class ProfileViewModelTest {
         assertEquals(false, repo.getById(deviceId)?.notificationsOptOut)
         job.cancel()
     }
-
-    // US 01.09.01: the greeting can ask for a screen to open first
-
-    @Test
-    fun pendingRoute_isHandedOverOnce() {
-        ProfileRoutes.requestRoute(ProfileRoutes.PROFILE)
-        assertEquals(ProfileRoutes.PROFILE, ProfileRoutes.consumePendingRoute())
-        assertNull(ProfileRoutes.consumePendingRoute())
-    }
 }

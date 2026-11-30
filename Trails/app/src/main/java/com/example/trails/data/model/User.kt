@@ -19,6 +19,8 @@ import com.google.firebase.firestore.DocumentId
  * @property activeMode Role the UI is currently acting as.
  * @property notificationsOptOut True if the user has opted out of notifications.
  * @property createdAt When the profile was created.
+ * @property generatedName The made-up name given at sign up; the user has not picked their
+ *  own while it still equals [name]. Blank on profiles older than generated names.
  */
 data class User(
     @DocumentId val deviceId: String = "",
@@ -29,5 +31,6 @@ data class User(
     val roles: List<Role> = listOf(Role.ENTRANT),
     val activeMode: Role = Role.ENTRANT,
     val notificationsOptOut: Boolean = false,
-    val createdAt: Timestamp? = null
+    val createdAt: Timestamp? = null,
+    val generatedName: String = ""
 )

@@ -1,4 +1,4 @@
-// Unit tests for signing up on a new device (US 01.09.01, 01.07.03, 01.08.02).
+// Unit tests for signing up on a new device (US 01.09.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help write the sign up ViewModel tests.
@@ -25,7 +25,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -35,10 +34,8 @@ class SignUpTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val deviceId = "firebase-uid-7a2f"
-    private val picked = "content://media/picker/0/7"
 
     private lateinit var repo: FlakyUserRepository
-    private lateinit var images: FakeImageRepository
     private lateinit var viewModel: ProfileViewModel
 
     @Before
@@ -52,9 +49,10 @@ class SignUpTest {
     }
 
     /** Builds the ViewModel for a device with [stored] profiles and keeps uiState collected. */
-    private fun TestScope.start(stored: List<User> = emptyList()): Job {
+    private fun TestScope.start(stored: List<User> = emptyList(), serverFailure: Exception? = null): Job {
         repo = FlakyUserRepository(FakeUserRepository(stored))
-        images = FakeImageRepository()
+        repo.serverFailure = serverFailure
+        var names = 0
         viewModel = ProfileViewModel(
             repository = repo,
             deviceId = deviceId,
@@ -62,113 +60,109 @@ class SignUpTest {
             waitlistRepository = FakeWaitlistRepository(emptyList()),
             deleteIdentity = {},
             startNewSession = {},
-            images = images,
-            reservations = { FakeReservationRepository(emptyList()) }
+            images = FakeImageRepository(),
+            reservations = { FakeReservationRepository(emptyList()) },
+            makeName = { "Name ${++names}" }
         )
         val job = launch(testDispatcher) { viewModel.uiState.collect {} }
         advanceUntilIdle()
         return job
     }
 
-    private fun fillIn(name: String = "Aarav Kapoor", email: String = "aarav@example.com", phone: String = "") {
-        viewModel.onNameChange(name)
-        viewModel.onEmailChange(email)
-        viewModel.onPhoneChange(phone)
-    }
-
     @Test
-    fun newDevice_startsWithNoProfile() = runTest(testDispatcher) {
+    fun newDevice_startsWithNoProfileAndAName() = runTest(testDispatcher) {
         val job = start()
         assertEquals(ProfileUiState.NoProfile, viewModel.uiState.value)
+        assertEquals("Name 1", viewModel.signUpName.value)
+        assertNull(repo.getById(deviceId))
         job.cancel()
     }
 
     @Test
-    fun signUp_savesTheDetailsUnderTheDeviceId() = runTest(testDispatcher) {
+    fun reroll_changesTheNameAndSavesNothing() = runTest(testDispatcher) {
         val job = start()
-        fillIn(name = "  Aarav Kapoor ", phone = "780-555-0100")
+        viewModel.onRerollName()
+        advanceUntilIdle()
+        assertEquals("Name 2", viewModel.signUpName.value)
+        assertNull(repo.getById(deviceId))
+        job.cancel()
+    }
+
+    @Test
+    fun signUp_savesACamperUnderTheNameOnScreen() = runTest(testDispatcher) {
+        val job = start()
+        viewModel.onRerollName()
         viewModel.onSignUpClicked()
         advanceUntilIdle()
 
-        val saved = repo.getById(deviceId)
-        assertNotNull(saved)
-        assertEquals("Aarav Kapoor", saved!!.name)
-        assertEquals("aarav@example.com", saved.email)
-        assertEquals("780-555-0100", saved.phone)
+        val saved = repo.getById(deviceId)!!
+        assertEquals("Name 2", saved.name)
+        assertEquals("Name 2", saved.generatedName)
+        assertEquals("", saved.email)
         assertEquals(listOf(Role.ENTRANT), saved.roles)
-        assertEquals(SaveState.Saved, viewModel.saveState.value)
+        assertNotNull(saved.createdAt)
+        assertEquals(SaveState.Saved, viewModel.signUpState.value)
         assertEquals(ProfileUiState.Loaded(saved), viewModel.uiState.value)
         job.cancel()
     }
 
     @Test
-    fun signUp_withInvalidEmail_savesNothing() = runTest(testDispatcher) {
+    fun doubleTap_signsUpOnceAndLocksTheName() = runTest(testDispatcher) {
         val job = start()
-        fillIn(email = "aarav-at-example")
         viewModel.onSignUpClicked()
+        viewModel.onSignUpClicked()
+        viewModel.onRerollName()
         advanceUntilIdle()
 
+        assertEquals(1, repo.signUps)
+        assertEquals("Name 1", repo.getById(deviceId)?.name)
+        job.cancel()
+    }
+
+    @Test
+    fun failure_keepsTheName_andRetryWorks() = runTest(testDispatcher) {
+        val job = start()
+        repo.signUpFailure = IOException("offline")
+        viewModel.onSignUpClicked()
+        advanceUntilIdle()
+        assertEquals(SaveState.Failed("offline"), viewModel.signUpState.value)
+        assertEquals("Name 1", viewModel.signUpName.value)
         assertNull(repo.getById(deviceId))
-        assertEquals(ProfileFieldError.EMAIL_INVALID, viewModel.errors.value.email)
+
+        repo.signUpFailure = null
+        viewModel.onSignUpClicked()
+        advanceUntilIdle()
+        assertEquals("Name 1", repo.getById(deviceId)?.name)
+        job.cancel()
+    }
+
+    @Test
+    fun noAnswer_failsAfterTheTimeout() = runTest(testDispatcher) {
+        val job = start()
+        repo.signUpDelayMs = SIGN_UP_TIMEOUT_MS * 2
+        viewModel.onSignUpClicked()
+        advanceUntilIdle()
+        assertEquals(SaveState.Failed(null), viewModel.signUpState.value)
+        job.cancel()
+    }
+
+    @Test
+    fun returningDevice_opensItsProfile_evenWithoutAnEmail() = runTest(testDispatcher) {
+        val stored = User(deviceId = deviceId, name = "Mossy Otter")
+        val job = start(listOf(stored))
+        assertEquals(ProfileUiState.Loaded(stored), viewModel.uiState.value)
+        job.cancel()
+    }
+
+    @Test
+    fun offlineWithNothingCached_showsErrorNotSignUp() = runTest(testDispatcher) {
+        val job = start(serverFailure = IOException("offline"))
+        assertEquals(ProfileUiState.Error("offline"), viewModel.uiState.value)
+
+        repo.serverFailure = null
+        viewModel.retry()
+        advanceUntilIdle()
         assertEquals(ProfileUiState.NoProfile, viewModel.uiState.value)
-        job.cancel()
-    }
-
-    @Test
-    fun signUp_withPhoto_uploadsItAndSavesItsUrl() = runTest(testDispatcher) {
-        val job = start()
-        fillIn()
-        viewModel.onSignUpPhotoPicked(picked)
-        assertEquals(picked, viewModel.signUpPhoto.value)
-        viewModel.onSignUpClicked()
-        advanceUntilIdle()
-
-        assertEquals(picked, repo.getById(deviceId)?.profileImageUrl)
-        assertNull(viewModel.signUpPhoto.value)
-        job.cancel()
-    }
-
-    @Test
-    fun removedPhoto_isNotUploaded() = runTest(testDispatcher) {
-        val job = start()
-        fillIn()
-        viewModel.onSignUpPhotoPicked(picked)
-        viewModel.onSignUpPhotoRemoved()
-        viewModel.onSignUpClicked()
-        advanceUntilIdle()
-
-        assertNull(repo.getById(deviceId)?.profileImageUrl)
-        assertTrue(images.listAll().isEmpty())
-        job.cancel()
-    }
-
-    @Test
-    fun saveFailure_keepsTheFormAndRemovesTheUploadedPhoto() = runTest(testDispatcher) {
-        val job = start()
-        fillIn()
-        viewModel.onSignUpPhotoPicked(picked)
-        repo.saveFailure = IOException("offline")
-        viewModel.onSignUpClicked()
-        advanceUntilIdle()
-
-        assertEquals(SaveState.Failed("offline"), viewModel.saveState.value)
-        assertEquals("Aarav Kapoor", viewModel.form.value.name)
-        assertEquals(listOf(picked), images.deleted)
-        assertNull(repo.getById(deviceId))
-        job.cancel()
-    }
-
-    @Test
-    fun uploadFailure_savesNoProfile() = runTest(testDispatcher) {
-        val job = start()
-        fillIn()
-        viewModel.onSignUpPhotoPicked(picked)
-        images.uploadFailure = IOException("storage down")
-        viewModel.onSignUpClicked()
-        advanceUntilIdle()
-
-        assertEquals(SaveState.Failed("storage down"), viewModel.saveState.value)
-        assertNull(repo.getById(deviceId))
         job.cancel()
     }
 
@@ -177,14 +171,21 @@ class SignUpTest {
         val job = start(listOf(User(deviceId = deviceId, roles = listOf(Role.ENTRANT, Role.OWNER), activeMode = Role.OWNER)))
         assertEquals(ProfileUiState.NoProfile, viewModel.uiState.value)
 
-        fillIn()
         viewModel.onSignUpClicked()
         advanceUntilIdle()
 
         val saved = repo.getById(deviceId)!!
-        assertEquals("Aarav Kapoor", saved.name)
+        assertEquals("Name 1", saved.name)
         assertEquals(listOf(Role.ENTRANT, Role.OWNER), saved.roles)
-        assertEquals(ProfileUiState.Loaded(saved), viewModel.uiState.value)
+        assertEquals(Role.OWNER, saved.activeMode)
         job.cancel()
+    }
+
+    @Test
+    fun repositorySignUp_neverOverwritesANamedProfile() = runTest(testDispatcher) {
+        val stored = User(deviceId = deviceId, name = "Priya Sharma", email = "p@example.com")
+        val users = FakeUserRepository(listOf(stored))
+        users.signUp(newProfileFor(deviceId, "Mossy Otter"))
+        assertEquals(stored, users.getById(deviceId))
     }
 }
