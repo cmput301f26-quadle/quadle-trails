@@ -1,7 +1,8 @@
 // Repository interface defining reactive streams and data access operations for waitlist entries (Repository pattern).
-// implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01
+// implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.repository
 
 import com.example.trails.data.model.WaitlistEntry
@@ -128,4 +129,63 @@ interface WaitlistRepository {
         userId: String,
         status: WaitlistStatus
     ): WaitlistEntry?
+
+    // --- Rolling Lottery (Fair random re-draws and invite recycling) ---
+    // NOTE FOR TEAMMATES:
+    // - Skanda (Organizer Lottery Screens): observeForLottery automatically streams newly promoted
+    //   replacement winners when an entrant declines, so your entrant counts update in real time.
+    // - Zainab (Notifications / Messages): When a replacement is drawn, their status transitions from
+    //   WAITING to WON, which triggers observeEntry to emit win notifications.
+
+    /**
+     * Conducts a fair random lottery draw from all remaining entrants with status [WaitlistStatus.WAITING],
+     * promoting the drawn entrant to [WaitlistStatus.WON].
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @return the newly drawn [WaitlistEntry], or null if no waiting entrants remain.
+     */
+    suspend fun drawNextReplacement(lotteryId: String): WaitlistEntry?
+
+    /**
+     * Conducts a recurring lottery draw round, randomly drawing up to [count] replacement winners
+     * from all remaining entrants with status [WaitlistStatus.WAITING].
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @param count the number of vacant spots to fill in this lottery round.
+     * @return the list of newly drawn [WaitlistEntry] records promoted to WON.
+     */
+    suspend fun drawLotteryRound(lotteryId: String, count: Int): List<WaitlistEntry>
+
+    /**
+     * Declines a won lottery invitation for an entrant and immediately executes a new lottery draw
+     * to pick a random replacement winner from the remaining waiting pool.
+     *
+     * Updates [userId]'s status to [WaitlistStatus.DECLINED], then runs a random draw across all
+     * waiting entrants to preserve full winner capacity.
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @param userId the identifier of the declining entrant.
+     * @return the randomly drawn replacement [WaitlistEntry] promoted to WON, or null if no waiting entrants remain.
+     */
+    suspend fun autoRollOnDecline(lotteryId: String, userId: String): WaitlistEntry?
+
+    /**
+     * Reconciles expired invitations for a lottery by transitioning stale WON entries to DECLINED
+     * and running a recurring lottery draw to fill all freed slots randomly from the waiting pool.
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @param expiredUserIds the list of user identifiers whose invitation acceptance deadline has lapsed.
+     * @return the list of newly drawn replacement [WaitlistEntry] records.
+     */
+    suspend fun reconcileExpiredInvites(lotteryId: String, expiredUserIds: List<String>): List<WaitlistEntry>
+
+    // rolling lottery feature: expire overdue winning invitations and roll vacant spots forward
+    /**
+     * Checks WON waitlist entries whose invite deadline ([WaitlistEntry.inviteExpiresAt]) has passed
+     * and reconciles them so overdue invitations cannot be held indefinitely.
+     */
+    suspend fun expireOverdueInvites(
+        lotteryId: String,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<WaitlistEntry> = emptyList()
 }

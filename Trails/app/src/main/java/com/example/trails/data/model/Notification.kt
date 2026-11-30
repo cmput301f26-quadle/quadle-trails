@@ -4,6 +4,7 @@
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help give every field a default so Firestore can read notifications back.
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.model
 
 import com.google.firebase.Timestamp
@@ -32,5 +33,7 @@ data class Notification(
     val lotteryId: String = "",
     val campsiteId: String = "",
     // bug fixed by chitkarsh rathi: added expired flag to mark when an invitation link has expired
-    val expired: Boolean = false
+    val expired: Boolean = false,
+    // rolling lottery feature: tracks invite expiration or rolling cutoff deadline timestamp on notification cards
+    val expiresAt: Timestamp? = null
 )

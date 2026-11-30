@@ -1,4 +1,5 @@
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
+// edited by chitkarsh rathi for campmatch feature for wow factor
 // USER STORIES: 01.01.01, 01.01.02, 01.01.03, 01.01.04, 01.12.01, 03.11.01
 // PURPOSE: Search, a filters page, the filtered list, and a summary preview, with the mode pill
 //   at the top right of the Browse header (US 03.11.01, Aarav's ModePill) and a button that
@@ -6,10 +7,13 @@
 // Outstanding issues: the search title must stay "Browse" because TrailsAppTest looks for it.
 package com.example.trails.ui.discovery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,8 +30,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +48,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +64,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -83,9 +93,20 @@ import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.repository.CampsiteRepository
+import com.example.trails.matcher.data.InMemoryPreferencesRepository
+import com.example.trails.matcher.data.PreferencesRepository
+import com.example.trails.matcher.model.CamperPreferences
+import com.example.trails.matcher.model.CamperTagRegistry
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.profile.ModePill
 import com.example.trails.ui.qr.rememberCampsiteQrScanner
+import com.example.trails.ui.theme.Forest
+import com.example.trails.ui.theme.Mist
+import com.example.trails.ui.theme.Moss
+import com.example.trails.ui.theme.Night
+import com.example.trails.ui.theme.NightSurface
+import com.example.trails.ui.theme.TrailGreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -119,12 +140,17 @@ private enum class BrowsePane { Search, Filters, Results, Preview }
 fun BrowseScreen(
     navController: NavController,
     modifier: Modifier = Modifier,
-    viewModel: BrowseViewModel = viewModel { BrowseViewModel() },
+    viewModel: BrowseViewModel? = null,
     modePill: @Composable () -> Unit = { ModePill(navController) }
 ) {
-    val state by viewModel.uiState.collectAsState()
-    val draft by viewModel.draftFilters.collectAsState()
+    val appContext = LocalContext.current.applicationContext
+    val resolvedViewModel: BrowseViewModel = viewModel ?: viewModel {
+        BrowseViewModel(preferencesRepository = AppContainer.preferencesRepository(appContext))
+    }
+    val state by resolvedViewModel.uiState.collectAsState()
+    val draft by resolvedViewModel.draftFilters.collectAsState()
     var pane by rememberSaveable { mutableStateOf(BrowsePane.Search) }
+    var showPreferencesDialog by rememberSaveable { mutableStateOf(false) }
     var forceSearch by rememberSaveable { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
     var previewFrom by rememberSaveable { mutableStateOf(BrowsePane.Search) }
@@ -147,7 +173,7 @@ fun BrowseScreen(
     }
 
     fun openFilters() {
-        viewModel.beginFilters()
+        resolvedViewModel.beginFilters()
         calendarStart = state.filters.arriveMillis
         calendarEnd = state.filters.leaveMillis
         calendarKey++
@@ -218,10 +244,19 @@ fun BrowseScreen(
         when (pane) {
             BrowsePane.Search -> SearchPane(
                 state = state,
-                onQueryChange = viewModel::onQueryChange,
-                onClearSearch = viewModel::onClearSearch,
+                onQueryChange = resolvedViewModel::onQueryChange,
+                onClearSearch = resolvedViewModel::onClearSearch,
                 onOpenFilters = ::openFilters,
                 onScanQr = scanQr,
+                onCampMatchClick = {
+                    if (state.hasPreferences) {
+                        resolvedViewModel.toggleCampMatchSort()
+                    } else {
+                        showPreferencesDialog = true
+                    }
+                },
+                onEditPreferences = { showPreferencesDialog = true },
+                onMyReservationsClick = { navController.navigate(NotificationRoutes.RESERVATION_LIST) },
                 onOpenCampsite = {
                     previewFrom = BrowsePane.Search
                     previewId = it.id
@@ -229,7 +264,7 @@ fun BrowseScreen(
                 },
                 onSelectPlace = {
                     forceSearch = false
-                    viewModel.onSelectPlace(it)
+                    resolvedViewModel.onSelectPlace(it)
                     pane = BrowsePane.Results
                 },
                 modifier = Modifier.padding(padding)
@@ -239,17 +274,17 @@ fun BrowseScreen(
                 calendarKey = calendarKey,
                 calendarStart = calendarStart,
                 calendarEnd = calendarEnd,
-                onLocation = viewModel::onDraftLocation,
-                onGuests = viewModel::onDraftGuests,
-                onArrive = viewModel::onDraftArrive,
-                onLeave = viewModel::onDraftLeave,
+                onLocation = resolvedViewModel::onDraftLocation,
+                onGuests = resolvedViewModel::onDraftGuests,
+                onArrive = resolvedViewModel::onDraftArrive,
+                onLeave = resolvedViewModel::onDraftLeave,
                 onApply = {
-                    viewModel.onApplyFilters()
+                    resolvedViewModel.onApplyFilters()
                     forceSearch = false
                     pane = BrowsePane.Results
                 },
                 onReset = {
-                    viewModel.onResetDraft()
+                    resolvedViewModel.onResetDraft()
                     calendarStart = null
                     calendarEnd = null
                     calendarKey++
@@ -260,7 +295,7 @@ fun BrowseScreen(
                 state = state,
                 onEditFilters = ::openFilters,
                 onResetAll = {
-                    viewModel.onResetAll()
+                    resolvedViewModel.onResetAll()
                     forceSearch = false
                     pane = BrowsePane.Search
                 },
@@ -280,11 +315,27 @@ fun BrowseScreen(
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 24.dp, vertical = 12.dp)
                     ) {
-                        CampsiteSummaryCard(campsite = preview, onClick = {})
+                        CampsiteSummaryCard(
+                            campsite = preview,
+                            onClick = {},
+                            matchScore = state.matchScores[preview.id]
+                        )
                     }
                 }
             }
         }
+    }
+
+    // campmatch feature: wire home CampMatch toggle, preferences modal, and My Reservations navigation
+    if (showPreferencesDialog) {
+        CampMatchPreferencesDialog(
+            initial = state.preferences,
+            onDismiss = { showPreferencesDialog = false },
+            onSave = { updated ->
+                resolvedViewModel.saveCampMatchPreferences(updated)
+                showPreferencesDialog = false
+            }
+        )
     }
 }
 
@@ -307,6 +358,9 @@ private fun SearchPane(
     onClearSearch: () -> Unit,
     onOpenFilters: () -> Unit,
     onScanQr: () -> Unit,
+    onCampMatchClick: () -> Unit,
+    onEditPreferences: () -> Unit,
+    onMyReservationsClick: () -> Unit,
     onOpenCampsite: (Campsite) -> Unit,
     onSelectPlace: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -357,6 +411,14 @@ private fun SearchPane(
                 Text(stringResource(R.string.discovery_clear_search))
             }
         }
+        // campmatch feature: home action pills for sorting by CampMatch score and jumping to My Reservations
+        HomeActionRow(
+            hasPreferences = state.hasPreferences,
+            sortByCampMatch = state.sortByCampMatch,
+            onCampMatchClick = onCampMatchClick,
+            onEditPreferences = onEditPreferences,
+            onMyReservationsClick = onMyReservationsClick
+        )
         CampsiteResults(
             state = state,
             onOpenCampsite = onOpenCampsite,
@@ -643,7 +705,11 @@ private fun CampsiteResults(
     ) {
         item { header() }
         items(state.shown, key = { it.id }) { campsite ->
-            CampsiteSummaryCard(campsite = campsite, onClick = { onOpenCampsite(campsite) })
+            CampsiteSummaryCard(
+                campsite = campsite,
+                onClick = { onOpenCampsite(campsite) },
+                matchScore = state.matchScores[campsite.id]
+            )
         }
         item { footer() }
     }
@@ -876,24 +942,49 @@ private fun BrowseFilters.hasDetailFilters(): Boolean =
  * @param campsiteRepository where the campsites are loaded from.
  */
 class BrowseViewModel(
-    campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository
+    campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
+    private val preferencesRepository: PreferencesRepository = InMemoryPreferencesRepository()
 ) : ViewModel() {
     private val applied = MutableStateFlow(BrowseFilters())
     private val draft = MutableStateFlow(BrowseFilters())
+    private val sortByCampMatch = MutableStateFlow(false)
 
-    /** The list, the applied filters, and the total campsite count. */
+    /** The list, the applied filters, CampMatch scores/sorting, and the total campsite count. */
     val uiState: StateFlow<BrowseUiState> = combine(
         campsiteRepository.observeAll(),
-        applied
-    ) { campsites, current ->
-        val shown = buildBrowseList(campsites, current)
+        applied,
+        preferencesRepository.observePreferences(),
+        sortByCampMatch
+    ) { campsites, current, preferences, sortEnabled ->
+        val filtered = buildBrowseList(campsites, current)
+        val hasPrefs = preferences.isConfigured
+        val activeSort = hasPrefs && sortEnabled
+        val (shown, scores) = applyCampMatchOrdering(filtered, preferences, activeSort)
         BrowseUiState(
             shown = shown,
             filters = current,
             totalCount = campsites.size,
-            places = shown.map { it.locationName }.filter { it.isNotBlank() }.distinct().sorted()
+            places = shown.map { it.locationName }.filter { it.isNotBlank() }.distinct().sorted(),
+            hasPreferences = hasPrefs,
+            sortByCampMatch = activeSort,
+            matchScores = scores,
+            preferences = preferences
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BrowseUiState())
+
+    /** Toggles CampMatch score sorting on the Home screen when preferences are configured. */
+    // campmatch feature: toggle home sorting order by computed match score
+    fun toggleCampMatchSort() {
+        sortByCampMatch.update { !it }
+    }
+
+    /** Saves the camper's CampMatch preferences and enables score sorting when configured. */
+    fun saveCampMatchPreferences(preferences: CamperPreferences) {
+        viewModelScope.launch {
+            preferencesRepository.savePreferences(preferences)
+            sortByCampMatch.value = preferences.isConfigured
+        }
+    }
 
     /** Location, guests, and dates being edited on the filters page. */
     val draftFilters: StateFlow<BrowseFilters> = draft.asStateFlow()
@@ -1012,7 +1103,243 @@ object BrowseTags {
     const val CALENDAR_MONTH = "discovery_calendar_month"
     const val CALENDAR_PREV = "discovery_calendar_prev"
     const val CALENDAR_NEXT = "discovery_calendar_next"
+    const val CAMP_MATCH = "discovery_camp_match"
+    const val CAMP_MATCH_PREFS = "discovery_camp_match_prefs"
+    const val MY_RESERVATIONS = "discovery_my_reservations"
+    const val CAMP_MATCH_DIALOG = "discovery_camp_match_dialog"
 
     /** Tag of the day cell for [dayKey] in the filters calendar. */
     fun calendarDay(dayKey: Long) = "discovery_calendar_day_$dayKey"
+}
+
+// campmatch feature: home dual action bar pairing CampMatch sorting with My Reservations shortcut
+/**
+ * Dual Home action pills pairing CampMatch score sorting with direct access to My Reservations.
+ */
+@Composable
+private fun HomeActionRow(
+    hasPreferences: Boolean,
+    sortByCampMatch: Boolean,
+    onCampMatchClick: () -> Unit,
+    onEditPreferences: () -> Unit,
+    onMyReservationsClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            onClick = onCampMatchClick,
+            shape = RoundedCornerShape(12.dp),
+            color = if (sortByCampMatch) Forest else NightSurface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (sortByCampMatch) TrailGreen else Moss
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp)
+                .testTag(BrowseTags.CAMP_MATCH)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    tint = if (sortByCampMatch) TrailGreen else Mist,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    text = "CampMatch",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (sortByCampMatch) TrailGreen else Color.White,
+                    maxLines = 1
+                )
+                if (hasPreferences) {
+                    Spacer(Modifier.size(4.dp))
+                    IconButton(
+                        onClick = onEditPreferences,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .testTag(BrowseTags.CAMP_MATCH_PREFS)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = "Edit CampMatch preferences",
+                            tint = if (sortByCampMatch) TrailGreen else Mist,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Surface(
+            onClick = onMyReservationsClick,
+            shape = RoundedCornerShape(12.dp),
+            color = NightSurface,
+            border = BorderStroke(1.dp, Moss),
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp)
+                .testTag(BrowseTags.MY_RESERVATIONS)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DateRange,
+                    contentDescription = null,
+                    tint = TrailGreen,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    text = "My Reservations",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * In-place CampMatch preferences modal shown when configuring amenities/budget for the first time
+ * or when tuning saved preferences from Home.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CampMatchPreferencesDialog(
+    initial: CamperPreferences,
+    onDismiss: () -> Unit,
+    onSave: (CamperPreferences) -> Unit
+) {
+    var selectedTags by remember(initial) { mutableStateOf(initial.preferredTags) }
+    var maxPrice by remember(initial) { mutableStateOf(initial.maxPricePerNight) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = NightSurface,
+        titleContentColor = Color.White,
+        textContentColor = Mist,
+        modifier = Modifier.testTag(BrowseTags.CAMP_MATCH_DIALOG),
+        title = {
+            Text(
+                text = "CampMatch Preferences",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Select amenities and an optional budget so every campsite shows your CampMatch score.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Mist
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CamperTagRegistry.options.forEach { option ->
+                        val picked = option.tag in selectedTags
+                        Surface(
+                            onClick = {
+                                selectedTags = if (picked) selectedTags - option.tag else selectedTags + option.tag
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (picked) Forest else Night,
+                            border = BorderStroke(1.dp, if (picked) TrailGreen else Moss)
+                        ) {
+                            Text(
+                                text = option.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (picked) TrailGreen else Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "Max Nightly Budget",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf<Pair<String, Double?>>(
+                        "Any" to null,
+                        "Under \$50" to 50.0,
+                        "Under \$75" to 75.0,
+                        "Under \$100" to 100.0
+                    ).forEach { (label, price) ->
+                        val picked = maxPrice == price
+                        Surface(
+                            onClick = { maxPrice = price },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (picked) Forest else Night,
+                            border = BorderStroke(1.dp, if (picked) TrailGreen else Moss)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (picked) TrailGreen else Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (initial.isConfigured) {
+                    TextButton(onClick = { onSave(CamperPreferences()) }) {
+                        Text("Clear", color = Mist)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = Mist)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        initial.copy(
+                            preferredTags = selectedTags,
+                            maxPricePerNight = maxPrice
+                        )
+                    )
+                },
+                enabled = selectedTags.isNotEmpty() || maxPrice != null,
+                colors = ButtonDefaults.buttonColors(containerColor = TrailGreen)
+            ) {
+                Text("Save & Sort", color = Night, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
 }

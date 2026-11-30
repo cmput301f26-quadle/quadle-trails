@@ -1,5 +1,6 @@
 // Controller for the New lottery wizard and the Edit lottery screen (US 02.04.01–02.04.07).
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // Outstanding issues: none.
 package com.example.trails.ui.lottery
 
@@ -14,6 +15,8 @@ import com.example.trails.data.repository.LotteryCollaborationRepository
 import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.ui.waitlist.RollingLotteryConstants
+import com.example.trails.ui.waitlist.isRollingLottery
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,8 +93,15 @@ data class LotteryFormUiState(
     val otherCampsites: List<Campsite> = emptyList(),
     val ownerNames: Map<String, String> = emptyMap(),
     val inviteIds: Set<String> = emptySet(),
-    val invitesFailed: Boolean = false
+    val invitesFailed: Boolean = false,
+    val rollingLotteryEnabled: Boolean? = null
 ) {
+    // rolling lottery feature: carry over existing campsite rolling enrollment unless explicitly overridden
+    /** Whether rolling lottery refills are enabled for this lottery's campsites. */
+    val isRollingLotteryEnabled: Boolean
+        get() = rollingLotteryEnabled
+            ?: campsites.filter { it.campsite.id in draft.campsiteIds }.any { isRollingLottery(it.campsite.tags) }
+
     /** Other owners must approve before registration opens, so invites need a future start (US 02.04.08). */
     val invitesTooLate: Boolean get() = inviteIds.isNotEmpty() && (draft.registrationStart ?: 0L) <= now
 
@@ -267,6 +277,14 @@ class LotteryFormViewModel(
     /** Sets the waiting list limit (US 02.04.07). */
     fun onWaitlistCapacityChange(capacity: Int) = edit { it.withWaitlistCapacity(capacity) }
 
+    // rolling lottery feature: update rolling lottery toggle state and cutoff days before booking
+    /** Enables or disables rolling lottery refills across this lottery's campsites. */
+    fun onRollingLotteryChange(enabled: Boolean) =
+        _state.update { it.copy(rollingLotteryEnabled = enabled, saveFailed = false) }
+
+    /** Sets how many days before booking start rolling lottery refills stop running. */
+    fun onRollingCutoffDaysChange(days: Int) = edit { it.withRollingCutoffDays(days) }
+
     /** Goes to the next wizard page, or back to the review after an Edit. Ignored if the page isn't complete. */
     fun onNext() {
         _state.update { s ->
@@ -312,7 +330,7 @@ class LotteryFormViewModel(
             try {
                 val lottery = current.draft.toLottery(current.original, ownerId)
                 val id = lotteryRepository.save(lottery)
-                linkCampsites(id, lottery.campsiteIds, current.original?.campsiteIds.orEmpty())
+                linkCampsites(id, lottery.campsiteIds, current.original?.campsiteIds.orEmpty(), current.isRollingLotteryEnabled)
                 val change = current.original?.let { describeChange(it, lottery) }
                 val invitesFailed = current.original == null && sendInvites(id, current)
                 _state.update { it.copy(isSaving = false, savedId = id, savedChange = change, invitesFailed = invitesFailed) }
@@ -371,10 +389,18 @@ class LotteryFormViewModel(
         return failed
     }
 
-    private suspend fun linkCampsites(lotteryId: String, now: List<String>, before: List<String>) {
+    // rolling lottery feature: sync Rolling Lottery tag across all selected campsites on save so final toggle overrides prior state
+    private suspend fun linkCampsites(lotteryId: String, now: List<String>, before: List<String>, rollingEnabled: Boolean) {
         for (id in now) {
             val campsite = campsiteRepository.getById(id) ?: continue
-            if (campsite.activeLotteryId != lotteryId) campsiteRepository.save(campsite.copy(activeLotteryId = lotteryId))
+            val updatedTags = if (rollingEnabled) {
+                if (isRollingLottery(campsite.tags)) campsite.tags else campsite.tags + RollingLotteryConstants.TAG
+            } else {
+                campsite.tags.filterNot { it.equals(RollingLotteryConstants.TAG, ignoreCase = true) }
+            }
+            if (campsite.activeLotteryId != lotteryId || campsite.tags != updatedTags) {
+                campsiteRepository.save(campsite.copy(activeLotteryId = lotteryId, tags = updatedTags))
+            }
         }
         for (id in before - now.toSet()) {
             val campsite = campsiteRepository.getById(id) ?: continue

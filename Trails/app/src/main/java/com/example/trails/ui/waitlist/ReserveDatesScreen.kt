@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // UI Controller composable displaying winner booking details, calendar date selection, and decline action (MVVM pattern).
 // implements US 01.04.01, US 01.04.02, US 01.04.03
 // Outstanding issues: None
@@ -280,6 +281,24 @@ fun ReserveDatesContent(
                         text = state.errorMessage,
                         color = Color.White,
                         style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            // rolling lottery feature: show active invite acceptance deadline banner
+            } else if (state.inviteExpiresAtMillis != null && !state.isExpired) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Forest)
+                        .border(1.dp, TrailGreen.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "Respond by ${com.example.trails.data.model.formatRollingDateTime(state.inviteExpiresAtMillis)} or your spot rolls to the next camper.",
+                        color = TrailGreen,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

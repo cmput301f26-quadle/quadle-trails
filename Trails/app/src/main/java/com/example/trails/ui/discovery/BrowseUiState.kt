@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch feature for wow factor
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
 // USER STORIES: 01.01.01, 01.01.02
 // PURPOSE: Filter rules for the entrant browse list. Plain Kotlin so it can be unit-tested.
@@ -6,6 +7,8 @@
 package com.example.trails.ui.discovery
 
 import com.example.trails.data.model.Campsite
+import com.example.trails.matcher.engine.CampsiteMatcher
+import com.example.trails.matcher.model.CamperPreferences
 import com.example.trails.ui.campsite.availabilityToDays
 import com.example.trails.ui.campsite.dayKey
 import java.util.Calendar
@@ -35,17 +38,51 @@ data class BrowseFilters(
 /**
  * Everything the browse screen needs to draw.
  *
- * @property shown campsites that match [filters], sorted by name.
+ * @property shown campsites that match [filters], sorted alphabetically or by CampMatch score.
  * @property filters the keyword and filters currently applied to the list.
  * @property totalCount how many campsites exist before any keyword or filter is applied.
  * @property places location names of [shown], with duplicates removed, sorted.
+ * @property hasPreferences true when the camper has set at least one CampMatch preference.
+ * @property sortByCampMatch true when campsites are sorted descending by CampMatch score.
+ * @property matchScores computed CampMatch score per campsite ID when [hasPreferences] is true.
+ * @property preferences active camper preferences used to prefill the preference selector.
  */
 data class BrowseUiState(
     val shown: List<Campsite> = emptyList(),
     val filters: BrowseFilters = BrowseFilters(),
     val totalCount: Int = 0,
-    val places: List<String> = emptyList()
+    val places: List<String> = emptyList(),
+    // campmatch feature: track configured preference state, active sort toggle, and calculated card scores
+    val hasPreferences: Boolean = false,
+    val sortByCampMatch: Boolean = false,
+    val matchScores: Map<String, Int> = emptyMap(),
+    val preferences: CamperPreferences = CamperPreferences()
 )
+
+// campmatch feature: compute match scores and optionally sort campsites descending by compatibility score
+/**
+ * Computes CampMatch compatibility scores when [preferences] are configured and optionally sorts
+ * [campsites] descending by score (breaking ties alphabetically by campsite name).
+ */
+fun applyCampMatchOrdering(
+    campsites: List<Campsite>,
+    preferences: CamperPreferences,
+    sortByCampMatch: Boolean
+): Pair<List<Campsite>, Map<String, Int>> {
+    if (!preferences.isConfigured) return campsites to emptyMap()
+    val scores = campsites.associate { campsite ->
+        campsite.id to CampsiteMatcher.calculateMatch(campsite, preferences).matchPercentage
+    }
+    val ordered = if (sortByCampMatch) {
+        campsites.sortedWith(
+            compareByDescending<Campsite> { scores[it.id] ?: 0 }
+                .thenBy { it.name.lowercase() }
+        )
+    } else {
+        campsites
+    }
+    return ordered to scores
+}
 
 /**
  * Builds the campsite list shown on Browse.

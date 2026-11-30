@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // Unit test suite verifying ReserveDatesViewModel date availability, guest counts, and decline operations (MVVM pattern).
 // implements US 01.04.01, US 01.04.02, US 01.04.03
 // Outstanding issues: None
@@ -245,6 +246,56 @@ class ReserveDatesViewModelTest {
     }
 
     @Test
+    fun declineLottery_triggersAutoRoll_promotingNextWaitingEntrant() = kotlinx.coroutines.runBlocking {
+        val nextWaiting = WaitlistEntry(
+            userId = "next-in-line-entrant",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WAITING,
+            joinedAt = Timestamp.now(),
+            rulesAccepted = true
+        )
+        waitlistRepo.save(nextWaiting)
+        campsiteRepo = FakeCampsiteRepository(
+            initial = listOf(sampleCampsite.copy(tags = listOf(RollingLotteryConstants.TAG)))
+        )
+
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.declineLottery()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // user is declined
+        assertEquals(WaitlistStatus.DECLINED, waitlistRepo.getEntry(lotteryId, userId)?.status)
+        // next waiting entrant is rolled into WON
+        assertEquals(WaitlistStatus.WON, waitlistRepo.getEntry(lotteryId, "next-in-line-entrant")?.status)
+    }
+
+    @Test
+    fun declineLottery_withoutRollingTag_onlyDeclines() = kotlinx.coroutines.runBlocking {
+        val nextWaiting = WaitlistEntry(
+            userId = "next-in-line-entrant",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WAITING,
+            joinedAt = Timestamp.now(),
+            rulesAccepted = true
+        )
+        waitlistRepo.save(nextWaiting)
+
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.declineLottery()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // user is declined
+        assertEquals(WaitlistStatus.DECLINED, waitlistRepo.getEntry(lotteryId, userId)?.status)
+        // campsite isn't tagged Rolling Lottery, so nobody is promoted
+        assertEquals(WaitlistStatus.WAITING, waitlistRepo.getEntry(lotteryId, "next-in-line-entrant")?.status)
+    }
+
+    // bug fixed by chitkarsh rathi: restore missing closing brace from merge conflict resolution
+    @Test
     fun init_pastDaysAreNotOffered() {
         val viewModel = ReserveDatesViewModel(
             lotteryId = lotteryId,
@@ -297,5 +348,41 @@ class ReserveDatesViewModelTest {
         assertTrue(viewModel.uiState.value.isExpired)
         assertFalse(viewModel.uiState.value.canProceed)
         assertEquals("This invitation has expired. You have already booked a reservation for this lottery.", viewModel.uiState.value.errorMessage)
+    }
+
+    // rolling lottery feature: verify passed inviteExpiresAt marks invite expired and blocks reservation confirmation
+    @Test
+    fun init_overdueInviteDeadline_marksExpiredAndBlocksProceed() {
+        val expiredRepo = FakeWaitlistRepository(
+            listOf(
+                com.example.trails.data.model.WaitlistEntry(
+                    userId = userId,
+                    lotteryId = lotteryId,
+                    status = com.example.trails.data.model.WaitlistStatus.WON,
+                    rulesAccepted = true,
+                    inviteExpiresAt = com.google.firebase.Timestamp(java.util.Date(System.currentTimeMillis() - 60_000L))
+                )
+            )
+        )
+        val viewModel = ReserveDatesViewModel(
+            lotteryId = lotteryId,
+            campsiteId = campsiteId,
+            userId = userId,
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = campsiteRepo,
+            reservationRepository = reservationRepo,
+            waitlistRepository = expiredRepo,
+            userRepository = userRepo,
+            today = { day1 }
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onNameChange("Priya")
+        viewModel.onEmailChange("priya@example.com")
+        viewModel.onPhoneChange("555-1234")
+        viewModel.onDayTapped(day2)
+
+        assertTrue(viewModel.uiState.value.isExpired)
+        assertFalse(viewModel.uiState.value.canProceed)
     }
 }

@@ -1,5 +1,6 @@
 // Unit tests for FirestoreLotteryRepository, with Firestore mocked by Mockito.
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.firestore
 
 import com.example.trails.data.fake.TestCampsites
@@ -94,11 +95,13 @@ class FirestoreLotteryRepositoryTest {
         val edited = openLottery.copy(name = "Renamed", numWinners = 3)
 
         assertEquals(lotteryId, repo.save(edited))
+        // rolling lottery feature: assert rollingCutoffDaysBeforeBooking is included in update payload
         verify(tx).update(doc, mapOf(
             "name" to "Renamed", "campsiteIds" to edited.campsiteIds,
             "registrationStart" to edited.registrationStart, "registrationEnd" to edited.registrationEnd,
             "bookingStart" to edited.bookingStart, "bookingEnd" to edited.bookingEnd,
-            "numWinners" to 3, "waitlistCapacity" to edited.waitlistCapacity
+            "numWinners" to 3, "waitlistCapacity" to edited.waitlistCapacity,
+            "rollingCutoffDaysBeforeBooking" to edited.rollingCutoffDaysBeforeBooking
         ))
     }
 

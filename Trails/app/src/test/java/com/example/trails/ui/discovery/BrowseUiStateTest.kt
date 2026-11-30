@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch feature for wow factor
 // AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
 // USER STORIES: 01.01.01, 01.01.02
@@ -8,7 +9,9 @@ package com.example.trails.ui.discovery
 
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.model.Campsite
+import com.example.trails.matcher.model.CamperPreferences
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.GregorianCalendar
 import java.util.TimeZone
@@ -197,5 +200,27 @@ class BrowseUiStateTest {
             BrowseFilters(arriveMillis = utcMidnight(2027, 5, 8), leaveMillis = utcMidnight(2027, 5, 12))
         )
         assertEquals(emptyList<String>(), shown.map { it.id })
+    }
+
+    // campmatch feature: verify home sorting and score computation against camper preferences
+    @Test
+    fun applyCampMatchOrdering_withoutPreferences_returnsNoScoresAndKeepsOrder() {
+        val (ordered, scores) = applyCampMatchOrdering(all, CamperPreferences(), sortByCampMatch = true)
+        assertEquals(all, ordered)
+        assertTrue(scores.isEmpty())
+    }
+
+    @Test
+    fun applyCampMatchOrdering_withPreferences_scoresAllSitesAndSortsWhenEnabled() {
+        val siteA = Campsite(id = "a", name = "Alpha", tags = listOf("Showers"), pricePerNight = 80.0)
+        val siteB = Campsite(id = "b", name = "Beta", tags = listOf("Fire pit", "Lakeside"), pricePerNight = 40.0)
+        val prefs = CamperPreferences(preferredTags = setOf("Fire pit", "Lakeside"), maxPricePerNight = 50.0)
+
+        val (unsorted, scores) = applyCampMatchOrdering(listOf(siteA, siteB), prefs, sortByCampMatch = false)
+        assertEquals(listOf("a", "b"), unsorted.map { it.id })
+        assertTrue((scores["b"] ?: 0) > (scores["a"] ?: 0))
+
+        val (sorted, _) = applyCampMatchOrdering(listOf(siteA, siteB), prefs, sortByCampMatch = true)
+        assertEquals(listOf("b", "a"), sorted.map { it.id })
     }
 }

@@ -1,22 +1,33 @@
 // Firestore implementation of WaitlistRepository managing real-time entry streams and subcollections (Repository pattern).
-// implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01
+// implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.firestore
 
+import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Collections
+import com.example.trails.data.model.DEFAULT_INVITE_WINDOW_MS
+import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.model.WaitlistStatus
+import com.example.trails.data.model.computeInviteExpiryMillis
+import com.example.trails.data.model.isWithinRollingWindow
 import com.example.trails.data.repository.RulesNotAcceptedException
 import com.example.trails.data.repository.WaitlistFullException
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.ui.notification.lotteryResultKey
+import com.example.trails.ui.notification.lotteryResultNotification
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import java.util.Date
 
 /**
  * Firestore implementation of [WaitlistRepository] managing waitlist documents under lotteries/{id}/entries.
@@ -233,5 +244,199 @@ class FirestoreWaitlistRepository(
         if (!snapshot.exists()) return null
         docRef.update("status", status.name).await()
         return docRef.get().await().toObject(WaitlistEntry::class.java)
+    }
+
+    /**
+     * Conducts a fair random lottery draw from all remaining entrants with status [WaitlistStatus.WAITING],
+     * promoting the drawn entrant to [WaitlistStatus.WON].
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @return the newly drawn [WaitlistEntry], or null if no waiting entrants remain.
+     */
+    override suspend fun drawNextReplacement(lotteryId: String): WaitlistEntry? {
+        return drawLotteryRound(lotteryId, 1).firstOrNull()
+    }
+
+    /**
+     * Conducts a recurring lottery draw round, randomly drawing up to [count] replacement winners
+     * from all remaining entrants with status [WaitlistStatus.WAITING].
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @param count the number of vacant spots to fill in this lottery round.
+     * @return the list of newly drawn [WaitlistEntry] records promoted to WON.
+     */
+    override suspend fun drawLotteryRound(lotteryId: String, count: Int): List<WaitlistEntry> {
+        if (lotteryId.isBlank() || count <= 0) return emptyList()
+        val nowMs = System.currentTimeMillis()
+        val lottery = try {
+            db.collection(Collections.LOTTERIES).document(lotteryId).get().await()
+                .toObject(Lottery::class.java)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        // rolling lottery feature: stop rolling draws after the owner cutoff date and attach 24h invite deadlines
+        if (lottery != null && !lottery.isWithinRollingWindow(nowMs)) return emptyList()
+
+        val expiresAt = Timestamp(
+            Date(lottery?.computeInviteExpiryMillis(nowMs) ?: (nowMs + DEFAULT_INVITE_WINDOW_MS))
+        )
+
+        // bug fixed by chitkarsh rathi: refill from WAITING first and fall back to LOST entries (post-draw non-winners), then send win notifications
+        val waitingSnapshot = entriesCollection(lotteryId)
+            .whereEqualTo("status", WaitlistStatus.WAITING.name)
+            .get()
+            .await()
+
+        val waitingEntries = waitingSnapshot.documents
+            .mapNotNull { it.toObject(WaitlistEntry::class.java) }
+
+        val drawnFromWaiting = waitingEntries.shuffled().take(count)
+        val remainingNeeded = count - drawnFromWaiting.size
+        val drawnFromLost = if (remainingNeeded > 0) {
+            entriesCollection(lotteryId)
+                .whereEqualTo("status", WaitlistStatus.LOST.name)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { it.toObject(WaitlistEntry::class.java) }
+                .shuffled()
+                .take(remainingNeeded)
+        } else {
+            emptyList()
+        }
+
+        val drawn = drawnFromWaiting + drawnFromLost
+        if (drawn.isEmpty()) return emptyList()
+
+        val promoted = mutableListOf<WaitlistEntry>()
+
+        for (entry in drawn) {
+            val docRef = entriesCollection(lotteryId).document(entry.userId)
+            docRef.update(
+                mapOf(
+                    "status" to WaitlistStatus.WON.name,
+                    "inviteExpiresAt" to expiresAt
+                )
+            ).await()
+            val updated = docRef.get().await().toObject(WaitlistEntry::class.java)
+                ?: entry.copy(status = WaitlistStatus.WON, inviteExpiresAt = expiresAt)
+            promoted.add(updated)
+        }
+
+        notifyPromotedWinners(lotteryId, promoted)
+        return promoted
+    }
+
+    // bug fixed by chitkarsh rathi: deliver win notifications to promoted replacement winners respecting notification opt-out
+    private suspend fun notifyPromotedWinners(lotteryId: String, promoted: List<WaitlistEntry>) {
+        if (promoted.isEmpty()) return
+        val lottery = try {
+            db.collection(Collections.LOTTERIES).document(lotteryId).get().await()
+                .toObject(Lottery::class.java)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return
+
+        val campsiteName = lottery.campsiteIds.firstOrNull()?.let { campsiteId ->
+            try {
+                db.collection(Collections.CAMPSITES).document(campsiteId).get().await()
+                    .toObject(Campsite::class.java)?.name
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }.orEmpty()
+
+        val now = Timestamp.now()
+        for (entry in promoted) {
+            try {
+                val optedOut = db.collection(Collections.USERS).document(entry.userId).get().await()
+                    .getBoolean("notificationsOptOut") == true
+                if (optedOut) continue
+                val notification = lotteryResultNotification(lottery, entry, campsiteName, now) ?: continue
+                db.collection(Collections.NOTIFICATIONS)
+                    .document("lottery-roll-$lotteryId-${entry.userId}")
+                    .set(notification)
+                    .await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
+     * Declines a won lottery invitation for an entrant and immediately executes a new lottery draw
+     * to pick a random replacement winner from the remaining waiting pool.
+     *
+     * Updates [userId]'s status to [WaitlistStatus.DECLINED], then runs a random draw across all
+     * waiting entrants to preserve full winner capacity.
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @param userId the identifier of the declining entrant.
+     * @return the randomly drawn replacement [WaitlistEntry] promoted to WON, or null if no waiting entrants remain.
+     */
+    override suspend fun autoRollOnDecline(lotteryId: String, userId: String): WaitlistEntry? {
+        if (lotteryId.isBlank() || userId.isBlank()) return null
+        updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+        return drawNextReplacement(lotteryId)
+    }
+
+    /**
+     * Reconciles expired invitations for a lottery by transitioning stale WON entries to DECLINED
+     * and running a recurring lottery draw to fill all freed slots randomly from the waiting pool.
+     *
+     * @param lotteryId the identifier of the lottery.
+     * @param expiredUserIds the list of user identifiers whose invitation acceptance deadline has lapsed.
+     * @return the list of newly drawn replacement [WaitlistEntry] records.
+     */
+    override suspend fun reconcileExpiredInvites(
+        lotteryId: String,
+        expiredUserIds: List<String>
+    ): List<WaitlistEntry> {
+        if (lotteryId.isBlank() || expiredUserIds.isEmpty()) return emptyList()
+        for (userId in expiredUserIds) {
+            updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+            val expiredUpdate = mapOf(
+                "expired" to true,
+                "title" to "Lottery Won (Invitation Expired)",
+                "content" to "Your response window expired and the spot rolled to the next camper."
+            )
+            try {
+                val notifs = db.collection(Collections.NOTIFICATIONS)
+                notifs.document(lotteryResultKey(lotteryId, userId)).update(expiredUpdate).await()
+                notifs.document("lottery-roll-$lotteryId-$userId").update(expiredUpdate).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+        return drawLotteryRound(lotteryId, expiredUserIds.size)
+    }
+
+    // rolling lottery feature: automatically decline overdue won invites and trigger replacement draw
+    override suspend fun expireOverdueInvites(
+        lotteryId: String,
+        nowMillis: Long
+    ): List<WaitlistEntry> {
+        if (lotteryId.isBlank()) return emptyList()
+        val overdueIds = entriesCollection(lotteryId)
+            .whereEqualTo("status", WaitlistStatus.WON.name)
+            .get()
+            .await()
+            .documents
+            .mapNotNull { it.toObject(WaitlistEntry::class.java) }
+            .filter { entry ->
+                val exp = entry.inviteExpiresAt?.toDate()?.time
+                exp != null && exp <= nowMillis
+            }
+            .map { it.userId }
+        if (overdueIds.isEmpty()) return emptyList()
+        return reconcileExpiredInvites(lotteryId, overdueIds)
     }
 }

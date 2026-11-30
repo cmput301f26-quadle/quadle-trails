@@ -1,7 +1,8 @@
 // Unit test suite verifying in-memory fake waitlist repository logic (Repository pattern test double).
-// implements US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01
+// implements US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.data.fake
 
 import com.example.trails.data.model.WaitlistEntry
@@ -204,5 +205,177 @@ class FakeWaitlistRepositoryTest {
     fun updateStatus_nonExistingEntry_returnsNull(): Unit = runBlocking {
         val result = repo.updateStatus(lotteryId, "unknown-user", WaitlistStatus.WON)
         assertNull(result)
+    }
+
+    @Test
+    fun drawNextReplacement_picksRandomWaitingEntrant(): Unit = runBlocking {
+        val entry1 = WaitlistEntry(
+            userId = "user-waiting-1",
+            lotteryId = lotteryId,
+            joinedAt = Timestamp(Date(1000000L)),
+            status = WaitlistStatus.WAITING,
+            rulesAccepted = true
+        )
+        val entry2 = WaitlistEntry(
+            userId = "user-waiting-2",
+            lotteryId = lotteryId,
+            joinedAt = Timestamp(Date(2000000L)),
+            status = WaitlistStatus.WAITING,
+            rulesAccepted = true
+        )
+        repo.save(entry1)
+        repo.save(entry2)
+
+        val replacement = repo.drawNextReplacement(lotteryId)
+        assertNotNull(replacement)
+        assertTrue(replacement?.userId in setOf("user-waiting-1", "user-waiting-2"))
+        assertEquals(WaitlistStatus.WON, replacement?.status)
+
+        // Verify the remaining entry stays WAITING
+        val remainingUserId = if (replacement?.userId == "user-waiting-1") "user-waiting-2" else "user-waiting-1"
+        assertEquals(WaitlistStatus.WAITING, repo.getEntry(lotteryId, remainingUserId)?.status)
+    }
+
+    @Test
+    fun drawLotteryRound_drawsMultipleRandomWinners(): Unit = runBlocking {
+        for (i in 1..5) {
+            repo.save(
+                WaitlistEntry(
+                    userId = "user-$i",
+                    lotteryId = lotteryId,
+                    status = WaitlistStatus.WAITING,
+                    rulesAccepted = true
+                )
+            )
+        }
+
+        val drawn = repo.drawLotteryRound(lotteryId, 3)
+        assertEquals(3, drawn.size)
+        assertTrue(drawn.all { it.status == WaitlistStatus.WON })
+        // Remaining 2 should stay WAITING
+        val allEntries = repo.getEntriesForLottery(lotteryId)
+        assertEquals(2, allEntries.count { it.status == WaitlistStatus.WAITING })
+        assertEquals(3, allEntries.count { it.status == WaitlistStatus.WON })
+    }
+
+    @Test
+    fun drawNextReplacement_noWaitingEntrants_returnsNull(): Unit = runBlocking {
+        val replacement = repo.drawNextReplacement("non-existent-lottery")
+        assertNull(replacement)
+    }
+
+    @Test
+    fun autoRollOnDecline_updatesDecliningUserAndPromotesNextWaitingEntrant(): Unit = runBlocking {
+        val winnerEntry = WaitlistEntry(
+            userId = "winner-user",
+            lotteryId = lotteryId,
+            joinedAt = Timestamp(Date(500000L)),
+            status = WaitlistStatus.WON,
+            rulesAccepted = true
+        )
+        val waitingEntry = WaitlistEntry(
+            userId = "waiting-user",
+            lotteryId = lotteryId,
+            joinedAt = Timestamp(Date(1500000L)),
+            status = WaitlistStatus.WAITING,
+            rulesAccepted = true
+        )
+        repo.save(winnerEntry)
+        repo.save(waitingEntry)
+
+        val newWinner = repo.autoRollOnDecline(lotteryId, "winner-user")
+
+        // Winner should be updated to DECLINED
+        val declined = repo.getEntry(lotteryId, "winner-user")
+        assertEquals(WaitlistStatus.DECLINED, declined?.status)
+
+        // Next waiting user should be promoted to WON
+        assertNotNull(newWinner)
+        assertEquals("waiting-user", newWinner?.userId)
+        assertEquals(WaitlistStatus.WON, newWinner?.status)
+    }
+
+    @Test
+    fun reconcileExpiredInvites_declinesExpiredUsersAndDrawsReplacements(): Unit = runBlocking {
+        val expired1 = WaitlistEntry(
+            userId = "expired-1",
+            lotteryId = lotteryId,
+            joinedAt = Timestamp(Date(100000L)),
+            status = WaitlistStatus.WON,
+            rulesAccepted = true
+        )
+        val waiting1 = WaitlistEntry(
+            userId = "waiting-1",
+            lotteryId = lotteryId,
+            joinedAt = Timestamp(Date(200000L)),
+            status = WaitlistStatus.WAITING,
+            rulesAccepted = true
+        )
+        repo.save(expired1)
+        repo.save(waiting1)
+
+        val replacements = repo.reconcileExpiredInvites(lotteryId, listOf("expired-1"))
+
+        assertEquals(WaitlistStatus.DECLINED, repo.getEntry(lotteryId, "expired-1")?.status)
+        assertEquals(1, replacements.size)
+        assertEquals("waiting-1", replacements.first().userId)
+        assertEquals(WaitlistStatus.WON, replacements.first().status)
+    }
+
+    // rolling lottery feature: verify lost entrants act as fallback pool when no waiting entries remain
+    @Test
+    fun autoRollOnDecline_fallsBackToLostEntrantsWhenNoWaitingRemain(): Unit = runBlocking {
+        val winnerEntry = WaitlistEntry(
+            userId = "winner-user",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WON,
+            rulesAccepted = true
+        )
+        val lostEntry = WaitlistEntry(
+            userId = "lost-user",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.LOST,
+            rulesAccepted = true
+        )
+        repo.save(winnerEntry)
+        repo.save(lostEntry)
+
+        val newWinner = repo.autoRollOnDecline(lotteryId, "winner-user")
+
+        assertEquals(WaitlistStatus.DECLINED, repo.getEntry(lotteryId, "winner-user")?.status)
+        assertNotNull(newWinner)
+        assertEquals("lost-user", newWinner?.userId)
+        assertEquals(WaitlistStatus.WON, newWinner?.status)
+    }
+
+    // rolling lottery feature: verify overdue won entries auto-decline and promote replacement with invite deadline
+    @Test
+    fun expireOverdueInvites_declinesExpiredWinnerAndPromotesReplacementWithDeadline(): Unit = runBlocking {
+        val pastExpiry = Timestamp(Date(System.currentTimeMillis() - 60_000L))
+        repo.save(
+            WaitlistEntry(
+                userId = "overdue-winner",
+                lotteryId = lotteryId,
+                status = WaitlistStatus.WON,
+                rulesAccepted = true,
+                inviteExpiresAt = pastExpiry
+            )
+        )
+        repo.save(
+            WaitlistEntry(
+                userId = "next-camper",
+                lotteryId = lotteryId,
+                status = WaitlistStatus.LOST,
+                rulesAccepted = true
+            )
+        )
+
+        val replacements = repo.expireOverdueInvites(lotteryId)
+
+        assertEquals(WaitlistStatus.DECLINED, repo.getEntry(lotteryId, "overdue-winner")?.status)
+        assertEquals(1, replacements.size)
+        assertEquals("next-camper", replacements.first().userId)
+        assertEquals(WaitlistStatus.WON, replacements.first().status)
+        assertNotNull(replacements.first().inviteExpiresAt)
     }
 }

@@ -1,9 +1,12 @@
 // Form logic for creating and editing a lottery (US 02.04.01–02.04.07).
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // Plain Kotlin with no Android or coroutine types, so it is unit-tested directly.
 package com.example.trails.ui.lottery
 
+import com.example.trails.data.model.DEFAULT_ROLLING_CUTOFF_DAYS
 import com.example.trails.data.model.Lottery
+import com.example.trails.data.model.MAX_ROLLING_CUTOFF_DAYS
 
 /** Most winners a lottery can draw. */
 const val MAX_WINNERS = 999
@@ -39,7 +42,8 @@ data class LotteryDraft(
     val bookingEnd: Long? = null,
     val numWinners: Int = 1,
     val limitWaitlist: Boolean = false,
-    val waitlistCapacity: Int = DEFAULT_WAITLIST
+    val waitlistCapacity: Int = DEFAULT_WAITLIST,
+    val rollingCutoffDaysBeforeBooking: Int = DEFAULT_ROLLING_CUTOFF_DAYS
 ) {
     /** The draw runs automatically when registration closes. */
     val drawTime: Long? get() = registrationEnd
@@ -62,6 +66,11 @@ data class LotteryDraft(
     fun withWaitlistLimit(on: Boolean): LotteryDraft =
         copy(limitWaitlist = on, waitlistCapacity = maxOf(waitlistCapacity, numWinners))
 
+    // rolling lottery feature: stores and updates days before booking start when rolling draws stop
+    /** Sets how many days before booking start rolling lotteries stop running. */
+    fun withRollingCutoffDays(days: Int): LotteryDraft =
+        copy(rollingCutoffDaysBeforeBooking = days.coerceIn(0, MAX_ROLLING_CUTOFF_DAYS))
+
     /**
      * Builds the lottery to save. Call only when [problems] is empty.
      *
@@ -76,7 +85,8 @@ data class LotteryDraft(
         bookingStart = bookingStart?.let(::timestampOf),
         bookingEnd = bookingEnd?.let(::timestampOf),
         numWinners = numWinners,
-        waitlistCapacity = if (limitWaitlist) waitlistCapacity else null
+        waitlistCapacity = if (limitWaitlist) waitlistCapacity else null,
+        rollingCutoffDaysBeforeBooking = rollingCutoffDaysBeforeBooking
     )
 
     companion object {
@@ -90,7 +100,8 @@ data class LotteryDraft(
             bookingEnd = lottery.bookingEnd.millis(),
             numWinners = lottery.numWinners.coerceAtLeast(1),
             limitWaitlist = lottery.waitlistCapacity != null,
-            waitlistCapacity = lottery.waitlistCapacity ?: maxOf(DEFAULT_WAITLIST, lottery.numWinners)
+            waitlistCapacity = lottery.waitlistCapacity ?: maxOf(DEFAULT_WAITLIST, lottery.numWinners),
+            rollingCutoffDaysBeforeBooking = lottery.rollingCutoffDaysBeforeBooking.coerceIn(0, MAX_ROLLING_CUTOFF_DAYS)
         )
     }
 }

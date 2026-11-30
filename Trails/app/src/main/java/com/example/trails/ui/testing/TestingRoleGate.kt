@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.testing
 
 import android.app.Activity
@@ -63,7 +64,12 @@ fun TestingRoleGate(
     } else {
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
-                TestingRoleDialog(state, controller::selectRole, controller::selectThisDevice)
+                TestingRoleDialog(
+                    state = state,
+                    onSelect = controller::selectRole,
+                    onSelectSecondCamper = controller::selectSecondCamper,
+                    onThisDevice = controller::selectThisDevice
+                )
             }
         }
     }
@@ -77,7 +83,12 @@ fun TestingRoleGate(
  * @param onThisDevice called when "This device · Firebase sign-in" is picked.
  */
 @Composable
-fun TestingRoleDialog(state: TestingRoleState, onSelect: (Role) -> Unit, onThisDevice: () -> Unit = {}) {
+fun TestingRoleDialog(
+    state: TestingRoleState,
+    onSelect: (Role) -> Unit,
+    onThisDevice: () -> Unit = {},
+    onSelectSecondCamper: () -> Unit = {}
+) {
     AlertDialog(
         onDismissRequest = {},
         title = { Text(stringResource(R.string.testing_role_title)) },
@@ -87,8 +98,18 @@ fun TestingRoleDialog(state: TestingRoleState, onSelect: (Role) -> Unit, onThisD
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(stringResource(R.string.testing_role_body))
+                OutlinedButton(
+                    onClick = { onSelect(Role.ENTRANT) },
+                    enabled = !state.loading,
+                    modifier = Modifier.fillMaxWidth().testTag("testing_role_${Role.ENTRANT.name}")
+                ) { Text(stringResource(R.string.testing_role_camper)) }
+                // rolling lottery feature: expose second sample camper button for end-to-end refill testing
+                OutlinedButton(
+                    onClick = onSelectSecondCamper,
+                    enabled = !state.loading,
+                    modifier = Modifier.fillMaxWidth().testTag("testing_role_ENTRANT_2")
+                ) { Text(stringResource(R.string.testing_role_camper_2)) }
                 listOf(
-                    Role.ENTRANT to R.string.testing_role_camper,
                     Role.OWNER to R.string.testing_role_owner,
                     Role.ADMIN to R.string.testing_role_admin
                 ).forEach { (role, label) ->

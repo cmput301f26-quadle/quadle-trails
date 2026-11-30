@@ -1,4 +1,5 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch feature for wow factor
 // Unit test suite verifying SelectCampsiteViewModel data retrieval and state mapping (MVVM pattern).
 // implements US 01.04.02, US 02.04.02
 // Outstanding issues: None
@@ -158,5 +159,36 @@ class SelectCampsiteViewModelTest {
         assertTrue(state is SelectCampsiteUiState.Error)
         val error = state as SelectCampsiteUiState.Error
         assertEquals("This invitation has expired. You have already booked a reservation for this lottery.", error.message)
+    }
+
+    // campmatch feature: verify multi-site winner state computes CampMatch scores when preferences exist
+    @Test
+    fun loadCampsites_populatesMatchScoresWhenPreferencesConfigured() {
+        val lotteryRepo = FakeLotteryRepository(
+            listOf(Lottery(id = "lottery-multi", name = "Rockies", campsiteIds = listOf("site-1", "site-2")))
+        )
+        val campsiteRepo = FakeCampsiteRepository(
+            listOf(
+                Campsite(id = "site-1", name = "Site A", tags = listOf("Fire pit"), pricePerNight = 40.0),
+                Campsite(id = "site-2", name = "Site B", tags = listOf("Showers"), pricePerNight = 90.0)
+            )
+        )
+        val prefsRepo = com.example.trails.matcher.data.InMemoryPreferencesRepository(
+            com.example.trails.matcher.model.CamperPreferences(preferredTags = setOf("Fire pit"), maxPricePerNight = 50.0)
+        )
+
+        val viewModel = SelectCampsiteViewModel(
+            lotteryId = "lottery-multi",
+            userId = "user-1",
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = campsiteRepo,
+            reservationRepository = FakeReservationRepository(),
+            preferencesRepository = prefsRepo
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val success = viewModel.uiState.value as SelectCampsiteUiState.Success
+        assertEquals(2, success.matchScores.size)
+        assertTrue((success.matchScores["site-1"] ?: 0) > (success.matchScores["site-2"] ?: 0))
     }
 }

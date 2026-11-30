@@ -1,4 +1,5 @@
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
+// edited by chitkarsh rathi for campmatch feature for wow factor
 // USER STORIES: 01.01.04
 // PURPOSE: Reusable campsite summary card for entrants.
 // Outstanding issues: none.
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -31,6 +33,7 @@ import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.model.Campsite
+import com.example.trails.matcher.ui.MatchScoreBadge
 import com.example.trails.ui.campsite.CampsiteFormFields
 import com.example.trails.ui.campsite.formatRating
 import com.example.trails.ui.theme.TrailsTheme
@@ -41,12 +44,14 @@ import com.example.trails.ui.theme.TrailsTheme
  * @param campsite the site to show.
  * @param onClick called when the card is tapped.
  * @param modifier applied to the card.
+ * @param matchScore optional CampMatch compatibility score (0-100) shown when preferences are set.
  */
 @Composable
 fun CampsiteSummaryCard(
     campsite: Campsite,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    matchScore: Int? = null
 ) {
     OutlinedCard(
         onClick = onClick,
@@ -62,7 +67,21 @@ fun CampsiteSummaryCard(
         Column {
             Banner(campsite.imageUrl)
             Column(Modifier.padding(12.dp)) {
-                Text(campsite.name, style = MaterialTheme.typography.titleMedium)
+                // campmatch feature: display dynamic CampMatch score badge alongside campsite title when configured
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        campsite.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (matchScore != null) {
+                        MatchScoreBadge(score = matchScore)
+                    }
+                }
                 Text(
                     stringResource(
                         R.string.discovery_card_location_guests,

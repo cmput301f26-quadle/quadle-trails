@@ -1,3 +1,4 @@
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.testing
 
 import androidx.lifecycle.SavedStateHandle
@@ -181,5 +182,15 @@ class TestingRoleViewModelTest {
         advanceUntilIdle()
         assertEquals(0, signIns)
         assertTrue(controller.state.value.usesDevice)
+    }
+
+    // rolling lottery feature: verify activating second sample camper (alex) in entrant mode
+    @Test fun selectSecondCamper_activatesEntrant2InEntrantMode() = runTest {
+        val controller = TestingRoleViewModel(SavedStateHandle(), users, signIn = {}) { activatedId = it }
+        controller.selectSecondCamper()
+        advanceUntilIdle()
+        assertEquals(TestUsers.ENTRANT_2_ID, activatedId)
+        assertEquals(Role.ENTRANT, users.getById(TestUsers.ENTRANT_2_ID)?.activeMode)
+        assertTrue(controller.state.value.ready)
     }
 }

@@ -1,10 +1,12 @@
 // in memory waitlist repository seeded from test entries
-// implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01
+// implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.03, US 02.04.02, US 02.09.01, US 02.11.01, and Bonus Rolling Lottery
 // outstanding issues: none
 // owner: chitkarsh (chitkarshrathi) - waitlist & booking
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // used antigravity to scaffold this in-memory test fake
 package com.example.trails.data.fake
 
+import com.example.trails.data.model.DEFAULT_INVITE_WINDOW_MS
 import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.repository.RulesNotAcceptedException
@@ -129,5 +131,74 @@ class FakeWaitlistRepository(
         val updated = entry.copy(status = status)
         save(updated)
         return updated
+    }
+
+    /** Random instance used for lottery draws; tests can supply a seeded random for determinism. */
+    var random: kotlin.random.Random = kotlin.random.Random.Default
+
+    override suspend fun drawNextReplacement(lotteryId: String): WaitlistEntry? {
+        return drawLotteryRound(lotteryId, 1).firstOrNull()
+    }
+
+    override suspend fun drawLotteryRound(lotteryId: String, count: Int): List<WaitlistEntry> {
+        checkFailure()
+        if (count <= 0) return emptyList()
+
+        // bug fixed by chitkarsh rathi: pick from WAITING first and fall back to LOST entries on post-draw rolling refills
+        val waitingEntries = entries.value
+            .filter { it.lotteryId == lotteryId && it.status == WaitlistStatus.WAITING }
+        val drawnFromWaiting = waitingEntries.shuffled(random).take(count)
+        val remainingNeeded = count - drawnFromWaiting.size
+        val drawnFromLost = if (remainingNeeded > 0) {
+            entries.value
+                .filter { it.lotteryId == lotteryId && it.status == WaitlistStatus.LOST }
+                .shuffled(random)
+                .take(remainingNeeded)
+        } else {
+            emptyList()
+        }
+
+        val drawn = drawnFromWaiting + drawnFromLost
+        if (drawn.isEmpty()) return emptyList()
+
+        val expiresAt = Timestamp(Date(System.currentTimeMillis() + DEFAULT_INVITE_WINDOW_MS))
+        val promoted = drawn.map { it.copy(status = WaitlistStatus.WON, inviteExpiresAt = expiresAt) }
+        promoted.forEach { save(it) }
+        return promoted
+    }
+
+    override suspend fun autoRollOnDecline(lotteryId: String, userId: String): WaitlistEntry? {
+        checkFailure()
+        updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+        return drawNextReplacement(lotteryId)
+    }
+
+    override suspend fun reconcileExpiredInvites(
+        lotteryId: String,
+        expiredUserIds: List<String>
+    ): List<WaitlistEntry> {
+        checkFailure()
+        for (userId in expiredUserIds) {
+            updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+        }
+        return drawLotteryRound(lotteryId, expiredUserIds.size)
+    }
+
+    // rolling lottery feature: expire overdue won invites in test double and promote next replacement
+    override suspend fun expireOverdueInvites(
+        lotteryId: String,
+        nowMillis: Long
+    ): List<WaitlistEntry> {
+        checkFailure()
+        val overdueIds = entries.value
+            .filter {
+                it.lotteryId == lotteryId &&
+                    it.status == WaitlistStatus.WON &&
+                    it.inviteExpiresAt != null &&
+                    it.inviteExpiresAt.toDate().time <= nowMillis
+            }
+            .map { it.userId }
+        if (overdueIds.isEmpty()) return emptyList()
+        return reconcileExpiredInvites(lotteryId, overdueIds)
     }
 }

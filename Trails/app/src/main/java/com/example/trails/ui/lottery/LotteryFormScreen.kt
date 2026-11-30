@@ -1,4 +1,5 @@
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // USER STORIES: 02.04.01–02.04.07
 // PURPOSE: Create a lottery in three steps plus a review (Figma F07–F18), or edit one when
 //  lotteryId is set (F20, F21). Pre-selects the campsite when campsiteId is passed in.
@@ -81,6 +82,9 @@ fun LotteryFormScreen(
             onWinnersChange = viewModel::onWinnersChange,
             onWaitlistLimitChange = viewModel::onWaitlistLimitChange,
             onWaitlistCapacityChange = viewModel::onWaitlistCapacityChange,
+            // rolling lottery feature: wire toggle and cutoff stepper callbacks into lottery form actions
+            onRollingLotteryChange = viewModel::onRollingLotteryChange,
+            onRollingCutoffDaysChange = viewModel::onRollingCutoffDaysChange,
             onNext = viewModel::onNext,
             onEditStep = viewModel::onEditStep,
             onSave = viewModel::onSave,
@@ -116,6 +120,8 @@ class LotteryFormActions(
     val onWinnersChange: (Int) -> Unit = {},
     val onWaitlistLimitChange: (Boolean) -> Unit = {},
     val onWaitlistCapacityChange: (Int) -> Unit = {},
+    val onRollingLotteryChange: (Boolean) -> Unit = {},
+    val onRollingCutoffDaysChange: (Int) -> Unit = {},
     val onNext: () -> Unit = {},
     val onEditStep: (LotteryStep) -> Unit = {},
     val onSave: () -> Unit = {},

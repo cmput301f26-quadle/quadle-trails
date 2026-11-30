@@ -2,6 +2,7 @@
 // implements US 01.04.02, US 02.04.02
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// edited by chitkarsh rathi for campmatch feature for wow factor
 package com.example.trails.ui.waitlist
 
 import androidx.compose.foundation.background
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,6 +52,7 @@ import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
+import com.example.trails.matcher.ui.MatchScoreBadge
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -72,15 +75,18 @@ fun SelectCampsiteScreen(
     navController: NavController,
     lotteryId: String,
     modifier: Modifier = Modifier,
-    viewModel: SelectCampsiteViewModel = viewModel(key = "select-campsite-$lotteryId") {
+    viewModel: SelectCampsiteViewModel? = null
+) {
+    val appContext = LocalContext.current.applicationContext
+    val resolvedViewModel: SelectCampsiteViewModel = viewModel ?: viewModel(key = "select-campsite-$lotteryId") {
         SelectCampsiteViewModel(
             lotteryId = lotteryId,
             lotteryRepository = AppContainer.lotteryRepository,
-            campsiteRepository = AppContainer.campsiteRepository
+            campsiteRepository = AppContainer.campsiteRepository,
+            preferencesRepository = AppContainer.preferencesRepository(appContext)
         )
     }
-) {
-    val state by viewModel.uiState.collectAsState()
+    val state by resolvedViewModel.uiState.collectAsState()
 
     SelectCampsiteContent(
         state = state,
@@ -88,7 +94,7 @@ fun SelectCampsiteScreen(
         onSelectCampsite = { campsiteId ->
             navController.navigate(WaitlistRoutes.reserveDates(lotteryId, campsiteId))
         },
-        onRetry = { viewModel.loadCampsites() },
+        onRetry = { resolvedViewModel.loadCampsites() },
         modifier = modifier
     )
 }
@@ -198,7 +204,8 @@ fun SelectCampsiteContent(
 
                         CampsiteSelectionCard(
                             campsite = campsite,
-                            onReserveClick = { onSelectCampsite(campsite.id) }
+                            onReserveClick = { onSelectCampsite(campsite.id) },
+                            matchScore = state.matchScores[campsite.id]
                         )
                     }
 
@@ -252,7 +259,8 @@ fun AlternativeDivider(modifier: Modifier = Modifier) {
 fun CampsiteSelectionCard(
     campsite: Campsite,
     onReserveClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    matchScore: Int? = null
 ) {
     Column(
         modifier = modifier
@@ -262,12 +270,23 @@ fun CampsiteSelectionCard(
             .padding(14.dp)
             .testTag("select_campsite_card_${campsite.id}")
     ) {
-        Text(
-            text = campsite.name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White
-        )
+        // campmatch feature: render CampMatch badge above price per night on the right when preferences exist
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = campsite.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+            if (matchScore != null) {
+                MatchScoreBadge(score = matchScore)
+            }
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 

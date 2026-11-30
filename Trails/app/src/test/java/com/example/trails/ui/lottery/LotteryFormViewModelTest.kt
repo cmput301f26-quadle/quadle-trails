@@ -1,5 +1,6 @@
 // Unit tests for LotteryFormViewModel: the wizard, publishing, editing and save failures.
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 package com.example.trails.ui.lottery
 
 import com.example.trails.data.fake.FakeCampsiteRepository
@@ -306,5 +307,39 @@ class LotteryFormViewModelTest {
     @Test
     fun newLottery_cantBeDeleted() = runTest(dispatcher) {
         assertFalse(viewModel().state.value.canDelete)
+    }
+
+    // rolling lottery feature: verify wizard carries over prior rolling tag and overrides all campsites on toggle
+    @Test
+    fun rollingLottery_carriesOverFromCampsiteAndOverridesOnToggle() = runTest(dispatcher) {
+        val rolledSite = Campsite(
+            id = "rolled",
+            name = "Rolled Site",
+            ownerId = owner,
+            tags = listOf("Rolling Lottery")
+        )
+        campsites.save(rolledSite)
+
+        // Carries over false for non-rolling site and turns on when toggled
+        val offVm = viewModel(campsiteId = "banff")
+        assertFalse(offVm.state.value.isRollingLotteryEnabled)
+        offVm.onRollingLotteryChange(true)
+        assertTrue(offVm.state.value.isRollingLotteryEnabled)
+        offVm.setValidDates()
+        offVm.onNameChange("Weekend")
+        offVm.onSave()
+        advanceUntilIdle()
+        assertTrue("Rolling Lottery" in campsites.getById("banff")!!.tags)
+
+        // Carries over true for rolling site and overrides off when toggled off
+        val onVm = viewModel(campsiteId = "rolled")
+        assertTrue(onVm.state.value.isRollingLotteryEnabled)
+        onVm.onRollingLotteryChange(false)
+        assertFalse(onVm.state.value.isRollingLotteryEnabled)
+        onVm.setValidDates()
+        onVm.onNameChange("Override Off")
+        onVm.onSave()
+        advanceUntilIdle()
+        assertFalse("Rolling Lottery" in campsites.getById("rolled")!!.tags)
     }
 }

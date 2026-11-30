@@ -1,6 +1,7 @@
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // ViewModel controller managing date selection, guest count, and lottery decline operations (MVVM pattern).
-// implements US 01.04.01, US 01.04.02, US 01.04.03
+// implements US 01.04.01, US 01.04.02, US 01.04.03, and Bonus Rolling Lottery
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
 package com.example.trails.ui.waitlist
@@ -15,6 +16,7 @@ import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.WaitlistStatus
+import com.example.trails.data.model.formatRollingDateTime
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.ReservationRepository
@@ -71,7 +73,8 @@ data class ReserveDatesUiState(
     val errorMessage: String? = null,
     val isDeclined: Boolean = false,
     // bug fixed by chitkarsh rathi: tracks whether the booking invitation has expired
-    val isExpired: Boolean = false
+    val isExpired: Boolean = false,
+    val inviteExpiresAtMillis: Long? = null
 ) {
     /**
      * Whether the entrant has fulfilled all conditions to continue to confirmation.
@@ -123,7 +126,18 @@ class ReserveDatesViewModel(
             try {
                 val lottery = lotteryRepository.getById(lotteryId)
                 val campsite = campsiteRepository.getById(campsiteId)
+                // rolling lottery feature: reconcile overdue rolling invites and enforce current user's invite deadline
+                if (isRollingLottery(campsite?.tags)) {
+                    runCatching { waitlistRepository.expireOverdueInvites(lotteryId) }
+                }
+                val entry = runCatching { waitlistRepository.getEntry(lotteryId, userId) }.getOrNull()
                 val user = userRepository.getById(userId)
+
+                val expiryMillis = entry?.inviteExpiresAt?.toDate()?.time
+                val entryExpired = entry != null && (
+                    entry.status == WaitlistStatus.DECLINED ||
+                        (expiryMillis != null && expiryMillis <= System.currentTimeMillis())
+                    )
 
                 // calculate available days
                 val campsiteDays = campsite?.let { availabilityToDays(it.availability) }.orEmpty()
@@ -155,7 +169,15 @@ class ReserveDatesViewModel(
                         name = current.name.ifBlank { user?.name.orEmpty() },
                         email = current.email.ifBlank { user?.email.orEmpty() },
                         phone = current.phone.ifBlank { user?.phone.orEmpty() },
-                        guests = initialGuests
+                        guests = initialGuests,
+                        inviteExpiresAtMillis = expiryMillis,
+                        isExpired = current.isExpired || entryExpired,
+                        errorMessage = if (entryExpired && current.errorMessage.isNullOrBlank()) {
+                            expiryMillis?.let { "This invitation expired on ${formatRollingDateTime(it)}." }
+                                ?: "This lottery invitation is no longer active."
+                        } else {
+                            current.errorMessage
+                        }
                     )
                 }
                 recalculateOpenDays()
@@ -280,26 +302,33 @@ class ReserveDatesViewModel(
     }
 
     /**
-     * Declines the won lottery invitation, setting entry status to DECLINED.
+     * Declines the won lottery invitation, setting entry status to DECLINED. If the campsite is
+     * enrolled in the Rolling Lottery, the winning ticket also rolls to the next waiting entrant.
      *
      * @param onSuccess optional callback invoked upon successful decline.
      */
     fun declineLottery(onSuccess: () -> Unit = {}) {
         viewModelScope.launch {
             try {
-                waitlistRepository.updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+                // only Rolling Lottery campsites auto-refill the declined spot
+                val campsite = _uiState.value.campsite ?: campsiteRepository.getById(campsiteId)
+                if (isRollingLottery(campsite?.tags)) {
+                    waitlistRepository.autoRollOnDecline(lotteryId, userId)
+                } else {
+                    waitlistRepository.updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+                }
+                // bug fixed by chitkarsh rathi: remove duplicate update status call after rolling lottery decline
                 _uiState.update { it.copy(isDeclined = true, isExpired = true) }
                 // bug fixed by chitkarsh rathi: automatically expire the lottery booking invitation after decline
                 try {
-                    val notifKey = lotteryResultKey(lotteryId, userId)
-                    FirebaseFirestore.getInstance().collection(Collections.NOTIFICATIONS).document(notifKey)
-                        .update(
-                            mapOf(
-                                "expired" to true,
-                                "title" to "Lottery Won (Invitation Expired)",
-                                "content" to "Invitation expired: invitation was declined."
-                            )
-                        ).await()
+                    val expiredUpdate = mapOf(
+                        "expired" to true,
+                        "title" to "Lottery Won (Invitation Expired)",
+                        "content" to "Invitation expired: invitation was declined."
+                    )
+                    val notifCollection = FirebaseFirestore.getInstance().collection(Collections.NOTIFICATIONS)
+                    notifCollection.document(lotteryResultKey(lotteryId, userId)).update(expiredUpdate).await()
+                    notifCollection.document("lottery-roll-$lotteryId-$userId").update(expiredUpdate).await()
                 } catch (_: Exception) {}
                 onSuccess()
             } catch (e: Exception) {

@@ -1,3 +1,5 @@
+// bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for campmatch and rolling lottery features for wow factor
 // UI Controller composable displaying waitlist status, rules agreement, and join/leave lottery actions (UI Controller in MVVM).
 // implements US 01.01.06, US 01.02.01, US 01.02.02, US 01.04.01, US 01.04.02, US 01.04.03, US 02.04.02, US 02.11.01
 // Outstanding issues: None
@@ -52,6 +54,8 @@ import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.data.model.formatRollingDate
+import com.example.trails.data.model.rollingCutoffMillis
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -164,6 +168,7 @@ fun WaitlistContent(
     onViewEntrants: (String) -> Unit = {},
     onClaimWinClick: () -> Unit = {},
     onDeclineWinClick: () -> Unit = {},
+    // bug fixed by chitkarsh rathi: remove duplicate modifier parameter from merge conflict resolution
     modifier: Modifier = Modifier,
     canViewEntrants: Boolean = true
 ) {
@@ -306,6 +311,14 @@ fun WaitlistContent(
                             )
                         }
                     }
+                }
+
+                // rolling lottery feature: show rolling lottery cutoff date badge on waitlist screen
+                if (campsite?.tags?.any { it.equals(RollingLotteryConstants.TAG, ignoreCase = true) } == true) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    RollingLotteryBadge(
+                        cutoffDateText = lottery?.rollingCutoffMillis()?.let(::formatRollingDate)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

@@ -4,6 +4,7 @@
 //          Was written at first when working on sending notifications for confirmation/cancellation of reservations.
 // OUTSTANDING ISSUES: None known.
 // bugs were fixed by chitkarsh rathi
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 
 package com.example.trails.ui.notification
 
@@ -36,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,12 +59,17 @@ import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Notification
 import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.ReservationStatus
+import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.data.model.WaitlistStatus
+import com.example.trails.data.model.formatRollingDateTime
 import com.example.trails.data.repository.ReservationRepository
+import com.example.trails.data.repository.WaitlistRepository
 import com.example.trails.ui.lottery.millis
 import com.example.trails.ui.reservation.ReservationList
 import com.example.trails.ui.waitlist.WaitlistRoutes
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.ZoneId
@@ -95,7 +102,8 @@ class NotificationList {
     fun RenderList(
         navController: NavController,
         items: List<Notification> = viewModel.fetchAll(CurrentUser.id()),
-        reservationRepository: ReservationRepository = AppContainer.reservationRepository
+        reservationRepository: ReservationRepository = AppContainer.reservationRepository,
+        waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository
     ) {
         // bug fixed by chitkarsh rathi: observe user reservations to expire lottery booking links if already booked
         val userReservations by reservationRepository
@@ -114,17 +122,24 @@ class NotificationList {
         {
             for (item in items) {
                 val targetLotteryId = item.lotteryId.ifBlank { item.related?.lotteryId.orEmpty() }
+                // rolling lottery feature: treat notifications past their deadline timestamp as expired
+                val isTimedOut = item.expiresAt != null && item.expiresAt.toDate().time <= System.currentTimeMillis()
                 val isExpired = item.expired ||
+                    isTimedOut ||
                     (targetLotteryId.isNotBlank() && bookedLotteryIds.contains(targetLotteryId)) ||
                     item.title.contains("expired", ignoreCase = true) ||
                     item.content.contains("expired", ignoreCase = true)
 
                 when (item.type) {
-                    NotificationType.LOTTERY_LOST -> LotteryLostCard(item) {
-                        navController.navigate(
-                            NotificationRoutes.RESERVATION_LIST
-                        )
-                    }
+                    NotificationType.LOTTERY_LOST -> LotteryLostCard(
+                        target = item,
+                        waitlistRepository = waitlistRepository,
+                        toReservations = {
+                            navController.navigate(
+                                NotificationRoutes.RESERVATION_LIST
+                            )
+                        }
+                    )
 
                     // bug fixed by chitkarsh rathi: wire lottery single to reserve dates and mark expired if already booked
                     NotificationType.LOTTERY_SINGLE -> LotteryWinCard(
@@ -245,7 +260,13 @@ class NotificationList {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = relativeTime.toString(),
+                        text = buildString {
+                            append(relativeTime.toString())
+                            if (!isExpired && target.expiresAt != null) {
+                                append(" · Respond by ")
+                                append(formatRollingDateTime(target.expiresAt.toDate().time))
+                            }
+                        },
                         fontSize = 12.sp,
                         color = Color.Gray,
                         fontStyle = FontStyle.Italic
@@ -303,16 +324,41 @@ class NotificationList {
      * @param toReservations Lambda for the "My Reservations" button.
      */
     @Composable
-    private fun LotteryLostCard(target: Notification, toReservations: () -> Unit) {
+    private fun LotteryLostCard(
+        target: Notification,
+        waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository,
+        toReservations: () -> Unit
+    ) {
         val relativeTime = DateUtils.getRelativeTimeSpanString(target.timestamp.millis() as Long, System.currentTimeMillis(),
             DateUtils.MINUTE_IN_MILLIS)
+        // rolling lottery feature: observe waitlist entry for rollingpool notices so camper stays by default or can withdraw
+        val isRollingNotice = target.lotteryId.isNotBlank() &&
+            (target.expiresAt != null || target.title.contains("Not picked yet", ignoreCase = true))
+        val entryState by remember(target.lotteryId) {
+            if (isRollingNotice) waitlistRepository.observeEntry(target.lotteryId, CurrentUser.id())
+            else kotlinx.coroutines.flow.flowOf(null)
+        }.collectAsState(
+            initial = WaitlistEntry(
+                userId = CurrentUser.id(),
+                lotteryId = target.lotteryId,
+                status = WaitlistStatus.LOST
+            )
+        )
+        var pulledOutManually by remember(target.lotteryId) { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        val cutoffClosed = target.expiresAt != null && target.expiresAt.toDate().time <= System.currentTimeMillis()
+        val inRollingPool = isRollingNotice && !pulledOutManually && !cutoffClosed &&
+            (entryState?.status == WaitlistStatus.LOST || entryState?.status == WaitlistStatus.WAITING)
 
         OutlinedCard(
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.outlinedCardColors(
                 containerColor = MaterialTheme.colorScheme.background
             ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+            border = BorderStroke(
+                1.dp,
+                if (inRollingPool) Color(0xFF1EB155) else MaterialTheme.colorScheme.error
+            ),
             modifier = Modifier
                 .padding(vertical = 5.dp)
                 .fillMaxWidth()
@@ -322,7 +368,7 @@ class NotificationList {
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(top = 15.dp)
-                .padding(bottom = 5.dp))
+                .padding(bottom = if (isRollingNotice) 12.dp else 5.dp))
             {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -342,13 +388,68 @@ class NotificationList {
                     )
                 }
                 Spacer(modifier = Modifier.size(10.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = relativeTime.toString(),
                         fontSize = 12.sp,
                         color = Color.Gray,
                         fontStyle = FontStyle.Italic
                     )
+                    if (isRollingNotice) {
+                        when {
+                            cutoffClosed -> {
+                                Text(
+                                    text = "Rolling closed",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF888888),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            entryState?.status == WaitlistStatus.WON || entryState?.status == WaitlistStatus.RESERVED -> {
+                                Text(
+                                    text = "Promoted!",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF21AB55),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            inRollingPool -> {
+                                OutlinedButton(
+                                    shape = RoundedCornerShape(5.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                    onClick = {
+                                        pulledOutManually = true
+                                        scope.launch {
+                                            runCatching {
+                                                waitlistRepository.leaveWaitlist(target.lotteryId, CurrentUser.id())
+                                            }
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(30.dp).testTag("rolling_withdraw_button")
+                                ) {
+                                    Text(
+                                        text = "Withdraw",
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            else -> {
+                                Text(
+                                    text = "Withdrawn",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF888888),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

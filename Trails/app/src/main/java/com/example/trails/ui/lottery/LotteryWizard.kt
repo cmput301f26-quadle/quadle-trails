@@ -1,4 +1,5 @@
 // OWNER: Skanda (skandarajeev) — Lottery Setup
+// edited by chitkarsh rathi for rolling lottery feature for wow factor
 // USER STORIES: 02.04.01, 02.04.02 (campsites), 02.04.03, 02.04.04 (dates), 02.04.05, 02.04.07 (winners)
 // PURPOSE: The New lottery pages: Campsites (F07–F09), Dates (F10–F14), Winners (F15, F16)
 //  and Review (F17), plus the period sheets shared with the edit screen.
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.trails.R
+import com.example.trails.ui.waitlist.RollingLotteryEnrollmentToggle
 
 /** Scrolling page body with the Figma content padding (24dp sides, 8dp top). */
 @Composable
@@ -294,6 +296,14 @@ internal fun WinnersStep(state: LotteryFormUiState, actions: LotteryFormActions,
         }
         Text(pluralStringResource(R.plurals.lottery_winners_fewer, winners, winners), style = LotteryType.Small, color = LotteryColors.Muted)
         WaitlistLimitCard(state, actions)
+        // rolling lottery feature: final wizard configuration step toggle and cutoff days override
+        RollingLotteryEnrollmentToggle(
+            enrolled = state.isRollingLotteryEnabled,
+            onEnrolledChange = actions.onRollingLotteryChange,
+            cutoffDaysBeforeBooking = state.draft.rollingCutoffDaysBeforeBooking,
+            onCutoffDaysChange = actions.onRollingCutoffDaysChange,
+            bookingStartMillis = state.draft.bookingStart
+        )
     }
 }
 
@@ -373,6 +383,19 @@ internal fun ReviewStep(state: LotteryFormUiState, actions: LotteryFormActions, 
             SummaryRow(stringResource(R.string.lottery_row_waitlist),
                 waitlistText(if (draft.limitWaitlist) draft.waitlistCapacity else null),
                 edit, { actions.onEditStep(LotteryStep.WINNERS) }, LotteryTags.editRow("waitlist"))
+            CardDivider()
+            // rolling lottery feature: display rolling lottery status and cutoff date summary on review step
+            SummaryRow(stringResource(R.string.lottery_row_rolling),
+                if (state.isRollingLotteryEnabled) {
+                    val d = draft.rollingCutoffDaysBeforeBooking
+                    val cutoff = draft.bookingStart?.let {
+                        com.example.trails.data.model.formatRollingDate(it - d.toLong() * 24L * 60L * 60L * 1000L)
+                    }
+                    if (cutoff != null) "On · Until $cutoff" else "On · ${d}d before booking"
+                } else {
+                    stringResource(R.string.lottery_rolling_off)
+                },
+                edit, { actions.onEditStep(LotteryStep.WINNERS) }, LotteryTags.editRow("rolling"))
         }
         if (state.invitesTooLate) {
             Text(stringResource(R.string.lottery_invites_too_late), style = LotteryType.Body, color = MaterialTheme.colorScheme.error)
