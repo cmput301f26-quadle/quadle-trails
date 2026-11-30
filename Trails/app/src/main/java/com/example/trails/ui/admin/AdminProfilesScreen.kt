@@ -1,8 +1,8 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.05.01, 03.08.01, 03.06.01
+// USER STORIES: 03.05.01, 03.08.01, 03.06.01, 03.07.01
 // PURPOSE: Admin list of every user profile with search and role chips (Figma Scenario 8 · Profiles).
 //   Also holds the admin filter chip the Notification logs (US 03.08.01) and Images (US 03.06.01)
-//   screens reuse.
+//   screens and the Flag dialog (US 03.07.01) reuse.
 // Outstanding issues: none; profiles are removed from the Profile page (US 03.02.01).
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
@@ -211,11 +211,19 @@ private fun FilterChips(selected: ProfileFilter, onFilterChange: (ProfileFilter)
  * @param selected true if this is the chosen filter.
  * @param onClick called when the chip is tapped.
  * @param tag test tag for the chip.
+ * @param enabled false to grey the chip out.
  */
 @Composable
-internal fun AdminFilterChip(label: String, selected: Boolean, onClick: () -> Unit, tag: String) {
+internal fun AdminFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+    enabled: Boolean = true
+) {
     FilterChip(
         selected = selected,
+        enabled = enabled,
         onClick = onClick,
         label = { Text(label) },
         leadingIcon = if (selected) {
@@ -230,7 +238,7 @@ internal fun AdminFilterChip(label: String, selected: Boolean, onClick: () -> Un
             selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
         ),
         border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
+            enabled = enabled,
             selected = selected,
             borderColor = MaterialTheme.colorScheme.primary
         ),

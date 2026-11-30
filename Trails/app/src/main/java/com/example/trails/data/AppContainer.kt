@@ -4,7 +4,6 @@
 package com.example.trails.data
 
 import android.content.Context
-import com.example.trails.data.fake.FakeReportRepository
 import com.example.trails.data.fake.FakeUserRepository
 import com.example.trails.data.firestore.FirebaseImageRepository
 import com.example.trails.data.firestore.FirestoreCampsiteRepository
@@ -12,6 +11,7 @@ import com.example.trails.data.firestore.FirestoreLotteryRepository
 import com.example.trails.data.firestore.FirestoreNotificationRepository
 import com.example.trails.data.firestore.FirestoreMessageRepository
 import com.example.trails.data.firestore.FirestoreRatingRepository
+import com.example.trails.data.firestore.FirestoreReportRepository
 import com.example.trails.data.firestore.FirestoreReservationRepository
 import com.example.trails.data.firestore.FirestoreUserRepository
 import com.example.trails.data.firestore.FirestoreWaitlistRepository
@@ -59,7 +59,7 @@ object AppContainer {
     val ratingRepository: RatingRepository by lazy { FirestoreRatingRepository() }
 
     // Report — Zainab swaps this for the Firestore version when reports exist in Firestore.
-    val reportRepository: ReportRepository = FakeReportRepository()
+    val reportRepository: ReportRepository by lazy { FirestoreReportRepository() }
 
     //Temporary version made by Kasey, can be changed/removed
     val notificationRepository: NotificationRepository by lazy { FirestoreNotificationRepository() }

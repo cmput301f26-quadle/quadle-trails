@@ -190,7 +190,11 @@ class NotificationList {
 
                     NotificationType.OWNER_MESSAGE -> LotteryWinCard(item)
 
-                    NotificationType.IMAGE_REMOVED -> LotteryWinCard(item)
+                    NotificationType.IMAGE_REMOVED,
+                    NotificationType.PROFILE_REMOVED,
+                    NotificationType.CAMPSITE_REMOVED,
+                    NotificationType.RATING_REMOVED,
+                    NotificationType.REVIEW_REMOVED -> LotteryWinCard(item)
                 }
             }
         }

@@ -1,7 +1,7 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.06.01, 03.03.01
+// USER STORIES: 03.06.01, 03.03.01, 03.07.01
 // PURPOSE: Admin's view of one uploaded image, opened from the Images grid: the image large, what
-//   it belongs to, and a Remove image button with its confirmation dialog
+//   it belongs to, a Flag for policy review button, and a Remove image button with its confirmation dialog
 //   (Figma Scenario 8 · Image, Remove image?).
 // Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file.
@@ -64,6 +64,7 @@ fun AdminImageScreen(
     viewModel: AdminImageViewModel = viewModel(key = imageUrl) { AdminImageViewModel(imageUrl) }
 ) {
     val state by viewModel.state.collectAsState()
+    val flagState by viewModel.flagState.collectAsState()
     LaunchedEffect(viewModel) {
         viewModel.removed.collect {
             navController.previousBackStackEntry?.savedStateHandle?.set(AdminRoutes.IMAGE_REMOVED_RESULT, true)
@@ -76,6 +77,10 @@ fun AdminImageScreen(
         onRemoveClick = viewModel::onRemoveClick,
         onDismiss = viewModel::onDismiss,
         onConfirmRemove = viewModel::onConfirmRemove,
+        flagState = flagState,
+        onFlagClick = viewModel::onFlagClick,
+        onFlagConfirm = viewModel::onFlagConfirm,
+        onFlagDismiss = viewModel::onFlagDismiss,
         modifier = modifier
     )
 }
@@ -89,6 +94,10 @@ fun AdminImageScreen(
  * @param onRemoveClick called when "Remove image" is tapped.
  * @param onDismiss called when Cancel is tapped or the dialog is dismissed.
  * @param onConfirmRemove called when Remove is tapped in the dialog.
+ * @param flagState where the Flag for policy review flow is (US 03.07.01).
+ * @param onFlagClick called when "Flag for policy review" is tapped.
+ * @param onFlagConfirm called with the rule and note when Flag is tapped in the dialog.
+ * @param onFlagDismiss called when Cancel is tapped or the flag dialog is dismissed.
  */
 @Composable
 fun AdminImageContent(
@@ -97,7 +106,11 @@ fun AdminImageContent(
     modifier: Modifier = Modifier,
     onRemoveClick: () -> Unit = {},
     onDismiss: () -> Unit = {},
-    onConfirmRemove: () -> Unit = {}
+    onConfirmRemove: () -> Unit = {},
+    flagState: FlagState = FlagState.Idle,
+    onFlagClick: () -> Unit = {},
+    onFlagConfirm: (String, String) -> Unit = { _, _ -> },
+    onFlagDismiss: () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier,
@@ -126,7 +139,18 @@ fun AdminImageContent(
                     )
                 }
                 is AdminImageUiState.Loaded -> {
-                    ImageDetails(state, onRemoveClick)
+                    ImageDetails(state, onRemoveClick) {
+                        // nobody is responsible for an unused file, so there's no one to flag
+                        if (imageFlagSubject(state.item) != null) {
+                            AdminFlagSection(
+                                flagState,
+                                enabled = state.removal != ImageRemovalState.Removing,
+                                onClick = onFlagClick,
+                                onConfirm = onFlagConfirm,
+                                onDismiss = onFlagDismiss
+                            )
+                        }
+                    }
                     val removing = state.removal == ImageRemovalState.Removing
                     if (state.removal == ImageRemovalState.Confirming || removing) {
                         val item = state.item
@@ -149,9 +173,20 @@ fun AdminImageContent(
     }
 }
 
-/** The image large, its kind chip, what it belongs to, and the Remove image button with any error above it. */
+/**
+ * The image large, its kind chip, what it belongs to, [flagSection] and the Remove image button,
+ * with any error above them.
+ *
+ * @param state the image to show.
+ * @param onRemoveClick called when "Remove image" is tapped.
+ * @param flagSection the Flag for policy review button (US 03.07.01).
+ */
 @Composable
-private fun ImageDetails(state: AdminImageUiState.Loaded, onRemoveClick: () -> Unit) {
+private fun ImageDetails(
+    state: AdminImageUiState.Loaded,
+    onRemoveClick: () -> Unit,
+    flagSection: @Composable () -> Unit
+) {
     val item = state.item
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
@@ -194,6 +229,7 @@ private fun ImageDetails(state: AdminImageUiState.Loaded, onRemoveClick: () -> U
                     .testTag(AdminImageTags.ERROR)
             )
         }
+        flagSection()
         AdminRemoveButton(
             label = stringResource(R.string.admin_image_remove),
             tag = AdminImageTags.REMOVE_BUTTON,

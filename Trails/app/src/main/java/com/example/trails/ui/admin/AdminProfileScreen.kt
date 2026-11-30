@@ -2,11 +2,13 @@
 // USER STORIES: 03.05.01, 03.02.01, 03.07.01
 // PURPOSE: Admin's view of one user profile, opened from the Profiles list, with a Remove profile
 //   button and confirmation dialog (Figma Scenario 8 · Profile, Remove profile?), and a Reports
-//   row that opens the user's Policy review page when they have open reports.
+//   row that opens the user's Policy review page when they have open reports, and a Flag for policy
+//   review button.
 // Outstanding issues:
 //   - No reservation or lottery-entry rows yet (Part 4).
 //   - Guests of the removed owner's campsites aren't notified, since reservations and
 //     notifications don't exist yet (Part 4).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
@@ -76,6 +78,7 @@ fun AdminProfileScreen(
     viewModel: AdminProfileViewModel = viewModel(key = userId) { AdminProfileViewModel(userId) }
 ) {
     val state by viewModel.state.collectAsState()
+    val flagState by viewModel.flagState.collectAsState()
     LaunchedEffect(viewModel) {
         viewModel.removed.collect { navController.popBackStack() }
     }
@@ -86,6 +89,10 @@ fun AdminProfileScreen(
         onDismiss = viewModel::onDismiss,
         onConfirmRemove = viewModel::onConfirmRemove,
         onReviewReportsClick = { navController.navigate(AdminRoutes.adminPolicyReview(userId)) },
+        flagState = flagState,
+        onFlagClick = viewModel::onFlagClick,
+        onFlagConfirm = viewModel::onFlagConfirm,
+        onFlagDismiss = viewModel::onFlagDismiss,
         modifier = modifier
     )
 }
@@ -100,6 +107,10 @@ fun AdminProfileScreen(
  * @param onConfirmRemove called when Remove is tapped in the dialog.
  * @param onReviewReportsClick called when the Reports row is tapped while the user has open
  *   reports (US 03.07.01).
+ * @param flagState where the Flag for policy review flow is (US 03.07.01).
+ * @param onFlagClick called when "Flag for policy review" is tapped.
+ * @param onFlagConfirm called with the rule and note when Flag is tapped in the dialog.
+ * @param onFlagDismiss called when Cancel is tapped or the flag dialog is dismissed.
  */
 @Composable
 fun AdminProfileContent(
@@ -109,7 +120,11 @@ fun AdminProfileContent(
     onRemoveClick: () -> Unit = {},
     onDismiss: () -> Unit = {},
     onConfirmRemove: () -> Unit = {},
-    onReviewReportsClick: () -> Unit = {}
+    onReviewReportsClick: () -> Unit = {},
+    flagState: FlagState = FlagState.Idle,
+    onFlagClick: () -> Unit = {},
+    onFlagConfirm: (String, String) -> Unit = { _, _ -> },
+    onFlagDismiss: () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier,
@@ -138,7 +153,15 @@ fun AdminProfileContent(
                     )
                 }
                 is AdminProfileUiState.Loaded -> {
-                    ProfileDetails(state, onRemoveClick, onReviewReportsClick)
+                    ProfileDetails(state, onRemoveClick, onReviewReportsClick) {
+                        AdminFlagSection(
+                            flagState,
+                            enabled = state.removal != ProfileRemovalState.Removing,
+                            onClick = onFlagClick,
+                            onConfirm = onFlagConfirm,
+                            onDismiss = onFlagDismiss
+                        )
+                    }
                     val removing = state.removal == ProfileRemovalState.Removing
                     if (state.removal == ProfileRemovalState.Confirming || removing) {
                         AdminRemoveDialog(
@@ -160,13 +183,19 @@ fun AdminProfileContent(
 
 /**
  * Avatar, name, email/joined line, role chips, the info card and, unless it's the admin's own
- * profile, the Remove profile button with any error above it.
+ * profile, [flagSection] and the Remove profile button with any error above them.
+ *
+ * @param state the profile to show.
+ * @param onRemoveClick called when "Remove profile" is tapped.
+ * @param onReviewReportsClick called when the Reports row is tapped.
+ * @param flagSection the Flag for policy review button (US 03.07.01).
  */
 @Composable
 private fun ProfileDetails(
     state: AdminProfileUiState.Loaded,
     onRemoveClick: () -> Unit,
-    onReviewReportsClick: () -> Unit
+    onReviewReportsClick: () -> Unit,
+    flagSection: @Composable () -> Unit
 ) {
     val user = state.user
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -211,6 +240,7 @@ private fun ProfileDetails(
                         .testTag(AdminProfileTags.ERROR)
                 )
             }
+            flagSection()
             AdminRemoveButton(
                 label = stringResource(R.string.admin_profile_remove),
                 tag = AdminProfileTags.REMOVE_BUTTON,

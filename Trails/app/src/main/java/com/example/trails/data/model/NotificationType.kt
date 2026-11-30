@@ -16,5 +16,17 @@ enum class NotificationType {
     OWNER_MESSAGE,
 
     /** An admin removed the user's campsite or profile photo for breaking the app policy (US 03.03.01). */
-    IMAGE_REMOVED
+    IMAGE_REMOVED,
+
+    /** An admin removed the user's profile for breaking the app policy (US 03.02.01, 03.07.01). */
+    PROFILE_REMOVED,
+
+    /** Tells an admin they removed a campsite (US 03.01.01). */
+    CAMPSITE_REMOVED,
+
+    /** Tells an admin they removed a campsite rating (US 03.09.01). */
+    RATING_REMOVED,
+
+    /** Tells an admin they removed the text of a campsite review (US 03.10.01). */
+    REVIEW_REMOVED
 }
