@@ -28,10 +28,13 @@ import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.repository.ImageFolder
+import com.example.trails.data.repository.RatingRepository
 import com.example.trails.data.repository.StoredImage
 import com.google.firebase.Timestamp
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -476,11 +479,9 @@ class AdminRemovalTest {
         assertEquals(0, saved.ratingCount)
     }
 
-    // This checks that removing a rating that doesn't exist, or one for a campsite that doesn't exist,
-    // fails and changes no rating or campsite.
+    // This checks that removing a rating of a campsite that doesn't exist fails and changes no rating or campsite.
     @Test
     fun removeRating_missing_fails_nothingChanged() = runBlocking {
-        assertTrue(removal.removeRating("tunnel-mountain", "device-jordan").isFailure)
         assertTrue(removal.removeRating("no-such-site", "device-priya").isFailure)
         assertEquals(tunnelRated, campsites.getById("tunnel-mountain"))
         assertEquals(3, ratings.observeForCampsite("tunnel-mountain").first().size)
@@ -503,6 +504,45 @@ class AdminRemovalTest {
         assertEquals(avaPinesRating, ratings.getRating("jasper-pines", "device-ava"))
         assertEquals(pinesRated, campsites.getById("jasper-pines"))
         assertEquals(wapitiFlats, campsites.getById("wapiti-flats"))
+    }
+
+    // This checks that when the ratings can't be read, the removal fails, the campsite keeps its average and
+    // count instead of getting 0, and the rating stays listed so the admin can press Remove again.
+    @Test
+    fun removeRating_readFails_doesNotOverwriteAverage() = runTest {
+        val unreadable = object : RatingRepository by ratings {
+            override suspend fun getAllForCampsite(campsiteId: String): List<Rating> = throw IOException("no network")
+        }
+        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, reports, unreadable, images, notifications)
+        val result = adminRemoval.removeRating("tunnel-mountain", "device-priya")
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertEquals(tunnelRated, campsites.getById("tunnel-mountain"))
+        assertEquals(priyaTunnelRating, ratings.getRating("tunnel-mountain", "device-priya"))
+    }
+
+    // This checks that when deleting the rating fails, pressing Remove again removes it and the average is right.
+    @Test
+    fun removeRating_deleteFails_retryRemovesRating() = runTest {
+        val undeletable = object : RatingRepository by ratings {
+            override suspend fun delete(campsiteId: String, userId: String): Unit = throw IOException("no network")
+        }
+        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, reports, undeletable, images, notifications)
+        assertTrue(adminRemoval.removeRating("tunnel-mountain", "device-priya").isFailure)
+        assertEquals(priyaTunnelRating, ratings.getRating("tunnel-mountain", "device-priya"))
+
+        assertTrue(removal.removeRating("tunnel-mountain", "device-priya").isSuccess)
+        assertNull(ratings.getRating("tunnel-mountain", "device-priya"))
+        assertEquals(tunnelMountain.copy(ratingAverage = 4.5, ratingCount = 2), campsites.getById("tunnel-mountain"))
+    }
+
+    // This checks that removing a rating that is already gone still recalculates a stale average.
+    @Test
+    fun removeRating_ratingAlreadyGone_stillRecalculatesAverage() = runTest {
+        ratings.delete("tunnel-mountain", "device-priya")
+        assertEquals(tunnelRated, campsites.getById("tunnel-mountain"))
+
+        assertTrue(removal.removeRating("tunnel-mountain", "device-priya").isSuccess)
+        assertEquals(tunnelMountain.copy(ratingAverage = 4.5, ratingCount = 2), campsites.getById("tunnel-mountain"))
     }
 
     // ---- Remove review (US 03.10.01) ----
@@ -652,5 +692,22 @@ class AdminRemovalTest {
         assertTrue(removal.removeImage(tunnelPhoto.url).isFailure)
         assertNull(campsites.getById("tunnel-mountain")?.imageUrl)
         assertTrue(images.listAll().any { it.url == tunnelPhoto.url })
+    }
+
+    // A shared lottery that's locked (accepted collaborators, drawn, or closed) refuses the owner's
+    // save(), like Firestore does; the admin removal must still take the campsite out of it.
+    @Test
+    fun removeCampsite_lockedSharedLottery_stillRemoved() = runBlocking {
+        val locked = object : com.example.trails.data.repository.LotteryRepository by lotteries {
+            override suspend fun save(lottery: Lottery): String =
+                throw IllegalArgumentException("This lottery's settings are locked.")
+        }
+        val adminRemoval = AdminRemoval(campsites, locked, waitlist, users, reports, ratings, images, notifications)
+
+        val result = adminRemoval.removeCampsite("jasper-pines")
+
+        assertTrue(result.isSuccess)
+        assertNull(campsites.getById("jasper-pines"))
+        assertEquals(listOf("wapiti-flats"), lotteries.getById("jasper-fall")?.campsiteIds)
     }
 }

@@ -4,7 +4,16 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.services)
+    id("org.jetbrains.dokka")
+}
 
+dokka {
+    dokkaPublications.html {
+        outputDirectory.set(rootProject.file("../doc/dokka"))
+    }
+    dokkaSourceSets.register("main") {
+        sourceRoots.from(file("src/main/java"))
+    }
 }
 
 // Secrets kept out of git: each developer puts them in their own local.properties.
@@ -43,6 +52,7 @@ android {
         }
         release {
             buildConfigField("boolean", "TESTING_TOOLS", "false")
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = false
             }

@@ -1,7 +1,8 @@
 // OWNER: Kasey (kcstarlight7) - Reservations
-// USER STORIES: US 01.06.01, 01.07.01
+// USER STORIES: US 01.06.01, 01.06.02, 01.07.01
 // PURPOSE: To display a list of user reservations, and render all buttons related, including the cancellation.
 // Outstanding issues: None known.
+// bugs were fixed by chitkarsh rathi
 
 package com.example.trails.ui.reservation
 
@@ -93,11 +94,13 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun ReservationScreen(navController: NavController) {
-    ReservationList().ShowList()
+    // one list (and one view model watching reservations) per screen, not one per redraw
+    remember { ReservationList() }.ShowList()
 }
 
 /**
@@ -113,7 +116,8 @@ class ReservationList {
      */
     @Composable
     fun ShowList() {
-        var showingActive by remember { mutableIntStateOf(1) }
+        // tab index: 0 = Active, 1 = Past; open on Active
+        var showingActive by remember { mutableIntStateOf(0) }
         var list by remember {mutableStateOf<List<Reservation>>(listOf())}
         LaunchedEffect(CurrentUser.id()) {
             viewModel.userReserveListener().collect {
@@ -189,14 +193,9 @@ class ReservationList {
                 LazyColumn(modifier = Modifier) {
                     items(list) { item ->
                         println(item.id)
-                        if (showingActive == 1) {
-                            if (item.endDate!! > Timestamp.now()) {
-                                ReservationItem(item)
-                            }
-                        } else {
-                            if (item.endDate!! < Timestamp.now()) {
-                                ReservationItem(item)
-                            }
+                        // Active: still ACTIVE and not over; Past: finished, cancelled or rejected
+                        if ((showingActive == 0) == isActiveReservation(item)) {
+                            ReservationItem(item)
                         }
                     }
                 }
@@ -245,22 +244,23 @@ class ReservationList {
                     modifier =
                         Modifier
                 ) {
+                    // bug fixed by chitkarsh rathi: define campsite photo container matching figma 367:3077 to prevent leaking
                     Column(
                         modifier = Modifier
-                            .padding(top = 15.dp)
-                            .padding(bottom = 5.dp)
-                            .padding(start = 20.dp)
-                            .weight(0.25F)
+                            .padding(top = 5.dp, bottom = 5.dp, end = 12.dp)
                     ) {
                         AsyncImage(
                             model = campsite?.imageUrl,
                             contentDescription = "Image of the campsite",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.widthIn(max = 200.dp).heightIn(max = 200.dp)
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                         )
                     }
                     Column(
-                        modifier = Modifier.weight(0.75F)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             campsite?.name?.let {
@@ -287,9 +287,14 @@ class ReservationList {
                                 fontSize = 12.sp,
                             )
                         }
+                        // bug fixed by chitkarsh rathi: fallback to calculated campsite rate if reservation total price is 0
+                        val nights = NotificationList().daysBetween(target.startDate, target.endDate)
+                        val calculatedPrice = (campsite?.pricePerNight ?: 0.0) * nights
+                        val finalPrice = if (target.totalPrice > 0.0) target.totalPrice else calculatedPrice
+                        val priceText = if (finalPrice % 1.0 == 0.0) "$${finalPrice.toInt()} total" else "$${"%.2f".format(finalPrice)} total"
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "${target.partySize} guests · $${target.totalPrice} total",
+                                text = "${target.partySize} guests · $priceText",
                                 fontSize = 12.sp,
                                 color = Color.Gray
                             )
@@ -303,9 +308,11 @@ class ReservationList {
                 ) {
                     //left aligned, highlight
                     //bg brighter than card
+                    val badge = reservationBadge(target)
+                    val badgeColor = if (badge == "Cancelled" || badge == "Rejected") MaterialTheme.colorScheme.error else Color(0xFF21AB55)
                     OutlinedButton(
                         shape = RoundedCornerShape(5.dp),
-                        border = BorderStroke(1.dp, Color(0xFF1EB155)),
+                        border = BorderStroke(1.dp, badgeColor),
                         onClick = {},
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF1E4234)
@@ -313,10 +320,12 @@ class ReservationList {
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                         modifier = Modifier.height(30.dp)
                     ) {
-                        Text(text = "Confirmed", color = Color(0xFF21AB55), fontSize = 12.sp)
+                        Text(text = badge, color = badgeColor, fontSize = 12.sp)
                     }
                     Spacer(modifier = Modifier.weight(1f))
 
+                    // only upcoming, still-active stays can be cancelled
+                    if (isActiveReservation(target)) {
                     OutlinedButton(
                         shape = RoundedCornerShape(5.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
@@ -333,6 +342,7 @@ class ReservationList {
                     }
 
                     Spacer(modifier = Modifier.size(7.dp))
+                    }
 
                     OutlinedButton(
                         shape = RoundedCornerShape(5.dp),
@@ -533,13 +543,18 @@ class ReservationList {
      * Helper for timestamp to insert into a .csv file.
      *
      * @param target Timestamp to convert/format.
+     * @param timeZone Timezone used to format dates; defaults to device timezone.
      *
      * @return A string version of [target], in YYYY/MM/DD form.
      */
+    // bug fixed by chitkarsh rathi: use device default timezone so dates match device-local midnight across utc and dst
     fun csvTimestamp(
-        target: Timestamp
+        target: Timestamp,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) : String {
-        return SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(target.toDate())
+        val format = SimpleDateFormat("yyyy/MM/dd", Locale.US)
+        format.timeZone = timeZone
+        return format.format(target.toDate())
     }
 
     /**
@@ -552,27 +567,27 @@ class ReservationList {
      *
      * @param start Start of the date range to convert.
      * @param end End of the date range to convert.
+     * @param timeZone Timezone used to format dates; defaults to device timezone.
      */
+    // bug fixed by chitkarsh rathi: use device default timezone so stays match device-local saved dates on utc emulators
     fun timestampToString(
         start: Timestamp,
         end: Timestamp,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) : String {
         val startDate = start.toDate()
         val endDate = end.toDate()
-        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-        val normalFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
-        val sameMonth = SimpleDateFormat("dd", Locale.getDefault())
+        val bothYearShowing = SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { this.timeZone = timeZone }
+        val normalFormat = SimpleDateFormat("MMM dd", Locale.US).apply { this.timeZone = timeZone }
+        val sameMonth = SimpleDateFormat("dd", Locale.US).apply { this.timeZone = timeZone }
 
-        val calendar = Calendar.getInstance()
+        val calendar = Calendar.getInstance(timeZone)
         calendar.time = startDate
         val startYear = calendar.get(Calendar.YEAR)
         val startMonth = calendar.get(Calendar.MONTH)
         calendar.time = endDate
         val endYear = calendar.get(Calendar.YEAR)
         val endMonth = calendar.get(Calendar.MONTH)
-
-        println("$startYear $endYear")
-        println("$startMonth $endMonth")
 
         return if (startYear != endYear) {
             "${bothYearShowing.format(startDate)} - ${bothYearShowing.format(endDate)}"
@@ -587,6 +602,30 @@ class ReservationList {
 /**
  * Tags for testing screens.
  */
+/**
+ * Whether [reservation] goes in the Active tab: still ACTIVE and not over yet. Everything else
+ * (finished, cancelled by the camper, rejected by the owner) goes in Past (US 01.06.01, 01.06.02).
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param reservation the reservation to place.
+ * @param now the current time; replaceable in tests.
+ */
+fun isActiveReservation(reservation: Reservation, now: Timestamp = Timestamp.now()): Boolean =
+    reservation.status == ReservationStatus.ACTIVE && reservation.endDate?.let { it > now } == true
+
+/**
+ * The status badge on a reservation card: Confirmed, Completed, Cancelled or Rejected.
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param reservation the reservation shown.
+ * @param now the current time; replaceable in tests.
+ */
+fun reservationBadge(reservation: Reservation, now: Timestamp = Timestamp.now()): String = when (reservation.status) {
+    ReservationStatus.CANCELLED -> "Cancelled"
+    ReservationStatus.REJECTED -> "Rejected"
+    else -> if (isActiveReservation(reservation, now)) "Confirmed" else "Completed"
+}
+
 object ReservationTags {
     const val EMPTY_SCREEN = "empty_reservations"
     const val EMPTY_TEXT = "empty_reservations_text"

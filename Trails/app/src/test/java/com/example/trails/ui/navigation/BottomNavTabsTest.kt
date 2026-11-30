@@ -3,12 +3,14 @@
 // PURPOSE: Unit tests for homeRouteFor(), routeFor() and selectedTab(), the bottom-nav logic.
 // Outstanding issues: none.
 // AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.navigation
 
 import com.example.trails.data.model.Role
 import com.example.trails.ui.admin.AdminRoutes
 import com.example.trails.ui.campsite.CampsiteRoutes
 import com.example.trails.ui.discovery.DiscoveryRoutes
+import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.profile.ProfileRoutes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,6 +68,12 @@ class BottomNavTabsTest {
     @Test
     fun notificationsRoute_selectsNotifications() {
         assertEquals(BottomNavTab.NOTIFICATIONS, selectedTab(ShellRoutes.NOTIFICATIONS))
+    }
+
+    // bug fixed by chitkarsh rathi: verify that reservation list opened from notifications highlights notifications tab
+    @Test
+    fun reservationListRoute_selectsNotifications() {
+        assertEquals(BottomNavTab.NOTIFICATIONS, selectedTab(NotificationRoutes.RESERVATION_LIST))
     }
 
     // This checks that the Messages screen highlights the Messages tab.

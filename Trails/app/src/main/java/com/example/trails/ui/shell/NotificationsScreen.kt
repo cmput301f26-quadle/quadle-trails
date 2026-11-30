@@ -4,6 +4,7 @@
 //  newest first, or an empty, loading or error state.
 // Outstanding issues: none.
 // AI assistance: Used AI to help connect the tab to the live notification list and its states.
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.shell
 
 import androidx.compose.foundation.layout.Box

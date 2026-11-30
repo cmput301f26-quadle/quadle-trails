@@ -114,7 +114,7 @@ class ProfileViewModelTest {
     // US 01.09.01
 
     @Test
-    fun deviceWithNoProfile_showsWelcome() = runTest {
+    fun deviceWithNoProfile_showsSignUp() = runTest {
         val job = start(emptyList())
         assertEquals(ProfileUiState.NoProfile, viewModel.uiState.value)
         job.cancel()
@@ -146,28 +146,6 @@ class ProfileViewModelTest {
         viewModel.retry()
         advanceUntilIdle()
         assertEquals(ProfileUiState.Loaded(priya), viewModel.uiState.value)
-        job.cancel()
-    }
-
-    @Test
-    fun ensureProfileExists_createsAnEntrantProfile() = runTest {
-        val job = start(emptyList())
-        viewModel.ensureProfileExists()
-        advanceUntilIdle()
-
-        val created = repo.getById(deviceId)
-        assertNotNull(created)
-        assertEquals(listOf(Role.ENTRANT), created!!.roles)
-        assertEquals(ProfileUiState.Loaded(created), viewModel.uiState.value)
-        job.cancel()
-    }
-
-    @Test
-    fun ensureProfileExists_keepsAnExistingProfile() = runTest {
-        val job = start(listOf(priya))
-        viewModel.ensureProfileExists()
-        advanceUntilIdle()
-        assertEquals(priya, repo.getById(deviceId))
         job.cancel()
     }
 

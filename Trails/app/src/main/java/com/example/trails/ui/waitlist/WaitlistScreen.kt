@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
+import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
@@ -98,9 +99,14 @@ fun WaitlistScreen(
     }
 ) {
     val state by viewModel.uiState.collectAsState()
+    // only the lottery's owners see who else entered (US 02.09.01); campers don't
+    val shownLottery = (state as? WaitlistUiState.Waitlisted)?.lottery ?: (state as? WaitlistUiState.NotWaitlisted)?.lottery
+    val me = CurrentUser.id()
+    val isLotteryOwner = shownLottery != null && (shownLottery.ownerId == me || me in shownLottery.participantOwnerIds)
 
     WaitlistContent(
         state = state,
+        canViewEntrants = isLotteryOwner,
         onRulesCheckedChange = { viewModel.onRulesAgreementChanged(it) },
         onJoinClick = { viewModel.joinWaitlist() },
         onLeaveClick = { viewModel.leaveWaitlist() },
@@ -146,6 +152,8 @@ fun WaitlistScreen(
  * @param onBack callback triggered when the back navigation button is clicked.
  * @param onClearError callback triggered when dismissing an error banner.
  * @param onViewEntrants callback triggered to view all entrants enrolled in the lottery.
+ * @param canViewEntrants whether "View Entrants List" shows; only the lottery's owners see
+ *  who else entered (campers don't).
  * @param onClaimWinClick callback triggered when a winner clicks to claim their reservation.
  * @param onDeclineWinClick callback triggered when a winner clicks to decline their lottery win.
  * @param onOpenCampMatch callback triggered to open the CampMatch recommendation screen.
@@ -165,6 +173,8 @@ fun WaitlistContent(
     onDeclineWinClick: () -> Unit = {},
     onOpenCampMatch: () -> Unit = {},
     modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canViewEntrants: Boolean = true
 ) {
     val scrollState = rememberScrollState()
 
@@ -360,6 +370,7 @@ fun WaitlistContent(
                             is WaitlistUiState.Waitlisted -> state.entrantCount
                             else -> 0
                         }
+                        if (canViewEntrants) {
                         Spacer(modifier = Modifier.height(4.dp))
                         TextButton(
                             onClick = { onViewEntrants(lottery.id) },
@@ -370,6 +381,7 @@ fun WaitlistContent(
                                 color = TrailGreen,
                                 style = MaterialTheme.typography.labelMedium
                             )
+                        }
                         }
                     }
 

@@ -3,6 +3,7 @@
 //  nav graph and shows the bottom bar on every screen.
 // Outstanding issues: the mode switcher (US 03.11.01) is Aarav's; it should call
 //  goToHomeFor(newMode) after saving the new activeMode.
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Role
+import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.profile.ProfileRoutes
 import kotlinx.coroutines.flow.map
 
@@ -68,10 +70,21 @@ private fun TrailsShell(mode: Role) {
             BottomBarContent(
                 selected = selectedTab(route),
                 onTabClick = { tab ->
-                    navController.navigate(routeFor(tab, mode)) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+                    // bug fixed by chitkarsh rathi: if on my reservations from notification, clicking notification icon pops back to notifications list
+                    if (tab == BottomNavTab.NOTIFICATIONS && route == NotificationRoutes.RESERVATION_LIST) {
+                        if (!navController.popBackStack(ShellRoutes.NOTIFICATIONS, inclusive = false)) {
+                            navController.navigate(ShellRoutes.NOTIFICATIONS) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    } else {
+                        navController.navigate(routeFor(tab, mode)) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }
             )

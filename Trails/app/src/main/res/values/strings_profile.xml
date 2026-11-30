@@ -9,23 +9,34 @@
     <string name="identity_failed_body">Quadle needs an internet connection the first time it opens. Check your connection and try again.</string>
     <string name="identity_retry">Try again</string>
 
-    <!-- US 01.09.01: Welcome -->
-    <string name="profile_welcome_screen_title">Welcome</string>
+    <!-- US 01.09.01: Sign up on a new device -->
+    <string name="signup_screen_title">Sign up</string>
     <string name="profile_welcome_title">Welcome to Quadle</string>
-    <string name="profile_welcome_body">Your next campsite starts here. We\'ve automatically created a camper identity associated with this device.</string>
-    <string name="profile_welcome_badge">New device · Ready to explore</string>
+    <string name="signup_body">Create your camper profile to start exploring campsites.</string>
     <string name="profile_no_password_title">No username or password</string>
-    <string name="profile_no_password_body">Quadle recognizes this device automatically, so you can explore without creating a sign-in.</string>
+    <string name="signup_no_password_body">This device is already recognized with Firebase anonymous sign-in. Your profile is saved to it, so there is nothing to remember.</string>
+    <string name="signup_add_photo">Add photo (optional)</string>
+    <string name="signup_button">Sign up</string>
+    <string name="signup_signing_up">Signing up…</string>
+    <string name="signup_error">Couldn\'t sign up. Check your connection and try again.</string>
+    <string name="signup_device_hint">Your profile will be saved under this device ID</string>
     <string name="profile_device_identifier">Device identifier</string>
-    <string name="profile_device_identifier_created">Created for this device</string>
     <string name="profile_device_identifier_associated">Associated with this profile</string>
-    <string name="profile_device_bound_title">Your profile stays device-associated</string>
-    <string name="profile_device_bound_body">This identifier links this device to your camper profile. Your profile may not follow you to another device or after app data is cleared.</string>
-    <string name="profile_continue">Continue to explore</string>
+
+    <!-- US 01.09.01: You're signed in (shown once after sign up) -->
+    <string name="signed_in_screen_title">Signed in</string>
+    <string name="signed_in_title">You\'re signed in, %1$s</string>
+    <string name="signed_in_badge">Profile saved</string>
+    <string name="signed_in_method_title">Signed in with Firebase anonymous sign-in</string>
+    <string name="signed_in_method_body">No username or password. Firebase gave this device a unique ID and your profile is saved under it.</string>
+    <string name="signed_in_device_hint">Matches the end of this device\'s Firebase user ID</string>
+    <string name="signed_in_next_time">Next time you open Quadle on this phone, you\'ll go straight to Welcome Back.</string>
+    <string name="signed_in_continue">Continue to campsites</string>
 
     <!-- US 01.09.01: Welcome back -->
-    <string name="profile_welcome_back_screen_title">Welcome back</string>
-    <string name="profile_welcome_back_title">Welcome back, %1$s</string>
+    <string name="profile_welcome_back_screen_title">Quadle</string>
+    <string name="profile_welcome_back_greeting">Welcome Back,</string>
+    <string name="profile_device_id_chip">Device ID · %1$s</string>
     <string name="profile_welcome_back_body">You\'re recognized on this device. Pick up where you left off.</string>
     <string name="profile_on_this_device">%1$s · Profile on this device</string>
     <string name="profile_recognised_badge">Recognized on this device</string>

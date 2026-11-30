@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // ViewModel controller loading lottery and multi-campsite options for winner selection (MVVM pattern).
 // implements US 01.04.02, US 02.04.02
 // Outstanding issues: None
@@ -7,13 +8,17 @@ package com.example.trails.ui.waitlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trails.data.AppContainer
+import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
+import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
+import com.example.trails.data.repository.ReservationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -48,13 +53,17 @@ sealed interface SelectCampsiteUiState {
  * ViewModel coordinating data fetching for winner multi-campsite selection.
  *
  * @param lotteryId the identifier of the lottery won.
+ * @param userId device identifier of current user.
  * @param lotteryRepository repository for lottery lookup.
  * @param campsiteRepository repository for campsite lookup.
+ * @param reservationRepository repository for active reservations.
  */
 class SelectCampsiteViewModel(
     private val lotteryId: String,
+    private val userId: String = CurrentUser.id(),
     private val lotteryRepository: LotteryRepository = AppContainer.lotteryRepository,
-    private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository
+    private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
+    private val reservationRepository: ReservationRepository = AppContainer.reservationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<SelectCampsiteUiState>(SelectCampsiteUiState.Loading)
@@ -75,6 +84,19 @@ class SelectCampsiteViewModel(
                     _uiState.value = SelectCampsiteUiState.Error("Lottery identifier cannot be blank.")
                     return@launch
                 }
+                // bug fixed by chitkarsh rathi: check if user already confirmed reservation for this lottery to expire link
+                val alreadyBooked = try {
+                    runCatching {
+                        reservationRepository.observeForUser(userId).first()
+                    }.getOrNull()?.any { it.lotteryId == lotteryId && it.status == ReservationStatus.ACTIVE } == true
+                } catch (_: Throwable) {
+                    false
+                }
+                if (alreadyBooked) {
+                    _uiState.value = SelectCampsiteUiState.Error("This invitation has expired. You have already booked a reservation for this lottery.")
+                    return@launch
+                }
+
                 val lottery = lotteryRepository.getById(lotteryId)
                 if (lottery == null) {
                     _uiState.value = SelectCampsiteUiState.Error("Lottery not found.")

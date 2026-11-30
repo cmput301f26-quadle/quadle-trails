@@ -14,13 +14,12 @@
 //   - The removed user's ratings stay in storage.
 //   - The steps are separate writes, not one Firestore batch, so a failure
 //     part-way through can leave some lotteries already changed, some of a
-//     removed campsite's ratings already deleted (or a rating deleted before
-//     the campsite's average is saved).
+//     removed campsite's ratings already deleted (or, if deleting a rating fails
+//     after the campsite's average was saved, an average that leaves that rating
+//     out). A failed sync leaves the average stale until the admin retries.
 //   - removeImage is also separate writes: if deleting the file fails after the
 //     campsites and profiles were cleared, it returns the failure with the
 //     references already gone and nobody notified; the file is left in Storage.
-//   - AppContainer still uses FakeRatingRepository; FirestoreRatingRepository
-//     isn't switched on until ratings are seeded in Firestore.
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
@@ -112,7 +111,8 @@ class AdminRemoval(
                 }
                 lotteryRepository.delete(lottery.id)
             } else {
-                lotteryRepository.save(lottery.copy(campsiteIds = lottery.campsiteIds - campsiteId))
+                // not save(): that's the owner's edit and refuses locked or drawn lotteries
+                lotteryRepository.removeCampsite(lottery.id, campsiteId)
             }
         }
         ratingRepository.deleteForCampsite(campsiteId)
@@ -185,22 +185,23 @@ class AdminRemoval(
     }
 
     /**
-     * Removes one rating that violates app policy (US 03.09.01), then recalculates the
-     * campsite's ratingAverage and ratingCount from the ratings left and saves the campsite
-     * with only those two fields changed.
+     * Removes one rating that violates app policy (US 03.09.01). First the campsite's
+     * ratingAverage and ratingCount are recalculated without it and only those two fields are
+     * saved, then the rating is deleted. In this order, a failure leaves the rating on the admin's
+     * page, so pressing Remove again fixes it. If the rating is already gone, the stats are still
+     * recalculated.
      *
      * @param campsiteId id of the rated campsite.
      * @param userId device id of the reviewer whose rating is removed.
-     * @return success, or a failure (with nothing changed) if the campsite or the rating
-     *   doesn't exist, or a failure if a write fails.
+     * @return success, or a failure (with nothing changed) if the campsite doesn't exist, or a
+     *   failure if a read or write fails; the rating is then still in storage.
      */
     suspend fun removeRating(campsiteId: String, userId: String): Result<Unit> = runCatching {
-        val campsite = campsiteRepository.getById(campsiteId)
+        campsiteRepository.getById(campsiteId)
             ?: throw IllegalArgumentException("Campsite not found")
-        ratingRepository.getRating(campsiteId, userId)
-            ?: throw IllegalArgumentException("Rating not found")
-        ratingRepository.delete(campsiteId, userId)
-        syncRatingStats(campsite, ratingRepository, campsiteRepository)
+        val rating = ratingRepository.getRating(campsiteId, userId)
+        syncRatingStats(campsiteId, ratingRepository, campsiteRepository, withoutUserId = userId)
+        if (rating != null) ratingRepository.delete(campsiteId, userId)
     }
 
     /**

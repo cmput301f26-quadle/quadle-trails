@@ -1,8 +1,8 @@
-// Handles loading, editing and deleting the profile, switching modes, becoming a host and the
+// Handles sign up, loading, editing and deleting the profile, switching modes, becoming a host and the
 // notification opt-out (US 01.09.01, 01.07.03, 01.08.01, 01.10.01, 03.11.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
-// AI assistance: Used AI to help implement profile updates, deletion, mode switching and becoming a host.
+// AI assistance: Used AI to help implement sign up, profile updates, deletion, mode switching and becoming a host.
 package com.example.trails.ui.profile
 
 import android.util.Log
@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Loads this device's profile and carries out the four profile stories.
+ * Signs up this device, loads its profile and carries out the profile stories.
  *
  * @param repository where profiles are stored.
  * @param deviceId the current user's id.
@@ -117,16 +117,50 @@ class ProfileViewModel(
         reloads.value += 1
     }
 
-    /** Creates an entrant profile for this device if it has none (US 01.09.01). */
-    fun ensureProfileExists() {
-        if (deviceId.isBlank()) return
+    private val _signUpPhoto = MutableStateFlow<String?>(null)
+
+    /** The photo picked on Sign up, not uploaded until Sign up is pressed (US 01.08.02). */
+    val signUpPhoto: StateFlow<String?> = _signUpPhoto.asStateFlow()
+
+    /** @param localUri the photo picked on Sign up, e.g. a "content://" URI. */
+    fun onSignUpPhotoPicked(localUri: String) {
+        if (_saveState.value != SaveState.Saving) _signUpPhoto.value = localUri
+    }
+
+    /** Clears the photo picked on Sign up. */
+    fun onSignUpPhotoRemoved() {
+        if (_saveState.value != SaveState.Saving) _signUpPhoto.value = null
+    }
+
+    /**
+     * Signs up this device (US 01.09.01): validates the form, uploads the picked photo if
+     * there is one, and saves a new entrant profile under the device's id. No password is
+     * involved; the device id comes from Firebase anonymous sign-in. An unfinished profile
+     * from before keeps its roles. On failure nothing is kept in storage and the typed
+     * values stay on screen.
+     */
+    fun onSignUpClicked() {
+        if (_saveState.value == SaveState.Saving || deviceId.isBlank()) return
+
+        val found = validateProfileForm(_form.value)
+        _errors.value = found
+        if (found.hasErrors) return
+
+        val values = _form.value.trimmed()
+        val photo = _signUpPhoto.value
+        _saveState.value = SaveState.Saving
         viewModelScope.launch {
-            try {
-                if (repository.getById(deviceId) == null) repository.save(newProfileFor(deviceId))
+            var uploaded: String? = null
+            _saveState.value = try {
+                uploaded = photo?.let { images.upload(it, ImageFolder.PROFILES) }
+                repository.save(signUpProfile(repository.getById(deviceId), deviceId, values, uploaded))
+                _signUpPhoto.value = null
+                SaveState.Saved
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _saveState.value = SaveState.Failed(e.message)
+                uploaded?.let { deletePhotoQuietly(it) }
+                SaveState.Failed(e.message)
             }
         }
     }

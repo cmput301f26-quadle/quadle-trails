@@ -2,6 +2,7 @@
 // PURPOSE: To test tab switching in the Reservation list screen.
 // Also tests entering the screen from the notifications list.
 // OUTSTANDING ISSUES: None known.
+// bugs were fixed by chitkarsh rathi
 
 package com.example.trails.ui.reservation
 
@@ -40,11 +41,7 @@ class ReservationListDisplayTest {
 
     @Test
     fun switchTabs() {
-        composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag(ReservationTags.CHOSEN_PAST_TAB, useUnmergedTree = true).assertExists()
-
-        composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).performClick()
-
+        // opens on Active
         composeRule.onNodeWithTag(ReservationTags.CHOSEN_ACTIVE_TAB, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(ReservationTags.PASSIVE_PAST_TAB, useUnmergedTree = true).assertExists()
 
@@ -52,5 +49,17 @@ class ReservationListDisplayTest {
 
         composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(ReservationTags.CHOSEN_PAST_TAB, useUnmergedTree = true).assertExists()
+
+        composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).performClick()
+
+        composeRule.onNodeWithTag(ReservationTags.CHOSEN_ACTIVE_TAB, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag(ReservationTags.PASSIVE_PAST_TAB, useUnmergedTree = true).assertExists()
+    }
+
+    // bug fixed by chitkarsh rathi: verify that tapping notifications tab while on my reservations returns to notifications
+    @Test
+    fun onReservations_clickingNotificationTab_returnsToNotifications() {
+        composeRule.onNodeWithTag("bottom_bar_tab_notifications").performClick()
+        composeRule.onAllNodesWithTag("my_reservations")[0].assertExists()
     }
 }

@@ -170,4 +170,36 @@ class LotteryDetailsContentTest {
         }
         composeRule.onNodeWithText("No lotteries yet").assertIsDisplayed()
     }
+
+    // The owner reaches the entrants list, Notify and Sent notifications from their lottery
+    // (US 02.09.01, 02.10.01, 02.10.02). Written in assistance with Claude AI by Anthropic.
+    @Test
+    fun open_ownerWaitlistActions() {
+        var entrants = false
+        var notify = false
+        var sent = false
+        composeRule.setContent {
+            TrailsTheme {
+                LotteryDetailsContent(
+                    state = buildLotteryDetailsState(open, TestCampsites.all, 3, now),
+                    savedMessage = null,
+                    onBack = {}, onEdit = {}, onReuse = {},
+                    onEntrants = { entrants = true },
+                    onNotify = { notify = true },
+                    onSentNotifications = { sent = true }
+                )
+            }
+        }
+        composeRule.onNodeWithText("View entrants (3)").performScrollTo().performClick()
+        composeRule.onNodeWithTag(LotteryTags.NOTIFY_ENTRANTS).performScrollTo().performClick()
+        composeRule.onNodeWithTag(LotteryTags.SENT_NOTIFICATIONS).performScrollTo().performClick()
+        assertTrue(entrants && notify && sent)
+    }
+
+    // A scheduled lottery has nobody to show or notify yet.
+    @Test
+    fun scheduled_hidesWaitlistActions() {
+        showDetails(scheduled)
+        composeRule.onNodeWithTag(LotteryTags.VIEW_ENTRANTS).assertDoesNotExist()
+    }
 }

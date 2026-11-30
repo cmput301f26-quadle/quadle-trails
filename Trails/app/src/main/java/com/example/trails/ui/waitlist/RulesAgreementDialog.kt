@@ -2,6 +2,7 @@
 // implements US 01.04.01, US 01.04.02, US 02.11.01
 // Outstanding issues: None
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.waitlist
 
 import androidx.compose.foundation.background
@@ -59,6 +60,7 @@ import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
+import com.example.trails.data.model.Collections
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.WaitlistStatus
@@ -69,6 +71,9 @@ import com.example.trails.ui.campsite.dayKeyToTimestamp
 import com.example.trails.ui.campsite.formatStayDates
 import com.example.trails.ui.campsite.todayKey
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.navigation.ShellRoutes
+import com.example.trails.ui.notification.NotificationRoutes
+import com.example.trails.ui.notification.lotteryResultKey
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -78,8 +83,10 @@ import com.example.trails.ui.theme.NightSurface
 import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -340,6 +347,12 @@ fun ConfirmReservationScreen(
                                         return@launch
                                     }
 
+                                    // bug fixed by chitkarsh rathi: calculate final price dynamically to avoid 0 price race condition
+                                    val resolvedSite = campsite ?: campsiteRepository.getById(campsiteId)
+                                    val resolvedNightlyRate = resolvedSite?.pricePerNight ?: pricePerNight
+                                    val computedTotal = resolvedNightlyRate * nights
+                                    val finalTotal = if (computedTotal > 0) computedTotal else totalPrice
+
                                     // create and persist confirmed reservation (story 02.11.01)
                                     val newReservation = Reservation(
                                         id = UUID.randomUUID().toString(),
@@ -349,7 +362,7 @@ fun ConfirmReservationScreen(
                                         partySize = guests,
                                         startDate = dayKeyToTimestamp(startKey),
                                         endDate = dayKeyToTimestamp(endKey),
-                                        totalPrice = totalPrice,
+                                        totalPrice = finalTotal,
                                         rulesAccepted = true,
                                         rulesAcceptedAt = now,
                                         createdAt = now,
@@ -357,24 +370,42 @@ fun ConfirmReservationScreen(
                                     )
                                     reservationRepository.save(newReservation)
 
-                                    // update waitlist entry status to RESERVED if attached to a lottery
+                                    // bug fixed by chitkarsh rathi: update waitlist status and expire invitation link in firestore
                                     if (!targetLotteryId.isNullOrBlank()) {
                                         waitlistRepository.updateStatus(
                                             lotteryId = targetLotteryId,
                                             userId = currentUserId,
                                             status = WaitlistStatus.RESERVED
                                         )
+                                        try {
+                                            val notifKey = lotteryResultKey(targetLotteryId, currentUserId)
+                                            FirebaseFirestore.getInstance().collection(Collections.NOTIFICATIONS).document(notifKey)
+                                                .update(
+                                                    mapOf(
+                                                        "expired" to true,
+                                                        "title" to "Lottery Won (Invitation Expired)",
+                                                        "content" to "Invitation expired: reservation confirmed."
+                                                    )
+                                                ).await()
+                                        } catch (_: Exception) {}
                                     }
 
-                                    navController.popBackStack()
-                                } catch (_: Exception) {
-                                    // ignore transient failure and re-enable button
+                                    // bug fixed by chitkarsh rathi: return cleanly from booking flow back to notifications or reservations
+                                    if (!navController.popBackStack(ShellRoutes.NOTIFICATIONS, inclusive = false)) {
+                                        if (!navController.popBackStack(NotificationRoutes.RESERVATION_LIST, inclusive = false)) {
+                                            navController.popBackStack()
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    // bug fixed by chitkarsh rathi: show user error message on failure
+                                    errorMessage = e.message ?: "Failed to confirm reservation. Please check your network connection."
                                 } finally {
                                     isSubmitting = false
                                 }
                             }
                         },
-                        enabled = isChecked && !isSubmitting,
+                        // bug fixed by chitkarsh rathi: button enabled only when campsite is loaded to avoid 0 price race condition
+                        enabled = isChecked && !isSubmitting && campsite != null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -416,8 +447,9 @@ fun ConfirmReservationScreen(
                         .padding(12.dp)
                         .testTag("confirm_reservation_error_banner")
                 ) {
+                    // bug fixed by chitkarsh rathi: replace force unwrap with safe string call
                     Text(
-                        text = errorMessage!!,
+                        text = errorMessage.orEmpty(),
                         color = Ember,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium

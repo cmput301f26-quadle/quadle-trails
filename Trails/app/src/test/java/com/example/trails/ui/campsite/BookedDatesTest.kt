@@ -125,4 +125,26 @@ class BookedDatesTest {
         assertEquals(emptySet<Long>(), vm.state.value.booked)
         job.cancel()
     }
+
+    // Past days the owner had marked available aren't shown as available or counted as open.
+    @Test
+    fun viewModel_pastAvailableDaysDropped() = runTest(dispatcher) {
+        val weekendSite = Campsite(
+            id = "ridge", ownerId = "owner", name = "Grande Cache Ridge",
+            availability = listOf(DateRange(dateOf(2027, 5, 1), dateOf(2027, 5, 2)), DateRange(dateOf(2027, 5, 22), dateOf(2027, 5, 23)))
+        )
+        val vm = BookedDatesViewModel(
+            initialCampsiteId = "ridge",
+            ownerId = "owner",
+            campsiteRepository = FakeCampsiteRepository(listOf(weekendSite)),
+            reservationRepository = FakeReservationRepository(emptyList()),
+            userRepository = FakeUserRepository(emptyList()),
+            today = { dayKey(2027, 5, 10) }
+        )
+        val job = launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(setOf(dayKey(2027, 5, 22), dayKey(2027, 5, 23)), vm.state.value.available)
+        assertEquals(2, vm.state.value.summary.openNights)
+        job.cancel()
+    }
 }

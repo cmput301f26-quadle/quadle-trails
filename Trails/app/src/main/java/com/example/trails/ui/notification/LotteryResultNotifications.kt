@@ -4,6 +4,7 @@
 // Outstanding issues: The notification is created the next time the user opens the app's Notifications
 //  tab after the draw, not at the moment of the draw; there are no system push notifications.
 // AI assistance: Used AI to help write the result wording rules and the send-once check.
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.notification
 
 import com.example.trails.data.model.Lottery
@@ -50,6 +51,8 @@ fun lotteryResultNotification(
     val multi = lottery.campsiteIds.size > 1
     val place = (if (multi) lottery.name else campsiteName).ifBlank { lottery.name }.ifBlank { "your lottery" }
     val block = lottery.name.ifBlank { place }
+    // bug fixed by chitkarsh rathi: attach lottery and campsite ids to win notifications for booking screen navigation
+    val firstCampsiteId = lottery.campsiteIds.firstOrNull().orEmpty()
     return when (entry.status) {
         WaitlistStatus.WON -> Notification(
             recipient = entry.userId,
@@ -58,7 +61,9 @@ fun lotteryResultNotification(
             else "$block\nYour next trip is one step closer. Select your dates to complete your booking.",
             timestamp = now,
             type = if (multi) NotificationType.LOTTERY_MULTI else NotificationType.LOTTERY_SINGLE,
-            related = null
+            related = null,
+            lotteryId = lottery.id,
+            campsiteId = firstCampsiteId
         )
         WaitlistStatus.LOST -> Notification(
             recipient = entry.userId,

@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
 // USER STORIES: 01.01.01, 01.01.02
 // PURPOSE: Filter rules for the entrant browse list. Plain Kotlin so it can be unit-tested.
@@ -17,7 +18,7 @@ import java.util.TimeZone
  * The same shape is used for the filters on the list and for the draft on the filters page.
  * A blank field means that filter is not applied.
  *
- * @property query keyword matched against the name, location, description, and tags.
+ * @property query keyword matched against the name, location, and tags.
  * @property location text matched against the campsite's location name.
  * @property guestsText minimum number of guests, as typed. Non-numeric text is ignored.
  * @property arriveMillis start of the date filter, or null when unset. UTC midnight from the date picker.
@@ -73,7 +74,7 @@ fun buildBrowseList(campsites: List<Campsite>, filters: BrowseFilters): List<Cam
 /**
  * Checks whether a campsite matches a keyword.
  *
- * The keyword is compared, ignoring case, with the name, location, description, and tags.
+ * The keyword is compared, ignoring case, with the name, location, and tags.
  *
  * @param campsite the campsite to test.
  * @param query the keyword, already trimmed. A blank keyword matches every campsite.
@@ -81,9 +82,9 @@ fun buildBrowseList(campsites: List<Campsite>, filters: BrowseFilters): List<Cam
  */
 fun matchesQuery(campsite: Campsite, query: String): Boolean {
     if (query.isEmpty()) return true
+    // bug fixed by chitkarsh rathi: match only name, location, and tags to prevent noisy false positives from descriptions or source links
     return campsite.name.contains(query, ignoreCase = true) ||
         campsite.locationName.contains(query, ignoreCase = true) ||
-        campsite.description.contains(query, ignoreCase = true) ||
         campsite.tags.any { it.contains(query, ignoreCase = true) }
 }
 
@@ -116,7 +117,8 @@ fun matchesGuests(campsite: Campsite, guests: Int?): Boolean {
 }
 
 /**
- * Checks whether a campsite is available on any day in the picked range.
+ * Checks whether a campsite is available on every day in the picked range, so the whole
+ * stay fits (a campsite open Dec 1–31 doesn't match Dec 1 – Jan 17).
  *
  * Both ends are included. If only one end is set, that single day is the whole range.
  * A campsite with no availability dates does not match a date filter.
@@ -134,7 +136,7 @@ fun matchesDates(campsite: Campsite, arriveMillis: Long?, leaveMillis: Long?): B
     val leave = leaveMillis?.let(::datePickerDayKey)
     val from = minOf(arrive ?: leave!!, leave ?: arrive!!)
     val to = maxOf(arrive ?: leave!!, leave ?: arrive!!)
-    return (from..to).any { it in open }
+    return (from..to).all { it in open }
 }
 
 /**
@@ -150,3 +152,17 @@ fun datePickerDayKey(millis: Long): Long {
     val utc = GregorianCalendar(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
     return dayKey(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH) + 1, utc.get(Calendar.DAY_OF_MONTH))
 }
+
+/**
+ * The check-in and check-out after the entrant taps [tapped] in the filters calendar.
+ * The first tap sets check-in; a tap on or after check-in sets check-out (same day means a
+ * one-day range); a tap before check-in, or once both are set, starts a new range.
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param start current check-in day key, or null.
+ * @param end current check-out day key, or null.
+ * @param tapped the day key tapped.
+ * @return the new check-in and check-out (check-out null while picking).
+ */
+fun nextBrowseRange(start: Long?, end: Long?, tapped: Long): Pair<Long?, Long?> =
+    if (start == null || end != null || tapped < start) tapped to null else start to tapped

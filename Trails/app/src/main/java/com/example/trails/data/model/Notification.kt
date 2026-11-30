@@ -3,6 +3,7 @@
 // OWNER: Aarav (aarav-kapoor-cs) — Notifications; first version by Kasey (kcstarlight7)
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help give every field a default so Firestore can read notifications back.
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.data.model
 
 import com.google.firebase.Timestamp
@@ -17,6 +18,8 @@ import com.google.firebase.Timestamp
  * @property timestamp when it was sent.
  * @property type what kind of notification it is; decides which card is shown.
  * @property related the reservation it is about, or null.
+ * @property lotteryId optional lottery id for win notifications.
+ * @property campsiteId optional campsite id for win notifications.
  */
 data class Notification(
     val recipient: String = "",
@@ -24,5 +27,10 @@ data class Notification(
     val content: String = "",
     val timestamp: Timestamp = Timestamp.now(),
     val type: NotificationType = NotificationType.OWNER_MESSAGE,
-    val related: Reservation? = null
+    val related: Reservation? = null,
+    // bug fixed by chitkarsh rathi: added lotteryid and campsiteid so win notifications link directly to booking
+    val lotteryId: String = "",
+    val campsiteId: String = "",
+    // bug fixed by chitkarsh rathi: added expired flag to mark when an invitation link has expired
+    val expired: Boolean = false
 )

@@ -1,0 +1,51 @@
+# bugs were fixed by chitkarsh rathi
+name: Generate and Update Dokka Documentation
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  build-and-commit-docs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate Dokka Documentation
+        working-directory: Trails
+        run: |
+          chmod +x gradlew
+          ./gradlew dokkaHtml --no-configuration-cache
+
+      # bug fixed by chitkarsh rathi: open or update a pull request instead of pushing directly to protected main
+      - name: Create Pull Request with updated docs
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "docs: auto-generate updated Dokka documentation [skip ci]"
+          title: "docs: update Dokka documentation"
+          body: "Automated PR updating generated Dokka documentation in `doc/dokka/` after changes on `main`."
+          branch: docs/dokka-update
+          base: main
+          add-paths: |
+            doc/dokka/
+          delete-branch: true

@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // UI Controller composable displaying winner booking details, calendar date selection, and decline action (MVVM pattern).
 // implements US 01.04.01, US 01.04.02, US 01.04.03
 // Outstanding issues: None
@@ -262,6 +263,25 @@ fun ReserveDatesContent(
                     color = Mist,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
+            }
+
+            // bug fixed by chitkarsh rathi: display error banner if invitation expired or loading error occurred
+            if (!state.errorMessage.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Ember.copy(alpha = 0.2f))
+                        .border(1.dp, Ember, RoundedCornerShape(8.dp))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = state.errorMessage,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
 
             // Booking Details Section

@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 // AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 // OWNER: Neaz (NeazMZ06) — Search & Discovery
 // USER STORIES: 01.01.01, 01.01.02
@@ -6,6 +7,7 @@
 package com.example.trails.ui.discovery
 
 import com.example.trails.data.fake.TestCampsites
+import com.example.trails.data.model.Campsite
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.GregorianCalendar
@@ -45,10 +47,29 @@ class BrowseUiStateTest {
         assertEquals(emptyList<String>(), buildBrowseList(all, BrowseFilters(query = "zzzz")).map { it.id })
     }
 
+    // bug fixed by chitkarsh rathi: verify location matching ignoring case and that descriptions or source links do not cause false positives
     @Test
-    fun query_matchesDescriptionIgnoringCase() {
-        val shown = buildBrowseList(all, BrowseFilters(query = "PADDLING"))
-        assertEquals(listOf(TestCampsites.HINTON_ID), shown.map { it.id })
+    fun query_matchesLocationIgnoringCase() {
+        val shown = buildBrowseList(all, BrowseFilters(query = "JASPER"))
+        assertEquals(listOf(TestCampsites.JASPER_ID), shown.map { it.id })
+    }
+
+    @Test
+    fun query_ignoresDescriptionAndSourceLinks() {
+        val twoJack = Campsite(
+            id = "site-two-jack",
+            name = "Two Jack Lakeside",
+            locationName = "Banff, AB",
+            description = "Lakeside site."
+        )
+        val otherWithLink = Campsite(
+            id = "site-other",
+            name = "Bow Valley Site",
+            locationName = "Kananaskis, AB",
+            description = "Source link: https://example.com/photo/two-jack and Two Jack reflection."
+        )
+        val shown = buildBrowseList(listOf(twoJack, otherWithLink), BrowseFilters(query = "two jack"))
+        assertEquals(listOf("site-two-jack"), shown.map { it.id })
     }
 
     @Test
@@ -154,4 +175,27 @@ class BrowseUiStateTest {
             clear()
             set(year, month - 1, day)
         }.timeInMillis
+
+    // First tap is check-in, a later tap is check-out, an earlier tap or a third tap starts over.
+    @Test
+    fun nextBrowseRange_picksCheckInThenCheckOut() {
+        val may8 = com.example.trails.ui.campsite.dayKey(2027, 5, 8)
+        val may9 = com.example.trails.ui.campsite.dayKey(2027, 5, 9)
+        val may3 = com.example.trails.ui.campsite.dayKey(2027, 5, 3)
+        assertEquals(may8 to null, nextBrowseRange(null, null, may8))
+        assertEquals(may8 to may9, nextBrowseRange(may8, null, may9))
+        assertEquals(may8 to may8, nextBrowseRange(may8, null, may8))
+        assertEquals(may3 to null, nextBrowseRange(may8, null, may3))
+        assertEquals(may3 to null, nextBrowseRange(may8, may9, may3))
+    }
+
+    // A range that runs past the campsite's open days doesn't match: the whole stay has to fit.
+    @Test
+    fun rangeRunningPastAvailability_isExcluded() {
+        val shown = buildBrowseList(
+            all,
+            BrowseFilters(arriveMillis = utcMidnight(2027, 5, 8), leaveMillis = utcMidnight(2027, 5, 12))
+        )
+        assertEquals(emptyList<String>(), shown.map { it.id })
+    }
 }

@@ -59,6 +59,7 @@ import java.util.Locale
  * @param hint footer text; null shows "N days open this month". A month with booked days
  *  always shows "N open · M booked (May 15–16)" instead, as in Figma.
  * @param bookedDays day keys taken by reservations, e.g. from [bookedDayKeys].
+ * @param today today's day key; days before it are past (greyed, not open). Replaceable in tests.
  */
 @Composable
 fun AvailabilityCalendar(
@@ -66,10 +67,12 @@ fun AvailabilityCalendar(
     modifier: Modifier = Modifier,
     onToggleDay: ((Long) -> Unit)? = null,
     hint: String? = null,
-    bookedDays: Set<Long> = emptySet()
+    bookedDays: Set<Long> = emptySet(),
+    today: Long = remember { todayKey() }
 ) {
-    val today = remember { todayKey() }
-    val first = remember { (availableDays + bookedDays).minOrNull()?.let(::monthOf) ?: monthOf(today) }
+    // Past days stay greyed even if they were marked available, and don't count as open.
+    val upcoming = remember(availableDays, today) { upcomingDays(availableDays, today) }
+    val first = remember { (upcoming + upcomingDays(bookedDays, today)).minOrNull()?.let(::monthOf) ?: monthOf(today) }
     var year by rememberSaveable { mutableIntStateOf(first.year) }
     var month by rememberSaveable { mutableIntStateOf(first.month) }
     val shown = CalendarMonth(year, month)
@@ -120,14 +123,14 @@ fun AvailabilityCalendar(
                             .padding(3.dp)
                     ) {
                         val key = week.getOrNull(i)
-                        if (key != null) DayCell(key, key in availableDays, key in bookedDays, today, onToggleDay)
+                        if (key != null) DayCell(key, key in upcoming, key in bookedDays, today, onToggleDay)
                     }
                 }
             }
         }
         val monthDays = cells.filterNotNull()
         val booked = monthDays.filter { it in bookedDays }
-        val openCount = monthDays.count { it in availableDays && it !in bookedDays }
+        val openCount = monthDays.count { it in upcoming && it !in bookedDays }
         val showHint = hint != null && booked.isEmpty()
         Text(
             when {

@@ -1,3 +1,4 @@
+// bugs were fixed by chitkarsh rathi
 package com.example.trails.ui.testing
 
 import android.app.Activity
@@ -13,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -20,18 +22,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trails.BuildConfig
 import com.example.trails.R
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Role
+import com.example.trails.data.testing.FirebaseTestSeeder
 import com.example.trails.ui.profile.IdentityGate
+import kotlinx.coroutines.launch
 
 /** Release launches directly; debug waits for an explicit testing role. */
 @Composable
@@ -93,6 +103,53 @@ fun TestingRoleDialog(state: TestingRoleState, onSelect: (Role) -> Unit, onThisD
                     enabled = !state.loading,
                     modifier = Modifier.fillMaxWidth().testTag("testing_role_DEVICE")
                 ) { Text(stringResource(R.string.testing_role_this_device)) }
+
+                // bug fixed by chitkarsh rathi: button to physically seed firebase with real test lotteries, campsites and winner notifications
+                var seedStatus by remember { mutableStateOf<String?>(null) }
+                var isSeeding by remember { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+
+                HorizontalDivider()
+                OutlinedButton(
+                    onClick = {
+                        isSeeding = true
+                        seedStatus = null
+                        scope.launch {
+                            val res = FirebaseTestSeeder.seedAll()
+                            isSeeding = false
+                            seedStatus = if (res.isSuccess) "Seeded Firebase successfully!" else "Error: ${res.exceptionOrNull()?.message}"
+                        }
+                    },
+                    enabled = !state.loading && !isSeeding,
+                    modifier = Modifier.fillMaxWidth().testTag("testing_role_SEED_FIREBASE")
+                ) {
+                    Text(if (isSeeding) "Processing..." else "Seed Firebase Test Lotteries & Winners")
+                }
+
+                // bug fixed by chitkarsh rathi: button to clear test data and return to default state
+                OutlinedButton(
+                    onClick = {
+                        isSeeding = true
+                        seedStatus = null
+                        scope.launch {
+                            val res = FirebaseTestSeeder.cleanAll()
+                            isSeeding = false
+                            seedStatus = if (res.isSuccess) "Reset Firebase successfully!" else "Error: ${res.exceptionOrNull()?.message}"
+                        }
+                    },
+                    enabled = !state.loading && !isSeeding,
+                    modifier = Modifier.fillMaxWidth().testTag("testing_role_CLEAR_FIREBASE")
+                ) {
+                    Text(if (isSeeding) "Processing..." else "Clear Test Data & Reset Firebase")
+                }
+                if (seedStatus != null) {
+                    Text(
+                        text = seedStatus!!,
+                        color = if (seedStatus!!.startsWith("Seeded") || seedStatus!!.startsWith("Reset")) Color(0xFF22C55E) else MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
+
                 if (state.loading) CircularProgressIndicator()
                 if (state.failed) {
                     Text(stringResource(R.string.testing_role_error), color = MaterialTheme.colorScheme.error)

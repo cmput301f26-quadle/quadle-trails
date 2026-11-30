@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-     USER STORIES: 01.13.01, 03.01.01, 03.02.01, 03.04.01, 03.05.01, 03.07.01, 03.09.01, 03.10.01, 03.08.01, 03.06.01, 03.03.01
+     USER STORIES: 01.13.01, 01.13.02, 03.01.01, 03.02.01, 03.04.01, 03.05.01, 03.07.01, 03.09.01, 03.10.01, 03.08.01, 03.06.01, 03.03.01
      PURPOSE: All user-facing text for the ui/admin screens.
      Outstanding issues: none.
      AI assistance: Used AI (Claude Code) to help write this file. -->
@@ -134,4 +134,8 @@
     <string name="rating_error">Couldn\'t save your rating. Please try again.</string>
     <!-- Shown on the user's own rating after an admin removed their review (US 03.10.01) -->
     <string name="rating_review_removed">Your review was removed for breaking the app policy.</string>
+    <!-- Campsite reviews list (US 01.13.02) -->
+    <string name="rating_reviews_empty">No reviews yet. Be the first to share your experience.</string>
+    <string name="rating_write_review">Write a review</string>
+    <string name="rating_review_you">You</string>
 </resources>

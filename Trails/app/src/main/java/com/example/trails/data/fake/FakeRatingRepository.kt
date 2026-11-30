@@ -2,7 +2,7 @@
 // USER STORIES: 01.13.01, 03.01.01, 03.09.01
 // PURPOSE: In-memory RatingRepository seeded from TestRatings.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.data.fake
 
 import com.example.trails.data.model.Rating
@@ -22,6 +22,15 @@ class FakeRatingRepository(initial: List<Rating> = TestRatings.all) : RatingRepo
 
     override fun observeForCampsite(campsiteId: String): Flow<List<Rating>> =
         ratings.map { list -> list.filter { it.campsiteId == campsiteId } }
+
+    /**
+     * The campsite's current ratings; never fails.
+     *
+     * @param campsiteId id of the campsite whose ratings to read.
+     * @return the ratings held in memory for that campsite.
+     */
+    override suspend fun getAllForCampsite(campsiteId: String): List<Rating> =
+        ratings.value.filter { it.campsiteId == campsiteId }
 
     override suspend fun getRating(campsiteId: String, userId: String): Rating? =
         ratings.value.find { it.campsiteId == campsiteId && it.userId == userId }
