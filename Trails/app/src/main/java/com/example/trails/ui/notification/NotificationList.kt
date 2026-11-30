@@ -472,9 +472,10 @@ class NotificationList {
 
         var campsite : Campsite? by remember { mutableStateOf(null) }
         LaunchedEffect(target.related) {
+            val campsiteId = target.related?.campsiteId ?: return@LaunchedEffect
             withTimeoutOrNull(10_000L.milliseconds) {
                 while (campsite == null) {
-                    campsite = AppContainer.campsiteRepository.getById(target.related?.campsiteId!!)
+                    campsite = AppContainer.campsiteRepository.getById(campsiteId)
                     delay(2_000L.milliseconds)
                 }
             }
@@ -599,11 +600,13 @@ class NotificationList {
                         shape = RoundedCornerShape(5.dp),
                         border = BorderStroke(1.dp, Color(0xFF1EB155)),
                         onClick = {
-                            ReservationList().saveCsv(
-                                context = context,
-                                target = target.related!!,
-                                campsiteName = campsite!!.name,
-                            )
+                            target.related?.let { related ->
+                                ReservationList().saveCsv(
+                                    context = context,
+                                    target = related,
+                                    campsiteName = campsite?.name ?: "Campsite",
+                                )
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer

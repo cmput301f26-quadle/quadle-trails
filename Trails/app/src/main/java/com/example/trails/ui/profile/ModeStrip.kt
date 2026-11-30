@@ -6,9 +6,11 @@
 package com.example.trails.ui.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,7 +77,7 @@ fun ModeStripContent(mode: Role, onSwitch: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .background(color.copy(alpha = 0.18f))
             .statusBarsPadding()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 36.dp)
             .padding(start = 16.dp, end = 4.dp)
             .testTag(ModeStripTags.STRIP),
         verticalAlignment = Alignment.CenterVertically
@@ -94,7 +96,11 @@ fun ModeStripContent(mode: Role, onSwitch: () -> Unit) {
             color = color,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onSwitch, modifier = Modifier.testTag(ModeStripTags.SWITCH)) {
+        TextButton(
+            onClick = onSwitch,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.height(36.dp).testTag(ModeStripTags.SWITCH)
+        ) {
             Text(stringResource(R.string.mode_strip_switch), color = color)
         }
     }

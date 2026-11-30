@@ -264,7 +264,31 @@ private fun WaitlistedContent(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "You declined this lottery invitation. The spot was released to another entrant.",
+                    text = "You declined this lottery invitation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Mist
+                )
+            }
+        }
+
+        WaitlistStatus.LOST -> {
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .background(NightSurface, RoundedCornerShape(8.dp))
+                    .border(1.dp, Mist, RoundedCornerShape(8.dp))
+                    .padding(12.dp)
+                    .testTag("lost_content")
+            ) {
+                Text(
+                    text = "NOT SELECTED",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Mist
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "You weren't drawn this time. If this campsite uses Rolling Lottery, you could still be picked.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Mist
                 )
@@ -288,7 +312,7 @@ private fun WaitlistedContent(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Your booking for this campsite is confirmed! View it under your profile.",
+                    text = "Your booking for this campsite is confirmed! View it in Bookings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Mist
                 )

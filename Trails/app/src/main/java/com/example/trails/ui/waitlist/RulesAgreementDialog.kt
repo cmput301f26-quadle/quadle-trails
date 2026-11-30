@@ -68,11 +68,13 @@ import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.ui.campsite.bookedDayKeys
 import com.example.trails.ui.campsite.dayKeyToTimestamp
 import com.example.trails.ui.campsite.formatStayDates
 import com.example.trails.ui.campsite.todayKey
 import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.discovery.DiscoveryRoutes
 import com.example.trails.ui.mascot.LocalMascotGuide
 import com.example.trails.ui.mascot.MascotTip
 import com.example.trails.ui.navigation.ShellRoutes
@@ -343,7 +345,9 @@ fun ConfirmReservationScreen(
                                     }
 
                                     val hasConflict = userReservations.any { existing ->
-                                        existing.status == ReservationStatus.ACTIVE &&
+                                        // a retry must not trip over the booking its first attempt saved
+                                        existing.id != reservationId &&
+                                            existing.status == ReservationStatus.ACTIVE &&
                                             existing.startDate != null &&
                                             existing.endDate != null &&
                                             maxOf(existing.startDate.seconds, startTimestamp.seconds) <= minOf(existing.endDate.seconds, endTimestamp.seconds)
@@ -352,6 +356,14 @@ fun ConfirmReservationScreen(
                                     if (hasConflict) {
                                         errorMessage = "You already have an active reservation for overlapping dates."
                                         isSubmitting = false
+                                        return@launch
+                                    }
+
+                                    // another winner may have booked these days since they were picked
+                                    val booked = reservationRepository.observeForCampsite(campsiteId).first()
+                                        .filter { it.id != reservationId }
+                                    if (bookedDayKeys(booked, campsiteId).any { it in startKey..endKey }) {
+                                        errorMessage = "Some of these dates were just booked. Go back and pick others."
                                         return@launch
                                     }
 
@@ -415,7 +427,10 @@ fun ConfirmReservationScreen(
                                     // bug fixed by chitkarsh rathi: return cleanly from booking flow back to notifications or reservations
                                     if (!navController.popBackStack(ShellRoutes.NOTIFICATIONS, inclusive = false)) {
                                         if (!navController.popBackStack(NotificationRoutes.RESERVATION_LIST, inclusive = false)) {
-                                            navController.popBackStack()
+                                            // from My lotteries: skip the date screens, which now say "expired"
+                                            if (!navController.popBackStack(DiscoveryRoutes.BROWSE, inclusive = false)) {
+                                                navController.popBackStack()
+                                            }
                                         }
                                     }
                                 } catch (e: Exception) {
