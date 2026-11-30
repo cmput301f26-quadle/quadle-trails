@@ -51,6 +51,16 @@ object RollingLotteryConstants {
 }
 
 /**
+ * Whether a campsite is enrolled in the Rolling Lottery, i.e. its tags include [RollingLotteryConstants.TAG].
+ * Only enrolled campsites auto-refill a declined win; others just mark the entry DECLINED.
+ *
+ * @param tags the campsite's tags; null is treated as no tags.
+ * @return true if the Rolling Lottery tag is present (case-insensitive).
+ */
+fun isRollingLottery(tags: List<String>?): Boolean =
+    tags.orEmpty().any { it.equals(RollingLotteryConstants.TAG, ignoreCase = true) }
+
+/**
  * Plug-and-play toggle component allowing campsite owners and lottery organizers
  * to enroll listings into the Rolling Lottery system.
  *

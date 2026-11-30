@@ -506,7 +506,19 @@ class WaitlistViewModelTest {
         waitlistRepo.save(winningEntry)
         waitlistRepo.save(waitingEntry)
 
-        viewModel.declineWin()
+        val vm = WaitlistViewModel(
+            lotteryId = lotteryId,
+            userId = currentUserId,
+            waitlistRepository = waitlistRepo,
+            userRepository = FakeUserRepository(),
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = FakeCampsiteRepository(
+                initial = listOf(Campsite(id = "campsite-1", tags = listOf(RollingLotteryConstants.TAG)))
+            )
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.declineWin()
         testDispatcher.scheduler.advanceUntilIdle()
 
         // current user is declined
@@ -516,6 +528,47 @@ class WaitlistViewModelTest {
         // next waiting entrant is promoted to WON
         val replacementEntry = waitlistRepo.getEntry(lotteryId, "waiting-entrant-42")
         assertEquals(WaitlistStatus.WON, replacementEntry?.status)
+    }
+
+    @Test
+    fun declineWin_withoutRollingTag_onlyDeclines(): Unit = kotlinx.coroutines.runBlocking {
+        val winningEntry = WaitlistEntry(
+            userId = currentUserId,
+            userName = "Chitkarsh",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WON,
+            rulesAccepted = true
+        )
+        val waitingEntry = WaitlistEntry(
+            userId = "waiting-entrant-42",
+            userName = "Morgan",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WAITING,
+            rulesAccepted = true
+        )
+        waitlistRepo.save(winningEntry)
+        waitlistRepo.save(waitingEntry)
+
+        val vm = WaitlistViewModel(
+            lotteryId = lotteryId,
+            userId = currentUserId,
+            waitlistRepository = waitlistRepo,
+            userRepository = FakeUserRepository(),
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = FakeCampsiteRepository(initial = listOf(Campsite(id = "campsite-1")))
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.declineWin()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // current user is declined
+        val userEntry = waitlistRepo.getEntry(lotteryId, currentUserId)
+        assertEquals(WaitlistStatus.DECLINED, userEntry?.status)
+
+        // campsite isn't tagged Rolling Lottery, so the waiting entrant stays WAITING
+        val replacementEntry = waitlistRepo.getEntry(lotteryId, "waiting-entrant-42")
+        assertEquals(WaitlistStatus.WAITING, replacementEntry?.status)
     }
 
     @Test

@@ -407,8 +407,15 @@ class WaitlistViewModel(
                     _errorMessage.value = "This campsite is not in a lottery right now."
                     return@launch
                 }
-                // declines invitation and automatically rolls spot to the next waiting entrant (Bonus: Rolling Lottery)
-                waitlistRepository.autoRollOnDecline(targetLotteryId, userId)
+                // declines invitation; Rolling Lottery campsites also roll the spot to the next waiting entrant
+                val campsite = _campsite.value
+                    ?: lotteryRepository.getById(targetLotteryId)?.campsiteIds?.firstOrNull()
+                        ?.let { campsiteRepository.getById(it) }
+                if (isRollingLottery(campsite?.tags)) {
+                    waitlistRepository.autoRollOnDecline(targetLotteryId, userId)
+                } else {
+                    waitlistRepository.updateStatus(targetLotteryId, userId, WaitlistStatus.DECLINED)
+                }
                 onSuccess()
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Failed to decline lottery invitation."

@@ -253,6 +253,9 @@ class ReserveDatesViewModelTest {
             rulesAccepted = true
         )
         waitlistRepo.save(nextWaiting)
+        campsiteRepo = FakeCampsiteRepository(
+            initial = listOf(sampleCampsite.copy(tags = listOf(RollingLotteryConstants.TAG)))
+        )
 
         val viewModel = createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -264,5 +267,28 @@ class ReserveDatesViewModelTest {
         assertEquals(WaitlistStatus.DECLINED, waitlistRepo.getEntry(lotteryId, userId)?.status)
         // next waiting entrant is rolled into WON
         assertEquals(WaitlistStatus.WON, waitlistRepo.getEntry(lotteryId, "next-in-line-entrant")?.status)
+    }
+
+    @Test
+    fun declineLottery_withoutRollingTag_onlyDeclines() = kotlinx.coroutines.runBlocking {
+        val nextWaiting = WaitlistEntry(
+            userId = "next-in-line-entrant",
+            lotteryId = lotteryId,
+            status = WaitlistStatus.WAITING,
+            joinedAt = Timestamp.now(),
+            rulesAccepted = true
+        )
+        waitlistRepo.save(nextWaiting)
+
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.declineLottery()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // user is declined
+        assertEquals(WaitlistStatus.DECLINED, waitlistRepo.getEntry(lotteryId, userId)?.status)
+        // campsite isn't tagged Rolling Lottery, so nobody is promoted
+        assertEquals(WaitlistStatus.WAITING, waitlistRepo.getEntry(lotteryId, "next-in-line-entrant")?.status)
     }
 }

@@ -255,15 +255,21 @@ class ReserveDatesViewModel(
     }
 
     /**
-     * Declines the won lottery invitation, setting entry status to DECLINED and automatically
-     * rolling the winning ticket to the next waiting entrant (Bonus: Rolling Lottery).
+     * Declines the won lottery invitation, setting entry status to DECLINED. If the campsite is
+     * enrolled in the Rolling Lottery, the winning ticket also rolls to the next waiting entrant.
      *
      * @param onSuccess optional callback invoked upon successful decline.
      */
     fun declineLottery(onSuccess: () -> Unit = {}) {
         viewModelScope.launch {
             try {
-                waitlistRepository.autoRollOnDecline(lotteryId, userId)
+                // only Rolling Lottery campsites auto-refill the declined spot
+                val campsite = _uiState.value.campsite ?: campsiteRepository.getById(campsiteId)
+                if (isRollingLottery(campsite?.tags)) {
+                    waitlistRepository.autoRollOnDecline(lotteryId, userId)
+                } else {
+                    waitlistRepository.updateStatus(lotteryId, userId, WaitlistStatus.DECLINED)
+                }
                 _uiState.update { it.copy(isDeclined = true) }
                 onSuccess()
             } catch (e: Exception) {
