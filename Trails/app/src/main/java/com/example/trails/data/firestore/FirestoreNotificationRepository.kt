@@ -2,7 +2,7 @@
 // OWNER: Aarav (aarav-kapoor-cs) — Notifications; first version by Kasey (kcstarlight7)
 // Outstanding issues: Not unit-tested (needs a live Firestore); the logic is tested through the fake.
 //  Notifications are shown in the app only; there are no system push notifications.
-// AI assistance: Used AI to help write the live query, the send-once write and the opt-out check.
+// AI assistance: Used AI to help write the live query, the send-once write, the opt-out check and the rule-safe queries.
 package com.example.trails.data.firestore
 
 import android.util.Log
@@ -124,7 +124,8 @@ class FirestoreNotificationRepository(
 
     /**
      * Checks if any notification for a given reservation exists.
-     * Used so duplicate notifications are not sent out.
+     * Used so duplicate notifications are not sent out. Filtered by recipient so the
+     * security rules allow it (users may only read their own notifications).
      *
      * @param related Reservation entry to check for.
      */
@@ -132,6 +133,7 @@ class FirestoreNotificationRepository(
         related: Reservation
     ): Boolean {
         return firestore.collection(Collections.NOTIFICATIONS)
+            .whereEqualTo("recipient", related.userId)
             .whereEqualTo("related", related)
             .limit(1)
             .get()
@@ -148,6 +150,7 @@ class FirestoreNotificationRepository(
         related: Reservation
     ): Boolean {
         return firestore.collection(Collections.NOTIFICATIONS)
+            .whereEqualTo("recipient", related.userId)
             .whereEqualTo("related", related)
             .whereEqualTo("status", "CANCELLED")
             .limit(1)
