@@ -84,7 +84,7 @@ Paths are relative to `Trails/app/src/main/java/com/example/trails/`.
 
 | Name | GitHub | Category | User stories | Files / folders |
 |---|---|---|---|---|
-| Neaz | NeazMZ06 | Search & Discovery | 01.01.01–01.01.05 | `ui/discovery/` |
+| Neaz | NeazMZ06 | Search & Discovery, QR codes & Messaging | 01.01.01–01.01.05, 02.02.01, 01.12.01, 02.12.01, 01.14.01, 03.12.01 | `ui/discovery/`, `ui/qr/`, `ui/messaging/`, `data/model/Message.kt`, Firestore `MessageRepository` |
 | Ibrahim | ibr2309 | Campsite Management | 02.01.01–02.01.04, 02.03.01 | `ui/campsite/`, Firestore `CampsiteRepository` |
 | Skanda | skandarajeev | Lottery Setup | 02.04.01–02.04.07 | `ui/lottery/`, Firestore `LotteryRepository` |
 | Chitkarsh | chitkarshrathi | Waitlist | 01.01.06, 01.02.01, 01.02.02, 02.09.01, 02.11.01 | `ui/waitlist/` (incl. `JoinLotterySection`, `RulesAgreementDialog`), Firestore `WaitlistRepository` |

@@ -2,6 +2,7 @@
 // USER STORIES: 02.12.01, 01.14.01, 03.12.01
 // PURPOSE: In-memory MessageRepository seeded from TestMessages, for unit tests and previews.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.data.fake
 
 import com.example.trails.data.firestore.sortedOldestFirst

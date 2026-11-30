@@ -2,6 +2,7 @@
 // USER STORIES: 02.12.01, 01.14.01, 03.12.01
 // PURPOSE: Firestore implementation of MessageRepository, backed by the top-level messages collection.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.data.firestore
 
 import android.util.Log

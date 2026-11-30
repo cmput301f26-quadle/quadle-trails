@@ -3,6 +3,7 @@
 // PURPOSE: Sample conversation between the sample owner and the sample camper about the
 //  Banff reservation, for previews and the fake repository.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.data.fake
 
 import com.example.trails.data.model.Message

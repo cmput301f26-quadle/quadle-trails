@@ -3,6 +3,7 @@
 // PURPOSE: Inside of the Messages tab: the user's conversations, then the guests an owner can
 //  message (US 02.12.01) or the owners a camper can message (US 01.14.01).
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import androidx.compose.foundation.background

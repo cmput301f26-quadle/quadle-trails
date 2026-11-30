@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OWNER: Neaz (NeazMZ06) — Messaging (US 02.12.01, 01.14.01) -->
+<!-- OWNER: Neaz (NeazMZ06) — Messaging (US 02.12.01, 01.14.01, 03.12.01) -->
 <resources>
     <!-- Messages tab -->
     <string name="messaging_section_conversations">Conversations</string>

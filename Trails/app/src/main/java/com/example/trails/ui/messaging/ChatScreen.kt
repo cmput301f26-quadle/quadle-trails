@@ -3,6 +3,7 @@
 // PURPOSE: The conversation between a campsite's owner and a camper. Both sides open this same
 //  screen; your messages are green on the right, theirs are on the left.
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.ui.messaging
 
 import androidx.compose.foundation.background

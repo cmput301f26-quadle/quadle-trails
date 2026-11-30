@@ -3,6 +3,7 @@
 // PURPOSE: Read and write access to owner–camper chat messages.
 //  Implemented by FirestoreMessageRepository (used by the app) and FakeMessageRepository (tests).
 // Outstanding issues: none.
+// AI assistance: used ai to understand and modify lines of codes to tailor to my requirements
 package com.example.trails.data.repository
 
 import com.example.trails.data.model.Message
