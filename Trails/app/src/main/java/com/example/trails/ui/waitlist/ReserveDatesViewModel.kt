@@ -21,6 +21,8 @@ import com.example.trails.ui.campsite.availabilityToDays
 import com.example.trails.ui.campsite.bookedDayKeys
 import com.example.trails.ui.campsite.openDayKeys
 import com.example.trails.ui.campsite.toDayKey
+import com.example.trails.ui.campsite.todayKey
+import com.example.trails.ui.campsite.upcomingDays
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,6 +87,7 @@ data class ReserveDatesUiState(
  * @param reservationRepository repository for existing reservation lookup.
  * @param waitlistRepository repository for updating entry statuses.
  * @param userRepository repository for retrieving entrant profile details.
+ * @param today today's day key; past days are never offered for booking. Replaceable in tests.
  */
 class ReserveDatesViewModel(
     private val lotteryId: String,
@@ -94,7 +97,8 @@ class ReserveDatesViewModel(
     private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     private val reservationRepository: ReservationRepository = AppContainer.reservationRepository,
     private val waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository,
-    private val userRepository: UserRepository = AppContainer.userRepository
+    private val userRepository: UserRepository = AppContainer.userRepository,
+    private val today: () -> Long = ::todayKey
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReserveDatesUiState())
@@ -137,7 +141,8 @@ class ReserveDatesViewModel(
                         isLoading = false,
                         lottery = lottery,
                         campsite = campsite,
-                        availableDays = effectiveAvailable,
+                        // past days can't be booked even if they were marked available
+                        availableDays = upcomingDays(effectiveAvailable, today()),
                         name = current.name.ifBlank { user?.name.orEmpty() },
                         email = current.email.ifBlank { user?.email.orEmpty() },
                         phone = current.phone.ifBlank { user?.phone.orEmpty() },

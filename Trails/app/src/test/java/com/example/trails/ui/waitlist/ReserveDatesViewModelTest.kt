@@ -242,4 +242,24 @@ class ReserveDatesViewModelTest {
         val entry = kotlinx.coroutines.runBlocking { waitlistRepo.getEntry(lotteryId, userId) }
         assertEquals(WaitlistStatus.DECLINED, entry?.status)
     }
+
+    @Test
+    fun init_pastDaysAreNotOffered() {
+        val viewModel = ReserveDatesViewModel(
+            lotteryId = lotteryId,
+            campsiteId = campsiteId,
+            userId = userId,
+            lotteryRepository = lotteryRepo,
+            campsiteRepository = campsiteRepo,
+            reservationRepository = reservationRepo,
+            waitlistRepository = waitlistRepo,
+            userRepository = userRepo,
+            today = { day3 }
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // day1 and day2 are already past, so only day3 and day4 can be booked
+        assertEquals(setOf(day3, day4), viewModel.uiState.value.availableDays)
+        assertEquals(setOf(day3, day4), viewModel.uiState.value.openDays)
+    }
 }
