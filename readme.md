@@ -1,98 +1,123 @@
-# Trails - Campsite Reservation System
+# Trails — Campsite Reservation System
 
-Created by Team QUADLE for CMPUT 301 (Fall 2026).
+Created by **Team QUADLE** for **CMPUT 301 (Fall 2026)**.
 
-Our project documentation, including the **Product Backlog**, **UI Mockups**, **Object-Oriented Analysis**, and **Meeting Logs**, is hosted entirely in our GitHub Wiki.
+**Trails** is an Android application (Kotlin, Jetpack Compose, Firebase) for fair, lottery-based campsite reservations across Alberta's National Parks.
 
-**[Click here to view the Trails Wiki](https://github.com/cmput301f26-quadle/quadle-trails/wiki)**
+- **[GitHub Wiki](https://github.com/cmput301f26-quadle/quadle-trails/wiki)** — Product Backlog, UI Mockups & Storyboards, CRC Cards, Project Part 1–4 summaries, Work Distribution, and Meeting Logs
+- **[Dokka API Documentation](https://github.com/cmput301f26-quadle/quadle-trails/tree/main/doc/dokka)** — Generated Kotlin KDoc HTML reference (`doc/dokka`)
+- **[UML Diagram](https://github.com/cmput301f26-quadle/quadle-trails/tree/main/doc)** — System class architecture (`doc/`)
 
-## How to run
+---
 
-1. Open the `Trails/` folder (not the repo root) in Android Studio.
-2. Let Gradle sync finish.
-3. Run the `app` configuration on an emulator or device running API 24 or higher.
+## Key Features
 
-The application id is `com.example.quadletrails` so it matches the Firebase project in `google-services.json`. The Kotlin package is `com.example.trails`.
+### Core Platform
+- **Campers (Entrants):** Passwordless Firebase anonymous sign-in, keyword/location/date/guest search & filtering, campsite QR code scanning, lottery waitlist enrollment with mandatory rules agreement, automated draw win/loss notifications (with opt-out toggle), single- and multi-site winning reservation booking, reservation management, policy-aware cancellation, CSV exports, owner-camper chat, and star ratings/reviews.
+- **Campsite Owners (Hosts):** Campsite listing & Firebase Storage photo uploads, interactive map pin picker (osmdroid + MapTiler), open-availability & red booked-dates calendars, printable/shareable QR codes, single- and multi-owner shared lotteries with automated draws, waitlist entrant inspection & broadcast notifications, and reservation review/rejection with guest messaging.
+- **Administrators:** Moderation dashboards for browsing/removing campsites, user profiles, uploaded images, ratings, and reviews; policy report review & owner removal; and full read-only notification and message logs. Multi-role users can switch seamlessly between Admin, Owner, and Camper modes (`US 03.11.01`).
 
-## Testing as different users
+### Bonus Features ("Wow Factor")
+- **CampMatch Recommendation Engine (`matcher/`):** Weighted compatibility engine (`40%` amenities/tags, `25%` lottery win odds, `20%` nightly budget, `15%` rating + party-size check), persistent preferences (`LocalPreferencesRepository`), Home **CampMatch** preferences modal & score sorting, colour-coded `MatchScoreBadge` pills on Home & multi-site selection cards, and one-tap `OwnerAmenitySuggestions` when listing campsites.
+- **Rolling Lottery (`ui/waitlist/`):** Configurable pre-booking cutoff days (`rollingCutoffDaysBeforeBooking`), 24-hour invite acceptance deadlines (`inviteExpiresAt`), fair random refills from `WAITING` (and fallback to `LOST` entrants) when winners decline or time out, `"Not picked yet"` standby notifications with a **Withdraw** action, `RollingLotteryBadge` indicators, and a second sample camper (`Alex`) for live end-to-end testing.
 
-Run the **debug** build to show **Choose your testing role** immediately on a fresh launch.
-Tap **Camper**, **Owner**, or **Admin** to enter as the corresponding sample user below.
-The selection survives rotation and backgrounding. To choose again, open
-**Settings → Change testing role**, which restarts the screen stack before showing the picker.
+---
 
-| User | Roles | Opens in |
-|---|---|---|
-| Priya Sharma | Camper | Camper (Browse) |
-| Daniel Whitehorse | Owner, Camper | Owner (Hosting) |
-| Morgan Lee | Admin, Owner, Camper | Admin (Admin home) |
+## Architecture & Data
 
-**Switch testing role (no code changes needed):**
-1. Tap the **Settings** tab (gear icon) → **Change testing role**.
-2. Tap **Camper**, **Owner**, or **Admin**.
-3. The app opens that role's home screen using its sample profile.
+- **Stack:** Kotlin, Jetpack Compose (Material 3), Coroutines/Flow, MVVM with a shared `AppContainer`, Navigation Compose, Coil, osmdroid, and `kotlin-csv-jvm`.
+- **Firebase & Persistence:** `AppContainer` wires live **Cloud Firestore**, **Firebase Anonymous Authentication**, and **Firebase Storage** repositories across all domains (users, campsites, images, lotteries, collaborations, waitlists, reservations, reservation contacts, ratings, reports, notifications, and messages). CampMatch preferences are persisted locally via `SharedPreferences` (`LocalPreferencesRepository`).
+- **Security Rules:** Firestore security rules are maintained in `doc/firestore.rules`.
 
-The older sample-user controls in Device profile are also restricted to debug builds.
+---
 
-**Switch mode (US 03.11.01):** as Morgan or Daniel, go to **Settings → Profile**, tap the mode pill at the top right (e.g. **Admin ▾**), pick a mode and tap **Switch to …**. Users only see the roles they hold, so Priya cannot switch.
+## How to Run & Build
 
-**Profile stories (US 01.07.03, 01.08.01, 01.09.01):** on **Settings → Profile**, edit name, email or phone and tap **Save Changes**, or tap **Delete Profile** and confirm. Device profile shows the masked device identifier.
+1. Open the **`Trails/`** folder (not the repository root) in Android Studio.
+2. Let Gradle sync finish (`compileSdk` / `targetSdk` `37`, `minSdk` `24`, Java `11`).
+3. Ensure Firebase config (`app/google-services.json`) is present; MapTiler tiles read `MAPTILER_KEY` from `gradle.properties` (or override it in `local.properties`).
+4. Run the `app` configuration on an emulator or physical device (API 24+).
 
-**Data:** users, campsites, lotteries, waitlists, reservations, notifications and messages are stored in Firestore, so profile changes are kept when the app restarts. Ratings and reports still use in-memory sample data. Users are identified by device with Firebase anonymous sign-in (US 01.09.01): release builds always use it, and the testing build offers it as **This device · Firebase sign-in** next to the sample users. Sample users are also signed in to Firebase in the background, so every session has `request.auth`.
+- **Application ID:** `com.example.quadletrails`
+- **Kotlin Package:** `com.example.trails`
 
-## Debug and release builds
+### Debug and Release Builds
 
-In Android Studio, open **Build Variants** and select **debug** for the `app` module,
-then press Run. Debug enables `BuildConfig.TESTING_TOOLS`, adds `-testing` to the
-version name, and shows the startup role picker and Settings shortcut.
+Run from `Trails/`:
 
-From the `Trails/` directory, with a device or emulator connected:
-```
+```bash
+# Install debug build (enables BuildConfig.TESTING_TOOLS and "-testing" version suffix)
 ./gradlew installDebug
-```
-Open Trails on the device after installation.
 
-Select **release** to build without the testing popup or sample-user controls.
-To create an unsigned release APK:
-```
+# Assemble release APK (disables TESTING_TOOLS; outputs to app/build/outputs/apk/release/)
 ./gradlew assembleRelease
+
+# Generate Dokka HTML API documentation (outputs to ../doc/dokka)
+./gradlew dokkaHtml
 ```
-The APK is under `app/build/outputs/apk/release/`. To install or distribute a release,
-use Android Studio's **Generate Signed App Bundle or APK** action and your release
-keystore; no release signing credentials are configured in this repository.
 
-Both variants currently use the same application ID and Firebase configuration.
-They are not separate installed apps or separate data environments. A differently
-signed release cannot replace a debug installation without uninstalling it first
-(which removes local app data).
+- **Debug (`testing` tools enabled):** Shows the startup role picker, multi-camper testing controls, and Firestore test seeder.
+- **Release (`TESTING_TOOLS = false`):** Launches straight into device-based Firebase anonymous authentication (`US 01.09.01`) without sample-user or seeder UI. Note that `release` in `app/build.gradle.kts` currently references the debug signing config for test distribution; sign with your release keystore via **Generate Signed App Bundle or APK** for production publishing.
 
-**Release identity:** a release build signs the device in with Firebase anonymous
-authentication and keeps its profile in Firestore. A new user starts as a camper and can
-become a host in the app; the Admin role is granted by the team in the Firebase console.
-Ratings and reports still use in-memory data in both variants, and Firestore is still in
-test mode: the `users` security rules are written in `doc/firestore-users.rules` but not published.
+---
 
-**Run the tests** (from the `Trails/` folder, with an emulator running for the second command):
-```
+## Testing as Different Users (Debug Build)
+
+Launching a fresh **debug** build opens **Choose your testing role**, letting you jump directly into any sample persona or sign in as the physical/emulated device:
+
+| Button | User | Roles | Opens In |
+|---|---|---|---|
+| **Camper · Priya** | Priya Sharma | Camper | Camper (`Browse`) |
+| **Camper 2 · Alex** | Alex Rivera | Camper | Camper (`Browse`) — for testing Rolling Lottery refills |
+| **Owner · Daniel** | Daniel Whitehorse | Owner, Camper | Owner (`Hosting`) |
+| **Admin · Morgan** | Morgan Lee | Admin, Owner, Camper | Admin (`AdminHome`) |
+| **This device · Firebase sign-in** | Device user | Camper *(or assigned roles)* | Anonymous Firebase device identity (`US 01.09.01`) |
+
+Sample sessions also sign in anonymously to Firebase in the background so Firestore security rules always see an authenticated `request.auth`.
+
+### In-App Firestore Test Seeder & Switching
+Inside the **Choose your testing role** dialog (accessible on launch or anytime via **Settings → Change testing role**):
+- Tap **Seed Firebase Test Lotteries & Winners** (`FirebaseTestSeeder.seedAll()`) to populate sample campsites (including Rolling Lottery enrollment), multi-site & single-site wins with 24-hour deadlines, and Alex's `"Not picked yet"` rolling standby notifications.
+- Tap **Clear Test Data & Reset Firebase** (`FirebaseTestSeeder.cleanAll()`) to wipe seeded test documents and reservations back to a clean baseline.
+- **Switch active mode (`US 03.11.01`):** As Morgan or Daniel, open **Settings → Profile** and tap the top-right mode pill (`Admin ▾` / `Owner ▾`) to switch roles.
+
+---
+
+## Running Automated Tests
+
+From the `Trails/` directory (with a connected device or emulator for `connectedDebugAndroidTest`):
+
+```bash
+# Run JVM unit tests (domain models, repositories, ViewModels, CampMatch, Rolling Lottery)
 ./gradlew testDebugUnitTest
+
+# Run Compose UI & Firebase instrumentation tests
 ./gradlew connectedDebugAndroidTest
 ```
 
-## Who owns what
+---
 
-Paths are relative to `Trails/app/src/main/java/com/example/trails/`.
+## Who Owns What
 
-| Name | GitHub | Category | User stories | Files / folders |
+Paths are relative to `Trails/app/src/main/java/com/example/trails/` (files marked `OWNER: shared` can be updated via reviewed PRs).
+
+### Core Stories (Part 3 & Part 4)
+| Name | GitHub | Area | User Stories | Key Files / Folders |
 |---|---|---|---|---|
-| Neaz | NeazMZ06 | Search & Discovery, QR codes & Messaging | 01.01.01–01.01.05, 02.02.01, 01.12.01, 02.12.01, 01.14.01, 03.12.01 | `ui/discovery/`, `ui/qr/`, `ui/messaging/`, `data/model/Message.kt`, Firestore `MessageRepository` |
-| Ibrahim | ibr2309 | Campsite Management | 02.01.01–02.01.04, 02.03.01 | `ui/campsite/`, Firestore `CampsiteRepository` |
-| Skanda | skandarajeev | Lottery Setup | 02.04.01–02.04.07 | `ui/lottery/`, Firestore `LotteryRepository` |
-| Chitkarsh | chitkarshrathi | Waitlist | 01.01.06, 01.02.01, 01.02.02, 02.09.01, 02.11.01 | `ui/waitlist/` (incl. `JoinLotterySection`, `RulesAgreementDialog`), Firestore `WaitlistRepository` |
-| Aarav | aarav-kapoor-cs | Identity, Profile & Roles | 01.07.03, 01.08.01, 01.09.01, 03.11.01 | `ui/profile/`, `data/fake/CurrentUser.kt`, Firestore `UserRepository` |
-| Zainab | zsaghir | Admin, Ratings & Policy | 01.11.01, 01.13.01, 03.04.01, 03.05.01 | `ui/admin/` (incl. `RatingSection`), Firestore `RatingRepository` |
+| Neaz | [NeazMZ06](https://github.com/NeazMZ06) | Search & Discovery, QR Codes & Messaging | `01.01.01–01.01.05`, `01.12.01`, `01.14.01`, `02.02.01`, `02.12.01`, `03.12.01` | `ui/discovery/`, `ui/qr/`, `ui/messaging/`, `data/model/Message.kt`, `FirestoreMessageRepository` |
+| Ibrahim | [ibr2309](https://github.com/ibr2309) | Campsite Management & Images | `01.08.02`, `02.01.01–02.01.04`, `02.03.01`, `02.06.01`, `02.07.01–02.07.03`, `02.08.01` | `ui/campsite/`, `ui/common/ImagePicker.kt`, `FirestoreCampsiteRepository`, `FirebaseImageRepository` |
+| Skanda | [skandarajeev](https://github.com/skandarajeev) | Lottery Setup & Automatic Draw | `02.04.01`, `02.04.03–02.04.08`, `02.05.01` | `ui/lottery/`, `FirestoreLotteryRepository`, `FirestoreLotteryCollaborationRepository` |
+| Chitkarsh | [chitkarshrathi](https://github.com/chitkarshrathi) | Waitlist, Multi-Site Booking & Wow Factor | `01.01.06`, `01.02.01`, `01.02.02`, `01.04.01–01.04.03`, `02.04.02`, `02.09.01`, `02.11.01` | `ui/waitlist/`, `matcher/`, `FirestoreWaitlistRepository`, `FirestoreReservationRepository`, `data/testing/FirebaseTestSeeder.kt` |
+| Aarav | [aarav-kapoor-cs](https://github.com/aarav-kapoor-cs) | Identity, Profile, Notifications & Security Rules | `01.03.01`, `01.03.02`, `01.07.03`, `01.08.01`, `01.09.01`, `01.10.01`, `02.10.01`, `02.10.02`, `03.11.01` | `ui/profile/`, `ui/notification/`, `ui/ownernotify/`, `data/device/DeviceIdProvider.kt`, `FirestoreUserRepository`, `FirestoreNotificationRepository`, `FirestoreSentNotificationRepository`, `doc/firestore.rules` |
+| Zainab | [zsaghir](https://github.com/zsaghir) | Admin Moderation, Ratings, Reviews & Policy | `01.11.01`, `01.13.01`, `01.13.02`, `03.01.01–03.10.01` | `ui/admin/`, `FirestoreRatingRepository`, `FirestoreReportRepository` |
+| Kasey | [kcstarlight7](https://github.com/kcstarlight7) | My Reservations | `01.05.01`, `01.05.02`, `01.06.01`, `01.06.02`, `01.07.01`, `01.07.02` | `ui/reservation/`, initial `ui/notification/` (`NotificationList`, `NotificationViewModel`, `Notification`) |
 
-Files marked OWNER: shared can be changed by anyone via a small PR reviewed by any teammate.
+### Wow Factor & Bug Fixes / Testing
+- **Wow Factor (CampMatch & Rolling Lottery):** Designed and implemented by **Chitkarsh** ([`matcher/`](https://github.com/cmput301f26-quadle/quadle-trails/tree/main/Trails/app/src/main/java/com/example/trails/matcher), `ui/waitlist/`, `ui/discovery/`, `ui/lottery/`, `ui/notification/`, `ui/testing/`, `FirestoreWaitlistRepository`), with **Ibrahim** assisting on bug fixes, code fixes, and merge conflict resolution.
+- **App-Wide Bug Fixes & Testing:** End-to-end bug fixes, integration wiring, security rules, Firestore seeding, and unit/UI testing across the app by **Chitkarsh**, **Ibrahim** (incl. `ReservationViewModel` keyed notifications & `RegistrationWindow`), **Aarav** (`doc/firestore.rules` & auth/notifications), **Zainab** (admin notification log visibility, review fixes & execution testing), and **Neaz** (waitlist/discovery/QR/messaging fixes & post-merge test runs).
 
-## AI usage
+---
 
-Files where AI helped are marked with an `// AI assistance:` line in their header.
+## AI Usage
+
+Files where AI tools assisted with implementation, refactoring, or documentation include an `// AI assistance:` (or equivalent header attribution) comment at the top of the file.
