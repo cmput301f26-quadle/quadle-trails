@@ -51,6 +51,7 @@
     <string name="lottery_campsites_heading">Which campsites are in this lottery?</string>
     <string name="lottery_campsites_hint">Pick one or more. Winners choose from these when they book.</string>
     <string name="lottery_campsites_required">Select at least one campsite to continue.</string>
+    <string name="lottery_campsites_required_own">Invited campsites join alongside yours. Pick at least one of your own to continue.</string>
     <string name="lottery_campsites_none">You have no campsites yet. Add one on the Campsites tab first.</string>
     <string name="lottery_campsite_location_guests">%1$s · Up to %2$d guests</string>
     <string name="lottery_campsite_taken">Already in %1$s</string>

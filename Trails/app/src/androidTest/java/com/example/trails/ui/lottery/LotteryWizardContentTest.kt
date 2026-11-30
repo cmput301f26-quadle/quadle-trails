@@ -95,6 +95,27 @@ class LotteryWizardContentTest {
         composeRule.onNodeWithTag(LotteryTags.PRIMARY_BUTTON).assertIsEnabled()
     }
 
+    // AI assistance: the next two tests were written in assistance with Claude AI by Anthropic.
+    // An owner with no campsites can't run a lottery, so other owners' sites aren't offered to invite.
+    @Test
+    fun campsites_noneOfYourOwn_hidesOtherOwnersAndSaysAddOne() {
+        val other = TestCampsites.all.first().copy(id = "other-site", name = "Someone else's site", ownerId = "other-owner")
+        show(state(LotteryStep.CAMPSITES, campsites = emptyList()).copy(otherCampsites = listOf(other)))
+        composeRule.onNodeWithText("You have no campsites yet. Add one on the Campsites tab first.").assertIsDisplayed()
+        composeRule.onNodeWithText("Other owners’ campsites").assertDoesNotExist()
+        composeRule.onNodeWithTag(LotteryTags.invite("other-site")).assertDoesNotExist()
+        composeRule.onNodeWithTag(LotteryTags.PRIMARY_BUTTON).assertIsNotEnabled()
+    }
+
+    // Ticking only invites keeps Next disabled, and the footer says a campsite of your own is needed.
+    @Test
+    fun campsites_onlyInvitesTicked_explainsOwnCampsiteNeeded() {
+        val other = TestCampsites.all.first().copy(id = "other-site", name = "Someone else's site", ownerId = "other-owner")
+        show(state(LotteryStep.CAMPSITES).copy(otherCampsites = listOf(other), inviteIds = setOf("other-site")))
+        composeRule.onNodeWithText("Invited campsites join alongside yours. Pick at least one of your own to continue.").assertIsDisplayed()
+        composeRule.onNodeWithTag(LotteryTags.PRIMARY_BUTTON).assertIsNotEnabled()
+    }
+
     @Test
     fun campsites_inAnotherLottery_saysWhereAndCantBePicked() {
         var toggled = false
