@@ -18,6 +18,7 @@
 //    users/{uid} document roles ["ENTRANT","ADMIN"] in the console.
 //  - An admin can clear someone's profile photo (remove images, US 03.03.01), and nothing else
 //    on their profile.
+//  - reservationContacts: only the guest and the campsite owner can read a booking's contact details.
 //  - Every other collection works as before for any signed-in user.
 
 rules_version = '2';
@@ -81,10 +82,27 @@ service cloud.firestore {
       allow delete: if isSelf() || (signedIn() && isSampleId(uid)) || isAdmin();
     }
 
+    // Guest contact details: only the guest who booked and the campsite's owner. Kept out of
+    // reservations, which every camper reads to see booked dates.
+    match /reservationContacts/{reservationId} {
+
+      function isParty(data) {
+        return data.userId == request.auth.uid || data.ownerId == request.auth.uid
+          || isSampleId(data.userId) || isSampleId(data.ownerId);
+      }
+
+      allow read: if signedIn() && (resource == null || isParty(resource.data));
+      allow create, update: if signedIn()
+        && (request.resource.data.userId == request.auth.uid || isSampleId(request.resource.data.userId))
+        && (resource == null || resource.data.userId == request.resource.data.userId);
+      allow delete: if signedIn()
+        && (resource == null || resource.data.userId == request.auth.uid || isSampleId(resource.data.userId));
+    }
+
     // Campsites, ratings, lotteries, entries, reservations, reports, messages, sentNotifications,
     // lotteryInvitations: unchanged from test mode, but sign-in is required and there is no end date.
     match /{collection}/{document=**} {
-      allow read, write: if signedIn() && !(collection in ['users', 'notifications']);
+      allow read, write: if signedIn() && !(collection in ['users', 'notifications', 'reservationContacts']);
     }
   }
 }

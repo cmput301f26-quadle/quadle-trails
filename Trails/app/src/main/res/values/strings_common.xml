@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared components in ui/common. -->
+<resources>
+    <string name="loading_campfire">Warming up…</string>
+    <string name="loading_ticket">Drawing the lottery…</string>
+    <string name="loading_compass">Finding campsites…</string>
+</resources>

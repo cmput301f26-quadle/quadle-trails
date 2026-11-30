@@ -5,11 +5,13 @@
 package com.example.trails.ui.profile
 
 import com.example.trails.data.fake.FakeLotteryRepository
+import com.example.trails.data.fake.FakeReservationContactRepository
 import com.example.trails.data.fake.FakeReservationRepository
 import com.example.trails.data.fake.FakeUserRepository
 import com.example.trails.data.fake.FakeWaitlistRepository
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.Reservation
+import com.example.trails.data.model.ReservationContact
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.data.model.WaitlistEntry
@@ -57,6 +59,7 @@ class ProfileViewModelTest {
     private lateinit var repo: FlakyUserRepository
     private lateinit var waitlist: FakeWaitlistRepository
     private lateinit var reservations: FakeReservationRepository
+    private lateinit var contacts: FakeReservationContactRepository
     private lateinit var viewModel: ProfileViewModel
     private var identityDeletions = 0
     private var newSessions = 0
@@ -97,6 +100,9 @@ class ProfileViewModelTest {
                 Reservation(id = "res-other", userId = "device-b", campsiteId = "campsite-banff-tunnel")
             )
         )
+        contacts = FakeReservationContactRepository(
+            listOf(ReservationContact("res-mine-1", userId = deviceId, name = "Priya"), ReservationContact("res-other", userId = "device-b"))
+        )
         viewModel = ProfileViewModel(
             repository = repo,
             deviceId = id,
@@ -104,7 +110,8 @@ class ProfileViewModelTest {
             waitlistRepository = waitlist,
             deleteIdentity = { identityDeletions++ },
             startNewSession = { newSessions++ },
-            reservations = { reservations }
+            reservations = { reservations },
+            contacts = { contacts }
         )
         val job = launch(testDispatcher) { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -461,6 +468,8 @@ class ProfileViewModelTest {
         assertNull(reservations.getById("res-mine-1"))
         assertNull(reservations.getById("res-mine-2"))
         assertNotNull(reservations.getById("res-other"))
+        assertNull(contacts.getById("res-mine-1"))
+        assertNotNull(contacts.getById("res-other"))
         job.cancel()
     }
 
@@ -513,14 +522,5 @@ class ProfileViewModelTest {
         assertTrue(viewModel.notificationUpdateFailed.value)
         assertEquals(false, repo.getById(deviceId)?.notificationsOptOut)
         job.cancel()
-    }
-
-    // US 01.09.01: the greeting can ask for a screen to open first
-
-    @Test
-    fun pendingRoute_isHandedOverOnce() {
-        ProfileRoutes.requestRoute(ProfileRoutes.PROFILE)
-        assertEquals(ProfileRoutes.PROFILE, ProfileRoutes.consumePendingRoute())
-        assertNull(ProfileRoutes.consumePendingRoute())
     }
 }

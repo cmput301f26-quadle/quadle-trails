@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -50,18 +49,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
+import com.example.trails.ui.common.CampsiteImage
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.TrailsTheme
 import java.text.SimpleDateFormat
@@ -116,7 +115,7 @@ fun OwnerReservationsContent(
     rejectedBanner: String? = null
 ) {
     if (state.isLoading) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TrailsLoading() }
         return
     }
     Column(modifier.fillMaxSize().testTag(ReservationsTags.SCREEN)) {
@@ -324,14 +323,12 @@ private fun ReservationCard(item: OwnerReservationItem, onViewDetails: (String) 
  * Written in assistance with Claude AI by Anthropic.
  */
 @Composable
-private fun CardPhoto(url: String?) {
-    val modifier = Modifier
+private fun CardPhoto(url: String?) = CampsiteImage(
+    url,
+    Modifier
         .size(64.dp)
         .clip(RoundedCornerShape(8.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant)
-    if (url.isNullOrBlank()) Box(modifier)
-    else AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
-}
+)
 
 /**
  * CONFIRMED (green), COMPLETED (grey), CANCELLED or REJECTED (red), as in Figma.

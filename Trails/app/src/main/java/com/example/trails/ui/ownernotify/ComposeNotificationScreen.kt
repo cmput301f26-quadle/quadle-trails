@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.SentRecipient
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.TrailsTheme
@@ -126,7 +126,7 @@ fun ComposeNotificationContent(
             actionTestTag = ComposeTags.HISTORY
         )
         when (state) {
-            ComposeUiState.Loading -> Centered { CircularProgressIndicator() }
+            ComposeUiState.Loading -> Centered { TrailsLoading() }
             ComposeUiState.NotFound -> Centered { Text(stringResource(R.string.notify_not_found), textAlign = TextAlign.Center) }
             is ComposeUiState.Error -> Centered {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

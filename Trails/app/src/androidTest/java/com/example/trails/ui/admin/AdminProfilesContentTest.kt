@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.example.trails.ui.profile.ProfileTags
 import com.example.trails.ui.theme.TrailsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -148,12 +149,12 @@ class AdminProfilesContentTest {
         composeRule.onNodeWithTag(AdminProfilesTags.SEARCH).assertDoesNotExist()
     }
 
-    // This checks that a user without a photo gets a circle with their initials instead.
+    // This checks that a user without a photo gets their mascot instead.
     @Test
-    fun noPhoto_showsInitials() {
+    fun noPhoto_showsTheMascot() {
         show(threeProfiles)
-        composeRule.onNodeWithText("PS").assertIsDisplayed()
-        composeRule.onNodeWithText("DW").assertIsDisplayed()
-        composeRule.onNodeWithText("ML").assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.mascot(priya.deviceId), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.mascot(daniel.deviceId), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.mascot(morgan.deviceId), useUnmergedTree = true).assertIsDisplayed()
     }
 }

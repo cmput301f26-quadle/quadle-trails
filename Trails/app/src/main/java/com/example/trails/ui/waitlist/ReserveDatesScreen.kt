@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +69,7 @@ import com.example.trails.ui.campsite.dayOfMonth
 import com.example.trails.ui.campsite.monthCells
 import com.example.trails.ui.campsite.monthOf
 import com.example.trails.ui.campsite.todayKey
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -81,6 +81,9 @@ import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
 import java.text.DateFormatSymbols
 import java.util.Locale
+
+/** Key of the date screen's ViewModel, which the confirmation screen reads the contact details from. */
+internal fun reserveDatesKey(lotteryId: String, campsiteId: String) = "reserve-dates-$lotteryId-$campsiteId"
 
 /**
  * Screen destination allowing a lottery winner to pick booking dates, party size,
@@ -98,7 +101,7 @@ fun ReserveDatesScreen(
     lotteryId: String,
     campsiteId: String,
     modifier: Modifier = Modifier,
-    viewModel: ReserveDatesViewModel = viewModel(key = "reserve-dates-$lotteryId-$campsiteId") {
+    viewModel: ReserveDatesViewModel = viewModel(key = reserveDatesKey(lotteryId, campsiteId)) {
         ReserveDatesViewModel(
             lotteryId = lotteryId,
             campsiteId = campsiteId,
@@ -130,10 +133,7 @@ fun ReserveDatesScreen(
                     lotteryId = lotteryId,
                     startDay = minDay,
                     endDay = maxDay,
-                    guests = state.guests,
-                    contactName = state.name,
-                    contactEmail = state.email,
-                    contactPhone = state.phone
+                    guests = state.guests
                 )
             )
         },
@@ -242,7 +242,7 @@ fun ReserveDatesContent(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = TrailGreen)
+                TrailsLoading()
             }
             return@Scaffold
         }

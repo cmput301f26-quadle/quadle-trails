@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -50,7 +48,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.TestCampsites
@@ -64,7 +61,11 @@ import com.example.trails.ui.campsite.CampsiteMap
 import com.example.trails.ui.campsite.formatCoordinates
 import com.example.trails.ui.campsite.formatDateRange
 import com.example.trails.ui.campsite.formatRating
+import com.example.trails.ui.common.CampsiteImage
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.TrailsTheme
+import com.example.trails.ui.waitlist.CampsiteAdvice
+import com.example.trails.ui.waitlist.CampsiteLotteryAction
 import com.example.trails.ui.waitlist.JoinLotterySection
 import com.example.trails.ui.waitlist.RollingLotteryBadge
 import com.example.trails.ui.waitlist.isRollingLottery
@@ -156,7 +157,7 @@ fun CampsiteDetailsContent(
         when (state) {
             CampsiteDetailsUiState.Loading ->
                 Box(inner.testTag(CampsiteDetailsTags.LOADING), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    TrailsLoading()
                 }
             CampsiteDetailsUiState.NotFound ->
                 Box(inner, contentAlignment = Alignment.Center) {
@@ -220,7 +221,7 @@ private fun DetailsBody(campsite: Campsite, campsiteId: String, navController: N
             .padding(horizontal = 24.dp, vertical = 8.dp)
             .testTag(CampsiteDetailsTags.CONTENT)
     ) {
-        Banner(campsite.imageUrl)
+        Banner(campsite)
         Spacer(Modifier.height(16.dp))
         Text(campsite.name, style = MaterialTheme.typography.headlineSmall)
         Text(
@@ -322,13 +323,10 @@ private fun DetailsBody(campsite: Campsite, campsiteId: String, navController: N
         Section(stringResource(R.string.discovery_section_cancellation)) { Body(campsite.cancellationPolicy) }
 
         Spacer(Modifier.height(24.dp))
+        CampsiteAdvice(campsite.copy(id = campsiteId))
         // No lottery means there is nothing to join. The section itself also checks.
         if (!campsite.activeLotteryId.isNullOrBlank()) {
-            JoinLotterySection(
-                navController = navController,
-                campsiteId = campsiteId,
-                knownLotteryId = campsite.activeLotteryId
-            )
+            CampsiteLotteryAction(navController, campsite.copy(id = campsiteId))
         }
         Spacer(Modifier.height(16.dp))
         // Owned by Zainab. Leave this call as it is.
@@ -338,28 +336,22 @@ private fun DetailsBody(campsite: Campsite, campsiteId: String, navController: N
 }
 
 /**
- * Wide promo photo, or a plain tile when the campsite has none.
+ * Wide promo photo, or a scene when the campsite has none.
  *
- * @param url the photo address, or null when the campsite has no photo.
+ * @param campsite whose photo to show.
  */
 @Composable
-private fun Banner(url: String?) {
-    val shape = RoundedCornerShape(12.dp)
-    val mod = Modifier
-        .fillMaxWidth()
-        .height(180.dp)
-        .clip(shape)
-        .border(1.dp, MaterialTheme.colorScheme.primary, shape)
-    if (url != null) {
-        AsyncImage(
-            model = url,
-            contentDescription = stringResource(R.string.discovery_photo_desc),
-            contentScale = ContentScale.Crop,
-            modifier = mod
-        )
-    } else {
-        Box(mod.background(MaterialTheme.colorScheme.surfaceContainer))
-    }
+private fun Banner(campsite: Campsite) {
+    CampsiteImage(
+        campsite.imageUrl,
+        contentDescription = stringResource(R.string.discovery_photo_desc),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+        bannerFor = campsite.id
+    )
 }
 
 /**

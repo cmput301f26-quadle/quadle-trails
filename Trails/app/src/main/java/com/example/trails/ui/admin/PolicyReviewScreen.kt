@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -56,6 +55,7 @@ import com.example.trails.data.fake.TestReports
 import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportTarget
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
@@ -134,7 +134,7 @@ fun PolicyReviewContent(
         ) {
             when (state) {
                 PolicyReviewUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.testTag(PolicyReviewTags.LOADING))
+                    TrailsLoading(Modifier.testTag(PolicyReviewTags.LOADING))
                 }
                 PolicyReviewUiState.NotFound -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(

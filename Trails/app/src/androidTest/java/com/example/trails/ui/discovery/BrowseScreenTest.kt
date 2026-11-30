@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
 import com.example.trails.data.fake.FakeCampsiteRepository
+import com.example.trails.data.fake.FakeLotteryRepository
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Role
@@ -49,7 +50,7 @@ class BrowseScreenTest {
     val composeRule = createComposeRule()
 
     private fun show(campsites: List<Campsite> = TestCampsites.all): BrowseViewModel {
-        val viewModel = BrowseViewModel(FakeCampsiteRepository(campsites))
+        val viewModel = BrowseViewModel(FakeCampsiteRepository(campsites), lotteryRepository = FakeLotteryRepository(emptyList()))
         composeRule.setContent {
             TrailsTheme {
                 BrowseScreen(navController = rememberNavController(), viewModel = viewModel)
@@ -76,7 +77,7 @@ class BrowseScreenTest {
             TrailsTheme {
                 BrowseScreen(
                     navController = rememberNavController(),
-                    viewModel = BrowseViewModel(FakeCampsiteRepository(TestCampsites.all)),
+                    viewModel = BrowseViewModel(FakeCampsiteRepository(TestCampsites.all), lotteryRepository = FakeLotteryRepository(emptyList())),
                     modePill = { ModePillChip(Role.ENTRANT, onClick = { taps++ }) }
                 )
             }
@@ -148,7 +149,7 @@ class BrowseScreenTest {
 
     @Test
     fun tapCampsite_opensItsDetailsRoute() {
-        val viewModel = BrowseViewModel(FakeCampsiteRepository(TestCampsites.all))
+        val viewModel = BrowseViewModel(FakeCampsiteRepository(TestCampsites.all), lotteryRepository = FakeLotteryRepository(emptyList()))
         composeRule.setContent {
             TrailsTheme {
                 val navController = rememberNavController()

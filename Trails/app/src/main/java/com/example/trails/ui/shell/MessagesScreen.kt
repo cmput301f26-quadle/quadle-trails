@@ -28,7 +28,7 @@ fun MessagesScreen(
 }
 
 /**
- * Stateless empty Messages UI: top bar, green chat icon, "No messages yet" and a hint.
+ * Stateless empty Messages UI: top bar, the goat, "No messages yet" and a hint.
  *
  * @param modifier modifier for the screen.
  */
@@ -36,7 +36,7 @@ fun MessagesScreen(
 fun MessagesContent(modifier: Modifier = Modifier) {
     ShellEmptyState(
         title = stringResource(R.string.shell_messages_title),
-        icon = R.drawable.ic_nav_messages,
+        image = R.drawable.crew_goat,
         message = stringResource(R.string.shell_messages_empty),
         hint = stringResource(R.string.shell_messages_empty_hint),
         screenTag = MessagesTags.SCREEN,

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -62,6 +61,7 @@ import com.example.trails.R
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.DateRange
 import com.example.trails.data.model.Reservation
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.TrailsTheme
 import java.text.SimpleDateFormat
@@ -125,7 +125,7 @@ fun BookedDatesContent(
     ) { padding ->
         val inner = Modifier.padding(padding).fillMaxSize()
         when {
-            state.isLoading -> Box(inner, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            state.isLoading -> Box(inner, contentAlignment = Alignment.Center) { TrailsLoading() }
             state.campsite == null -> Box(inner.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.booked_no_campsites), textAlign = TextAlign.Center)
             }
@@ -150,7 +150,7 @@ fun BookedDatesContent(
                     Spacer(Modifier.height(16.dp))
                     val selected = state.selectedReservation
                     if (selected != null && state.selectedDay != null) {
-                        SelectedBooking(state.selectedDay, selected, state.guestNames[selected.userId], onViewReservation)
+                        SelectedBooking(state.selectedDay, selected, state.guestNames[selected.id] ?: state.guestNames[selected.userId], onViewReservation)
                     } else {
                         MonthSummaryCard(state.summary)
                     }

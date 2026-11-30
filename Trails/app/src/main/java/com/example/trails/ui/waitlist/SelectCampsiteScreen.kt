@@ -48,11 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.matcher.ui.MatchScoreBadge
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -327,15 +327,7 @@ fun CampsiteSelectionCard(
                 .clip(RoundedCornerShape(8.dp))
                 .background(Forest)
         ) {
-            val image = campsite.imageUrl
-            if (!image.isNullOrBlank()) {
-                AsyncImage(
-                    model = image,
-                    contentDescription = campsite.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            CampsiteImage(campsite.imageUrl, Modifier.fillMaxSize(), contentDescription = campsite.name, bannerFor = campsite.id)
         }
 
         Spacer(modifier = Modifier.height(12.dp))

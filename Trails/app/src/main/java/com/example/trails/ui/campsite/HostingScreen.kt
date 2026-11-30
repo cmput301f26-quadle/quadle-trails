@@ -12,7 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -50,8 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,13 +55,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Role
+import com.example.trails.ui.common.CampsiteImage
+import com.example.trails.ui.common.TrailsEmpty
+import com.example.trails.ui.common.TrailsLoading
+import com.example.trails.ui.common.TrailsTab
+import com.example.trails.ui.common.TrailsTabs
 import com.example.trails.ui.lottery.MyLotteriesScreen
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.profile.ModePill
 import com.example.trails.ui.profile.ModePillChip
 import com.example.trails.ui.theme.TrailsTheme
@@ -100,6 +102,7 @@ fun HostingScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(HostingTab.CAMPSITES) }
+    ShowTip(MascotTip.HOSTING)
     HostingContent(
         state = state,
         onQueryChange = viewModel::onQueryChange,
@@ -249,36 +252,11 @@ private fun Avatar() {
  */
 @Composable
 private fun HostingTabs(selected: HostingTab, onSelect: (HostingTab) -> Unit) {
-    val outer = RoundedCornerShape(14.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(outer)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, outer)
-            .padding(5.dp)
-    ) {
-        HostingTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { onSelect(tab) }
-                    .testTag(HostingTags.tab(tab)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    stringResource(tab.label),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+    TrailsTabs(
+        tabs = HostingTab.entries.map { TrailsTab(stringResource(it.label), HostingTags.tab(it)) },
+        selected = selected.ordinal,
+        onSelect = { onSelect(HostingTab.entries[it]) }
+    )
 }
 
 /**
@@ -293,7 +271,7 @@ private fun CampsitesTab(
     onOpenCampsite: (String) -> Unit
 ) {
     if (state == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TrailsLoading() }
         return
     }
     Column {
@@ -388,17 +366,12 @@ private fun CampsiteCard(item: HostingItem, onClick: () -> Unit) {
  * Written in assistance with Claude AI by Anthropic.
  */
 @Composable
-private fun Thumbnail(url: String?) {
-    val shape = RoundedCornerShape(8.dp)
-    val mod = Modifier
+private fun Thumbnail(url: String?) = CampsiteImage(
+    url,
+    Modifier
         .size(64.dp)
-        .clip(shape)
-    if (url != null) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-    } else {
-        Box(mod.background(MaterialTheme.colorScheme.surfaceContainer))
-    }
-}
+        .clip(RoundedCornerShape(8.dp))
+)
 
 /**
  * Green "In lottery · <name>" when in a lottery, grey "Not in a lottery" otherwise.
@@ -428,7 +401,7 @@ private fun LotteryChip(lotteryName: String?) {
 @Composable
 private fun Message(text: String, tag: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, modifier = Modifier.testTag(tag))
+        TrailsEmpty(R.drawable.crew_beaver, text, titleTag = tag)
     }
 }
 

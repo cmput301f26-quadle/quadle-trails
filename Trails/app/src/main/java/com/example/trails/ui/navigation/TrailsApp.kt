@@ -13,12 +13,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -26,8 +32,15 @@ import androidx.navigation.compose.rememberNavController
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Role
+import com.example.trails.ui.discovery.DiscoveryRoutes
+import com.example.trails.ui.mascot.LocalMascotGuide
+import com.example.trails.ui.mascot.MascotGuide
+import com.example.trails.ui.mascot.MascotPopup
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.PrefsTipStore
 import com.example.trails.ui.notification.NotificationRoutes
-import com.example.trails.ui.profile.ProfileRoutes
+import com.example.trails.ui.profile.ModeStrip
+import com.example.trails.ui.profile.effectiveMode
 import kotlinx.coroutines.flow.map
 
 /**
@@ -36,39 +49,59 @@ import kotlinx.coroutines.flow.map
  */
 @Composable
 fun TrailsApp() {
-    val modeFlow = remember {
-        AppContainer.userRepository.observe(CurrentUser.id()).map { user -> user?.activeMode ?: Role.ENTRANT }
+    val sessionFlow = remember {
+        AppContainer.userRepository.observe(CurrentUser.id()).map { user ->
+            ShellSession(user?.let(::effectiveMode) ?: Role.ENTRANT, user?.notificationsOptOut == true)
+        }
     }
-    val mode by modeFlow.collectAsState(initial = null)
-    val current = mode
+    val session by sessionFlow.collectAsState(initial = null)
+    val current = session
     if (current == null) {
         // Don't build the NavHost yet: its start destination depends on the mode.
         Box(Modifier.fillMaxSize())
     } else {
-        TrailsShell(current)
+        TrailsShell(current.mode, current.muted)
     }
 }
 
+/** What the shell needs to know about the user: their mode, and whether notifications are off. */
+private data class ShellSession(val mode: Role, val muted: Boolean)
+
 /**
- * Scaffold with the bottom bar around the nav graph.
+ * Scaffold with the mode strip above and the bottom bar below the nav graph, and the
+ * mascot's advice in the bottom corner.
  *
  * @param mode the user's current mode; decides where the Home tab goes.
+ * @param muted true if the user turned notifications off.
  */
 @Composable
-private fun TrailsShell(mode: Role) {
+private fun TrailsShell(mode: Role, muted: Boolean) {
     // Fixed after the first mode arrives, so later mode changes don't rebuild the graph.
     val startDestination = rememberSaveable { homeRouteFor(mode) }
     val navController = rememberNavController()
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    // "Manage profile" / "App policy" on the greeting ask for a screen to open first (US 01.09.01).
-    LaunchedEffect(Unit) {
-        ProfileRoutes.consumePendingRoute()?.let { navController.navigate(it) { launchSingleTop = true } }
+    val context = LocalContext.current
+    val guide = remember { MascotGuide(PrefsTipStore(context, CurrentUser.id())) }
+    LaunchedEffect(route) {
+        if (route != DiscoveryRoutes.BROWSE && route != DiscoveryRoutes.CAMPSITE_DETAILS) guide.hideCampsiteAdvice()
+    }
+    var lastMode by remember { mutableStateOf(mode) }
+    LaunchedEffect(mode) {
+        if (mode == lastMode) return@LaunchedEffect
+        lastMode = mode
+        when (mode) {
+            Role.ENTRANT -> guide.announce(MascotTip.NOW_CAMPER)
+            Role.OWNER -> guide.announce(MascotTip.NOW_OWNER)
+            Role.ADMIN -> Unit // the strip says it; a mascot would be out of place
+        }
     }
 
     Scaffold(
+        topBar = { ModeStrip(mode, navController) },
         bottomBar = {
             BottomBarContent(
+                mode = mode,
                 selected = selectedTab(route),
                 onTabClick = { tab ->
                     // bug fixed by chitkarsh rathi: if on my reservations from notification, clicking notification icon pops back to notifications list
@@ -100,15 +133,15 @@ private fun TrailsShell(mode: Role) {
             )
         }
     ) { padding ->
-        AppNavGraph(
-            navController = navController,
-            startDestination = startDestination,
-            // consumeWindowInsets stops screens with their own Scaffold from adding
-            // the status-bar / bottom-bar space a second time.
-            modifier = Modifier
-                .padding(padding)
-                .consumeWindowInsets(padding)
-        )
+        // consumeWindowInsets stops screens with their own Scaffold from adding
+        // the status-bar / bottom-bar space a second time.
+        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            CompositionLocalProvider(LocalMascotGuide provides guide) {
+                AppNavGraph(navController = navController, startDestination = startDestination)
+            }
+            // Above the button that many screens keep at the bottom.
+            MascotPopup(guide, muted, Modifier.align(Alignment.BottomEnd).padding(start = 12.dp, end = 12.dp, bottom = 84.dp))
+        }
     }
 }
 

@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Trails" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Trails" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
+
+    <!-- Shown while the app starts, then replaced by Theme.Trails. -->
+    <style name="Theme.Trails.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/night</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.Trails</item>
+    </style>
 </resources>

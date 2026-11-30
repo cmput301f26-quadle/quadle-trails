@@ -45,6 +45,42 @@ interface UserRepository {
     suspend fun save(user: User)
 
     /**
+     * Signs up a device (US 01.09.01): stores [profile] unless the device already has a
+     * named one, so a double tap or a retry never overwrites anything. A stored profile
+     * without a name only gets the new name and mascot and keeps its roles and settings.
+     *
+     * The default reads the profile and writes it back; Firestore overrides it with a
+     * transaction.
+     *
+     * @param profile the new profile; its device id is the document id.
+     * @throws Exception if the write fails.
+     */
+    suspend fun signUp(profile: User) {
+        val existing = getById(profile.deviceId)
+        when {
+            existing == null -> save(profile)
+            existing.name.isBlank() ->
+                save(
+                    existing.copy(
+                        name = profile.name,
+                        generatedName = profile.generatedName,
+                        mascot = profile.mascot
+                    )
+                )
+        }
+    }
+
+    /**
+     * Whether the server holds a profile for this device. Unlike [observe], it never
+     * answers from the offline cache, where an unread profile looks like a missing one.
+     *
+     * @param deviceId the profile's device id.
+     * @return true if the profile exists, false if it certainly does not.
+     * @throws Exception if the server cannot be asked, for example offline.
+     */
+    suspend fun existsOnServer(deviceId: String): Boolean = getById(deviceId) != null
+
+    /**
      * Changes only the name, email and phone of an existing profile (US 01.07.03).
      * Every other field is left as stored.
      *

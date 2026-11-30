@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the Trails brand kit: the crew, frog. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="140dp"
+    android:viewportWidth="120"
+    android:viewportHeight="140">
+    <path
+        android:pathData="M28,127a14,6 0 1,0 28,0a14,6 0 1,0 -28,0Z"
+        android:fillColor="#16A34A" />
+    <path
+        android:pathData="M64,127a14,6 0 1,0 28,0a14,6 0 1,0 -28,0Z"
+        android:fillColor="#16A34A" />
+    <path
+        android:pathData="M26,46a16,16 0 1,0 32,0a16,16 0 1,0 -32,0Z"
+        android:fillColor="#22C55E" />
+    <path
+        android:pathData="M62,46a16,16 0 1,0 32,0a16,16 0 1,0 -32,0Z"
+        android:fillColor="#22C55E" />
+    <path
+        android:pathData="M58,48h4a36,36 0 0,1 36,36v8a36,36 0 0,1 -36,36h-4a36,36 0 0,1 -36,-36v-8a36,36 0 0,1 36,-36Z"
+        android:fillColor="#22C55E" />
+    <path
+        android:pathData="M38,108a22,15 0 1,0 44,0a22,15 0 1,0 -44,0Z"
+        android:fillColor="#BBF7D0" />
+    <path
+        android:pathData="M32,46a10,10 0 1,0 20,0a10,10 0 1,0 -20,0Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M68,46a10,10 0 1,0 20,0a10,10 0 1,0 -20,0Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M38,47.5a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#0B0F0C" />
+    <path
+        android:pathData="M74,47.5a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#0B0F0C" />
+    <path
+        android:pathData="M42 72 Q60 86 78 72"
+        android:strokeColor="#0B0F0C"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+</vector>

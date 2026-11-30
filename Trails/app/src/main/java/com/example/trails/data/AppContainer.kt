@@ -12,6 +12,7 @@ import com.example.trails.data.firestore.FirestoreNotificationRepository
 import com.example.trails.data.firestore.FirestoreMessageRepository
 import com.example.trails.data.firestore.FirestoreRatingRepository
 import com.example.trails.data.firestore.FirestoreReportRepository
+import com.example.trails.data.firestore.FirestoreReservationContactRepository
 import com.example.trails.data.firestore.FirestoreReservationRepository
 import com.example.trails.data.firestore.FirestoreUserRepository
 import com.example.trails.data.firestore.FirestoreWaitlistRepository
@@ -22,6 +23,7 @@ import com.example.trails.data.repository.NotificationRepository
 import com.example.trails.data.repository.MessageRepository
 import com.example.trails.data.repository.RatingRepository
 import com.example.trails.data.repository.ReportRepository
+import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
@@ -54,6 +56,9 @@ object AppContainer {
 
     // Reservation — Chitkarsh.
     val reservationRepository: ReservationRepository by lazy { FirestoreReservationRepository() }
+
+    // Booking contact details — shared.
+    val reservationContactRepository: ReservationContactRepository by lazy { FirestoreReservationContactRepository() }
 
     // Rating — Zainab (Firestore)
     val ratingRepository: RatingRepository by lazy { FirestoreRatingRepository() }

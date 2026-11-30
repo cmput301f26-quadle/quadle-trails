@@ -1,4 +1,4 @@
-// Intent tests for Welcome back, Device profile and Profile deleted (US 01.09.01, 01.08.01).
+// Intent tests for Device profile and Profile deleted (US 01.09.01, 01.08.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 package com.example.trails.ui.profile
@@ -33,76 +33,6 @@ class ProfileContentTest {
 
     private var taps = 0
 
-    // Welcome back
-
-    @Test
-    fun welcomeBack_greetsTheStoredName() {
-        composeRule.setContent {
-            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {}) }
-        }
-        composeRule.onNodeWithTag(ProfileTags.GREETING).assertTextContains("Alex Morgan", substring = true)
-        composeRule.onNodeWithText("Your camper profile is retained").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun welcomeBack_showsCapitalGreetingAndDeviceIdChip() {
-        composeRule.setContent {
-            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {}) }
-        }
-        composeRule.onNodeWithText("Welcome Back,").assertIsDisplayed()
-        composeRule.onNodeWithText("Quadle").assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.DEVICE_ID).performScrollTo().assertTextContains("QD-••••-7A2F", substring = true)
-    }
-
-    @Test
-    fun welcomeBack_showsTheModePill() {
-        composeRule.setContent {
-            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {}) }
-        }
-        composeRule.onNodeWithTag(ModePillTags.PILL).assertIsDisplayed()
-    }
-
-    @Test
-    fun welcomeBack_profileRowOpensDeviceProfile() {
-        composeRule.setContent {
-            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = { taps++ }) }
-        }
-        composeRule.onNodeWithTag(ProfileTags.PROFILE_ROW).performClick()
-        assertEquals(1, taps)
-    }
-
-    @Test
-    fun welcomeBack_continueExploring() {
-        composeRule.setContent {
-            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = { taps++ }, onOpenDeviceProfile = {}) }
-        }
-        composeRule.onNodeWithTag(ProfileTags.CONTINUE_EXPLORING).performScrollTo().performClick()
-        assertEquals(1, taps)
-    }
-
-    @Test
-    fun welcomeBack_sampleUserSwitcherReportsTheChosenUser() {
-        var chosen: String? = null
-        composeRule.setContent {
-            TrailsTheme {
-                WelcomeBackContent(
-                    alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {},
-                    onUseSampleUser = { chosen = it }
-                )
-            }
-        }
-        composeRule.onNodeWithTag(ProfileTags.sampleUser(TestUsers.ADMIN_ID)).performScrollTo().performClick()
-        assertEquals(TestUsers.ADMIN_ID, chosen)
-    }
-
-    @Test
-    fun welcomeBack_withoutSampleUsers_hidesTheSwitcher() {
-        composeRule.setContent {
-            TrailsTheme { WelcomeBackContent(alex, "QD-••••-7A2F", onContinue = {}, onOpenDeviceProfile = {}) }
-        }
-        composeRule.onNodeWithTag(ProfileTags.SAMPLE_USERS).assertDoesNotExist()
-    }
-
     // Device profile
 
     @Test
@@ -132,14 +62,36 @@ class ProfileContentTest {
         assertEquals(1, taps)
     }
 
+    @Test
+    fun deviceProfile_sampleUserSwitcherReportsTheChosenUser() {
+        var chosen: String? = null
+        composeRule.setContent {
+            TrailsTheme {
+                DeviceProfileContent(
+                    alex, "QD-••••-7A2F", onBack = {}, onManageProfile = {}, onPolicy = {},
+                    onUseSampleUser = { chosen = it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag(ProfileTags.sampleUser(TestUsers.ADMIN_ID)).performScrollTo().performClick()
+        assertEquals(TestUsers.ADMIN_ID, chosen)
+    }
+
+    @Test
+    fun deviceProfile_withoutSampleUsers_hidesTheSwitcher() {
+        composeRule.setContent {
+            TrailsTheme { DeviceProfileContent(alex, "QD-••••-7A2F", onBack = {}, onManageProfile = {}, onPolicy = {}) }
+        }
+        composeRule.onNodeWithTag(ProfileTags.SAMPLE_USERS).assertDoesNotExist()
+    }
+
     // Profile deleted and error
 
     @Test
-    fun deleted_showsBrowseAndSetUpNew() {
-        composeRule.setContent { TrailsTheme { ProfileDeletedContent(onBrowse = { taps++ }, onSetUpNew = {}) } }
+    fun deleted_offersStartAgain() {
+        composeRule.setContent { TrailsTheme { ProfileDeletedContent(onStartAgain = { taps++ }) } }
         composeRule.onNodeWithTag(ProfileTags.DELETED).assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.SET_UP_NEW).assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.BROWSE).performClick()
+        composeRule.onNodeWithTag(ProfileTags.START_AGAIN).performClick()
         assertEquals(1, taps)
     }
 

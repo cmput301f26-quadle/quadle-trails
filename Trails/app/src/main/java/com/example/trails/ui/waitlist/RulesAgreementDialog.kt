@@ -43,34 +43,38 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Collections
 import com.example.trails.data.model.Reservation
+import com.example.trails.data.model.ReservationContact
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.repository.CampsiteRepository
+import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.WaitlistRepository
 import com.example.trails.ui.campsite.dayKeyToTimestamp
 import com.example.trails.ui.campsite.formatStayDates
 import com.example.trails.ui.campsite.todayKey
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.LocalMascotGuide
+import com.example.trails.ui.mascot.MascotTip
 import com.example.trails.ui.navigation.ShellRoutes
 import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.notification.lotteryResultKey
@@ -250,9 +254,7 @@ private fun RuleRow(
  * @param startDayKey optional start date day key.
  * @param endDayKey optional end date day key.
  * @param guests party size for the reservation.
- * @param contactName optional entrant contact name.
- * @param contactEmail optional entrant contact email.
- * @param contactPhone optional entrant contact phone.
+ * @param contact who the owner should contact; null when the booking did not ask.
  * @param modifier optional [Modifier] for screen styling.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -264,14 +266,16 @@ fun ConfirmReservationScreen(
     startDayKey: Long? = null,
     endDayKey: Long? = null,
     guests: Int = 1,
-    contactName: String? = null,
-    contactEmail: String? = null,
-    contactPhone: String? = null,
+    contact: BookingContact? = null,
     modifier: Modifier = Modifier,
     campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     reservationRepository: ReservationRepository = AppContainer.reservationRepository,
-    waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository
+    waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository,
+    contactRepository: ReservationContactRepository = AppContainer.reservationContactRepository
 ) {
+    // One id for every attempt, so a retry never leaves a second set of contact details behind.
+    val guide = LocalMascotGuide.current
+    val reservationId = rememberSaveable { UUID.randomUUID().toString() }
     var isChecked by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -317,6 +321,10 @@ fun ConfirmReservationScreen(
                     Button(
                         onClick = {
                             if (isSubmitting) return@Button
+                            if (contact != null && !contact.isComplete) {
+                                errorMessage = "Your contact details are missing. Go back and fill them in."
+                                return@Button
+                            }
                             isSubmitting = true
                             coroutineScope.launch {
                                 try {
@@ -355,7 +363,7 @@ fun ConfirmReservationScreen(
 
                                     // create and persist confirmed reservation (story 02.11.01)
                                     val newReservation = Reservation(
-                                        id = UUID.randomUUID().toString(),
+                                        id = reservationId,
                                         userId = currentUserId,
                                         campsiteId = campsiteId,
                                         lotteryId = targetLotteryId,
@@ -368,7 +376,21 @@ fun ConfirmReservationScreen(
                                         createdAt = now,
                                         status = ReservationStatus.ACTIVE
                                     )
+                                    // Contact first: a confirmed booking always has someone to contact.
+                                    if (contact != null) {
+                                        contactRepository.save(
+                                            ReservationContact(
+                                                reservationId = reservationId,
+                                                userId = currentUserId,
+                                                ownerId = resolvedSite?.ownerId.orEmpty(),
+                                                name = contact.name.trim(),
+                                                email = contact.email.trim(),
+                                                phone = contact.phone.trim()
+                                            )
+                                        )
+                                    }
                                     reservationRepository.save(newReservation)
+                                    guide?.announce(MascotTip.BOOKED)
 
                                     // bug fixed by chitkarsh rathi: update waitlist status and expire invitation link in firestore
                                     if (!targetLotteryId.isNullOrBlank()) {
@@ -478,14 +500,7 @@ fun ConfirmReservationScreen(
                             .clip(RoundedCornerShape(6.dp))
                             .background(Forest)
                     ) {
-                        if (!imageUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = imageUrl,
-                                contentDescription = campsite?.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        CampsiteImage(imageUrl, Modifier.fillMaxSize(), contentDescription = campsite?.name)
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))

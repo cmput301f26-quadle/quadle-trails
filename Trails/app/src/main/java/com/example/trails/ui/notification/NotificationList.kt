@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -52,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
@@ -64,7 +62,9 @@ import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.model.formatRollingDateTime
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.lottery.millis
+import com.example.trails.ui.profile.rememberCamperGate
 import com.example.trails.ui.reservation.ReservationList
 import com.example.trails.ui.waitlist.WaitlistRoutes
 import com.google.firebase.Timestamp
@@ -117,6 +117,9 @@ class NotificationList {
                 .toSet()
         }
 
+        // Booking is a camper action, so an owner or admin is asked to switch first.
+        val asCamper = rememberCamperGate(navController)
+
         // bug fixed by chitkarsh rathi: render all notifications without collapsing identical titles or lottery ids
         Column(modifier = Modifier.fillMaxSize())
         {
@@ -150,9 +153,9 @@ class NotificationList {
                             if (!isExpired) {
                                 val targetCampsiteId = item.campsiteId.ifBlank { item.related?.campsiteId.orEmpty() }
                                 if (targetLotteryId.isNotBlank() && targetCampsiteId.isNotBlank()) {
-                                    navController.navigate(WaitlistRoutes.reserveDates(targetLotteryId, targetCampsiteId))
+                                    asCamper { navController.navigate(WaitlistRoutes.reserveDates(targetLotteryId, targetCampsiteId)) }
                                 } else if (targetLotteryId.isNotBlank()) {
-                                    navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
+                                    asCamper { navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId)) }
                                 } else {
                                     navController.navigate(NotificationRoutes.RESERVATION_LIST)
                                 }
@@ -168,7 +171,7 @@ class NotificationList {
                         onActionClick = {
                             if (!isExpired) {
                                 if (targetLotteryId.isNotBlank()) {
-                                    navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId))
+                                    asCamper { navController.navigate(WaitlistRoutes.selectCampsite(targetLotteryId)) }
                                 } else {
                                     navController.navigate(NotificationRoutes.RESERVATION_LIST)
                                 }
@@ -514,10 +517,9 @@ class NotificationList {
                         Column(
                             modifier = Modifier.padding(end = 12.dp)
                         ) {
-                            AsyncImage(
-                                model = campsite?.imageUrl,
+                            CampsiteImage(
+                                url = campsite?.imageUrl,
                                 contentDescription = "Image of the campsite",
-                                contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(64.dp)
                                     .clip(RoundedCornerShape(8.dp))

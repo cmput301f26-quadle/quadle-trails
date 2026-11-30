@@ -64,6 +64,8 @@ fun PolicyScreen(
  * @param onGuidelinesClick called when "Read camping guidelines" is tapped.
  * @param onBackToSettings called when "Back to settings" is tapped.
  * @param modifier modifier for the screen's root layout.
+ * @param fromSettings false when opened from Sign up: hides the Settings breadcrumb and
+ *  labels the last button "Back".
  */
 @Composable
 fun PolicyContent(
@@ -71,7 +73,8 @@ fun PolicyContent(
     onBack: () -> Unit,
     onGuidelinesClick: () -> Unit,
     onBackToSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fromSettings: Boolean = true
 ) {
     Scaffold(
         modifier = modifier,
@@ -92,11 +95,13 @@ fun PolicyContent(
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                stringResource(R.string.policy_breadcrumb),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (fromSettings) {
+                Text(
+                    stringResource(R.string.policy_breadcrumb),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 stringResource(R.string.policy_heading),
                 style = MaterialTheme.typography.headlineSmall,
@@ -127,7 +132,7 @@ fun PolicyContent(
                     .fillMaxWidth()
                     .testTag(PolicyTags.BACK_TO_SETTINGS)
             ) {
-                Text(stringResource(R.string.policy_back_to_settings))
+                Text(stringResource(if (fromSettings) R.string.policy_back_to_settings else R.string.policy_back))
             }
             Spacer(Modifier.height(8.dp))
         }

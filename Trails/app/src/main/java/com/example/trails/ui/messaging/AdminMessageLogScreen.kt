@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +45,7 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestMessages
 import com.example.trails.data.fake.TestUsers
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.TrailsTheme
 import java.util.Date
@@ -107,7 +107,7 @@ fun AdminMessageLogContent(
         )
         when (state) {
             AdminMessageLogUiState.Loading -> Centered(Modifier.weight(1f)) {
-                CircularProgressIndicator(Modifier.testTag(AdminMessageLogTags.LOADING))
+                TrailsLoading(Modifier.testTag(AdminMessageLogTags.LOADING))
             }
             AdminMessageLogUiState.NotAllowed -> Centered(Modifier.weight(1f)) {
                 Notice(stringResource(R.string.messaging_log_not_allowed), AdminMessageLogTags.NOT_ALLOWED)

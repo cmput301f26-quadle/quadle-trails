@@ -348,6 +348,12 @@ class WaitlistViewModel(
                     return@launch
                 }
                 val currentLottery = _lottery.value ?: lotteryRepository.getById(targetLotteryId)
+                // owners can't enter a lottery they run or share
+                val hostedCampsite = _campsite.value ?: campsiteId?.let { campsiteRepository.getById(it) }
+                if (isOwnLottery(userId, hostedCampsite, currentLottery)) {
+                    _errorMessage.value = "You host this campsite, so you can't enter its lottery."
+                    return@launch
+                }
                 // only join during the registration period; the draw ignores later joiners
                 when (registrationWindow(currentLottery, now())) {
                     RegistrationWindow.NOT_OPEN -> {

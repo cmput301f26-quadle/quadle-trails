@@ -20,7 +20,7 @@ import com.example.trails.data.model.ReservationStatus
  * @property available the campsite's available day keys.
  * @property booked day keys taken by active reservations.
  * @property reservations the campsite's active reservations.
- * @property guestNames device id to name, for the selected reservation.
+ * @property guestNames reservation id (name given when booking) or device id (profile) to name.
  * @property selectedDay the booked day the owner tapped, or null.
  */
 data class BookedDatesUiState(

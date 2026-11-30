@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -23,20 +25,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.model.Campsite
 import com.example.trails.matcher.ui.MatchScoreBadge
 import com.example.trails.ui.campsite.CampsiteFormFields
 import com.example.trails.ui.campsite.formatRating
+import com.example.trails.ui.common.CampsiteImage
+import com.example.trails.ui.lottery.formatDateTime
+import com.example.trails.ui.profile.AdminAmber
 import com.example.trails.ui.theme.TrailsTheme
+import com.google.firebase.Timestamp
 
 /**
  * Summary of one campsite: photo, name, location, capacity, price, rating, and amenities.
@@ -45,13 +49,15 @@ import com.example.trails.ui.theme.TrailsTheme
  * @param onClick called when the card is tapped.
  * @param modifier applied to the card.
  * @param matchScore optional CampMatch compatibility score (0-100) shown when preferences are set.
+ * @param registration whether its lottery can be joined; hidden when null.
  */
 @Composable
 fun CampsiteSummaryCard(
     campsite: Campsite,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    matchScore: Int? = null
+    matchScore: Int? = null,
+    registration: CampRegistration? = null
 ) {
     OutlinedCard(
         onClick = onClick,
@@ -65,7 +71,7 @@ fun CampsiteSummaryCard(
             .testTag(CampsiteSummaryCardTags.card(campsite.id))
     ) {
         Column {
-            Banner(campsite.imageUrl)
+            Banner(campsite)
             Column(Modifier.padding(12.dp)) {
                 // campmatch feature: display dynamic CampMatch score badge alongside campsite title when configured
                 Row(
@@ -82,6 +88,7 @@ fun CampsiteSummaryCard(
                         MatchScoreBadge(score = matchScore)
                     }
                 }
+                if (registration != null) RegistrationLine(registration)
                 Text(
                     stringResource(
                         R.string.discovery_card_location_guests,
@@ -145,29 +152,53 @@ fun CampsiteSummaryCard(
 }
 
 /**
- * Wide promo photo, or a plain tile when the campsite has none.
+ * Wide promo photo, or a scene when the campsite has none.
  *
- * @param url the photo address, or null when the campsite has no photo.
+ * @param campsite whose photo to show.
  */
 @Composable
-private fun Banner(url: String?) {
-    val mod = Modifier
-        .fillMaxWidth()
-        .height(160.dp)
-    if (url != null) {
-        AsyncImage(
-            model = url,
-            contentDescription = stringResource(R.string.discovery_photo_desc),
-            contentScale = ContentScale.Crop,
-            modifier = mod
-        )
-    } else {
-        Box(mod.background(MaterialTheme.colorScheme.surfaceContainer))
+private fun Banner(campsite: Campsite) {
+    CampsiteImage(
+        campsite.imageUrl,
+        contentDescription = stringResource(R.string.discovery_photo_desc),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp),
+        bannerFor = campsite.id
+    )
+}
+
+/** "Registration open · closes Jun 1, 09:00", with a dot; the words carry the meaning, not the color. */
+@Composable
+private fun RegistrationLine(registration: CampRegistration) {
+    fun date(time: Timestamp?) = time?.let { formatDateTime(it.toDate().time) }
+    val (text, color) = when (registration.status) {
+        CampRegistration.Status.OPEN ->
+            (date(registration.closes)?.let { stringResource(R.string.discovery_registration_open, it) }
+                ?: stringResource(R.string.discovery_registration_open_no_date)) to MaterialTheme.colorScheme.primary
+        CampRegistration.Status.NOT_OPEN ->
+            (date(registration.opens)?.let { stringResource(R.string.discovery_registration_soon, it) }
+                ?: stringResource(R.string.discovery_registration_soon_no_date)) to AdminAmber
+        CampRegistration.Status.CLOSED ->
+            (date(registration.closes)?.let { stringResource(R.string.discovery_registration_closed, it) }
+                ?: stringResource(R.string.discovery_registration_closed_no_date)) to MaterialTheme.colorScheme.error
+        CampRegistration.Status.NONE ->
+            stringResource(R.string.discovery_registration_none) to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        Modifier.padding(vertical = 4.dp).testTag(CampsiteSummaryCardTags.REGISTRATION),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).background(color, CircleShape))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
     }
 }
 
 /** Test tags for the summary card. */
 object CampsiteSummaryCardTags {
+    const val REGISTRATION = "discovery_card_registration"
+
     /**
      * Tag for one campsite card.
      *

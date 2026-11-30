@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import com.example.trails.R
 import com.example.trails.data.fake.TestMessages
 import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Message
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Night
@@ -128,7 +128,7 @@ fun ChatContent(
             backContentDescription = stringResource(R.string.messaging_back)
         )
         when (state) {
-            ChatUiState.Loading -> Centered(Modifier.weight(1f)) { CircularProgressIndicator() }
+            ChatUiState.Loading -> Centered(Modifier.weight(1f)) { TrailsLoading() }
             ChatUiState.NotFound -> Centered(Modifier.weight(1f)) {
                 Notice(stringResource(R.string.messaging_not_found), ChatTags.NOT_FOUND)
             }

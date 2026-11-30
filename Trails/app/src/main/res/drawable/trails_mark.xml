@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the Trails brand kit: logo mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M16,0h32a16,16 0 0,1 16,16v32a16,16 0 0,1 -16,16h-32a16,16 0 0,1 -16,-16v-32a16,16 0 0,1 16,-16Z"
+        android:fillColor="#22C55E" />
+    <path
+        android:pathData="M11 27 L21 17 L29 24 L38 14 L53 27"
+        android:strokeColor="#0B0F0C"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32 22 L32 52"
+        android:strokeColor="#0B0F0C"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+</vector>

@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -65,8 +64,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import coil3.compose.AsyncImage
 import com.example.trails.R
+import com.example.trails.ui.common.CampsiteImage
 
 /** Test tags used by UI tests to find elements on the lottery screens. */
 object LotteryTags {
@@ -394,16 +393,12 @@ internal fun StepButton(
 
 /** Rounded campsite photo, or a plain tile when the campsite has none. */
 @Composable
-internal fun CampsitePhoto(url: String?, size: Dp = 56.dp) {
-    val mod = Modifier
+internal fun CampsitePhoto(url: String?, size: Dp = 56.dp) = CampsiteImage(
+    url,
+    Modifier
         .size(size)
         .clip(RoundedCornerShape(8.dp))
-    if (!url.isNullOrBlank()) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-    } else {
-        Box(mod.background(LotteryColors.Line))
-    }
-}
+)
 
 /** A campsite in the picker: photo, name, subtitle and a round tick (Figma "Select · …"). */
 @Composable

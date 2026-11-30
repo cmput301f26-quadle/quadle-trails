@@ -11,6 +11,7 @@ import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.repository.CampsiteRepository
+import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,8 +21,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.stateIn
  * @param campsiteRepository where campsites are stored.
  * @param reservationRepository where reservations are stored.
  * @param userRepository where profiles are stored, for guest names.
+ * @param contactRepository where booking contact names are stored.
  * @param today returns today's day key; replaceable in tests.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,6 +47,7 @@ class OwnerReservationsViewModel(
     campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     reservationRepository: ReservationRepository = AppContainer.reservationRepository,
     userRepository: UserRepository = AppContainer.userRepository,
+    contactRepository: ReservationContactRepository = AppContainer.reservationContactRepository,
     private val today: () -> Long = ::todayKey
 ) : ViewModel() {
 
@@ -60,16 +66,23 @@ class OwnerReservationsViewModel(
 
     private val users = userRepository.observeAll().catch { emit(emptyList()) }
 
+    /** Reservation id to the name given when booking; empty if they can't be read. */
+    private val contactNames = flow { emitAll(contactRepository.observeForOwner(ownerId)) }
+        .map { list -> list.filter { it.name.isNotBlank() }.associate { it.reservationId to it.name } }
+        .catch { emit(emptyMap()) }
+
+    private val people = combine(users, contactNames) { profiles, names -> profiles to names }
+
     /** The screen state; starts loading. */
     val state: StateFlow<OwnerReservationsUiState> =
-        combine(campsites, reservations, users, filter, selectedCampsite) { sites, all, people, chip, siteId ->
+        combine(campsites, reservations, people, filter, selectedCampsite) { sites, all, (profiles, names), chip, siteId ->
             val day = today()
             OwnerReservationsUiState(
                 isLoading = false,
                 campsites = sites,
                 selectedCampsiteId = siteId,
                 filter = chip,
-                items = buildOwnerReservationItems(all, sites, people, chip, siteId, day),
+                items = buildOwnerReservationItems(all, sites, profiles, chip, siteId, day, names),
                 today = day
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OwnerReservationsUiState())

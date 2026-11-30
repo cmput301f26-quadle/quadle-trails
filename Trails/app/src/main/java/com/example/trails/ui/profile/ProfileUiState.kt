@@ -6,6 +6,7 @@ package com.example.trails.ui.profile
 
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.google.firebase.Timestamp
 
 /** Every situation the profile screens can be in. */
 sealed interface ProfileUiState {
@@ -35,13 +36,13 @@ sealed interface ProfileUiState {
 }
 
 /**
- * Whether this profile finished signing up: it has a name and an email. Older profiles
- * created without details count as not signed up, so the user is sent to Sign up.
+ * Whether this profile finished signing up: it has a name. Older profiles created
+ * without one count as not signed up, so the user is sent to Sign up.
  *
  * @param user the profile.
- * @return true when name and email are both filled in.
+ * @return true when the name is filled in.
  */
-fun isSignedUp(user: User): Boolean = user.name.isNotBlank() && user.email.isNotBlank()
+fun isSignedUp(user: User): Boolean = user.name.isNotBlank()
 
 /**
  * Picks the screen state from the latest profile. A missing or unfinished profile means
@@ -82,9 +83,6 @@ enum class ProfileFieldError {
     /** The name is empty. */
     NAME_REQUIRED,
 
-    /** The email is empty. */
-    EMAIL_REQUIRED,
-
     /** The email is not in the form name@domain.tld. */
     EMAIL_INVALID,
 
@@ -115,7 +113,7 @@ private const val PHONE_SYMBOLS = " -()+."
 /**
  * Checks a form before it is saved.
  *
- * Name and email are required. Phone is optional; when filled in it may contain
+ * Name is required. Email and phone are optional; when filled in a phone may contain
  * digits, spaces, dashes, brackets, dots and a leading "+", and must have 7 to 15
  * digits. 15 is the international maximum; no single country format is assumed.
  *
@@ -132,7 +130,7 @@ fun validateProfileForm(form: ProfileForm): ProfileFormErrors {
     return ProfileFormErrors(
         name = if (name.isEmpty()) ProfileFieldError.NAME_REQUIRED else null,
         email = when {
-            email.isEmpty() -> ProfileFieldError.EMAIL_REQUIRED
+            email.isEmpty() -> null
             !EMAIL_PATTERN.matches(email) -> ProfileFieldError.EMAIL_INVALID
             else -> null
         },
@@ -165,48 +163,20 @@ fun ProfileForm.trimmed(): ProfileForm =
  * as an entrant only; other roles are never granted from the app.
  *
  * @param deviceId the device the profile belongs to.
- * @param form the name, email and phone typed at sign up.
- * @param photoUrl the uploaded profile photo, or null.
+ * @param identity the made-up name and mascot.
+ * @param createdAt when the user signed up.
  * @return the profile to save.
  */
-fun newProfileFor(deviceId: String, form: ProfileForm = ProfileForm(), photoUrl: String? = null): User =
+fun newProfileFor(deviceId: String, identity: GeneratedIdentity, createdAt: Timestamp? = null): User =
     User(
         deviceId = deviceId,
-        name = form.name,
-        email = form.email,
-        phone = form.phone,
-        profileImageUrl = photoUrl,
+        name = identity.name,
         roles = listOf(Role.ENTRANT),
-        activeMode = Role.ENTRANT
+        activeMode = Role.ENTRANT,
+        createdAt = createdAt,
+        generatedName = identity.name,
+        mascot = identity.mascot.id
     )
-
-/**
- * The profile to save at sign up. An unfinished profile that already exists keeps its
- * roles, mode and settings and only gets the new details; otherwise a new camper profile
- * is made.
- *
- * @param existing the stored profile for this device, or null.
- * @param deviceId the device the profile belongs to.
- * @param form the trimmed name, email and phone.
- * @param photoUrl the uploaded photo, or null to keep the existing one.
- * @return the profile to save.
- */
-fun signUpProfile(existing: User?, deviceId: String, form: ProfileForm, photoUrl: String?): User =
-    existing?.copy(
-        name = form.name,
-        email = form.email,
-        phone = form.phone,
-        profileImageUrl = photoUrl ?: existing.profileImageUrl
-    ) ?: newProfileFor(deviceId, form, photoUrl)
-
-/**
- * Whether the Sign up button can be pressed: name and email are filled in.
- * Full validation still runs when it is pressed.
- *
- * @param form the values typed in.
- * @return true when both required fields have text.
- */
-fun canSubmitSignUp(form: ProfileForm): Boolean = form.name.isNotBlank() && form.email.isNotBlank()
 
 /**
  * The modes this user may switch between (US 03.11.01), in the order

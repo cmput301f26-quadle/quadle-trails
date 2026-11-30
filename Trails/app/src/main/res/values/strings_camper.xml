@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The camper home's tabs (ui/discovery) and My lotteries (ui/waitlist). -->
+<resources>
+    <string name="camper_tab_explore">Explore</string>
+    <string name="camper_tab_lotteries">My lotteries</string>
+    <string name="camper_tab_bookings">Bookings</string>
+    <string name="camper_lotteries_title">My lotteries</string>
+    <string name="camper_lotteries_subtitle">Lotteries you\'ve entered</string>
+    <string name="camper_bookings_title">My bookings</string>
+    <string name="camper_bookings_subtitle">Your upcoming and past stays</string>
+    <plurals name="camper_wins_to_claim">
+        <item quantity="one">%d win to claim</item>
+        <item quantity="other">%d wins to claim</item>
+    </plurals>
+
+    <string name="my_entries_filter_all">All</string>
+    <string name="my_entries_filter_waiting">Waiting</string>
+    <string name="my_entries_filter_won">Won</string>
+    <string name="my_entries_filter_past">Past</string>
+
+    <string name="my_entries_won">You won! Pick your dates.</string>
+    <string name="my_entries_waiting">You\'re in. Draw runs %1$s</string>
+    <string name="my_entries_waiting_no_date">You\'re in. The draw date isn\'t set yet.</string>
+    <string name="my_entries_drawing">Registration closed. Draw coming up.</string>
+    <string name="my_entries_booked">Booked. See your stay in Bookings.</string>
+    <string name="my_entries_not_selected">Not selected this time.</string>
+    <string name="my_entries_declined">You passed on this one.</string>
+
+    <string name="my_entries_badge_won">Won</string>
+    <string name="my_entries_badge_waiting">Waiting</string>
+    <string name="my_entries_badge_drawing">Draw pending</string>
+    <string name="my_entries_badge_booked">Booked</string>
+    <string name="my_entries_badge_not_selected">Not selected</string>
+    <string name="my_entries_badge_declined">Declined</string>
+    <string name="my_entries_list_separator">",\u0020"</string>
+    <plurals name="my_entries_guests">
+        <item quantity="one">%d guest</item>
+        <item quantity="other">%d guests</item>
+    </plurals>
+
+    <string name="my_entries_empty">No lotteries yet</string>
+    <string name="my_entries_empty_body">Join a campsite\'s lottery and it will show up here, with your result.</string>
+    <string name="my_entries_explore">Explore campsites</string>
+    <string name="my_entries_no_match">Nothing here yet.</string>
+    <string name="my_entries_error">Couldn\'t load your lotteries</string>
+    <string name="my_entries_error_body">Check your connection and try again.</string>
+    <string name="my_entries_retry">Try again</string>
+
+    <string name="discovery_closed_title">Registration closed</string>
+    <string name="discovery_closed_body">You can look around, but these lotteries can\'t be joined now.</string>
+    <string name="discovery_registration_open">Registration open · closes %1$s</string>
+    <string name="discovery_registration_open_no_date">Registration open</string>
+    <string name="discovery_registration_soon">Registration opens %1$s</string>
+    <string name="discovery_registration_soon_no_date">Registration not open yet</string>
+    <string name="discovery_registration_closed">Registration closed %1$s</string>
+    <string name="discovery_registration_closed_no_date">Registration closed</string>
+    <string name="discovery_registration_none">No lottery right now</string>
+</resources>

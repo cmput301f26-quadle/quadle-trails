@@ -122,3 +122,11 @@ fun formatDeviceId(deviceId: String): String {
     val tail = deviceId.filter { it.isLetterOrDigit() }.takeLast(4).uppercase()
     return if (tail.length == 4) "QD-••••-$tail" else "QD-••••-????"
 }
+
+/**
+ * The last four letters or digits of an id, to tell apart people who share a name.
+ *
+ * @param deviceId the full id.
+ * @return for example "7A2F"; shorter if the id is.
+ */
+fun deviceTag(deviceId: String): String = deviceId.filter { it.isLetterOrDigit() }.takeLast(4).uppercase()

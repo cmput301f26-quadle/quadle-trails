@@ -6,7 +6,6 @@
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -32,15 +30,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
+import com.example.trails.ui.common.CampsiteImage
+import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.fake.TestUsers
@@ -99,7 +97,7 @@ fun AdminCampsitesContent(
         ) {
             if (state == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.testTag(AdminCampsitesTags.LOADING))
+                    TrailsLoading(Modifier.testTag(AdminCampsitesTags.LOADING))
                 }
             } else {
                 CampsiteList(state, onQueryChange, onOpenCampsite)
@@ -185,16 +183,12 @@ private fun CampsiteCard(item: AdminCampsiteItem, onClick: () -> Unit) {
 
 /** 64dp rounded promo photo, or a plain dark tile when the campsite has none. */
 @Composable
-private fun Thumbnail(url: String?) {
-    val mod = Modifier
+private fun Thumbnail(url: String?) = CampsiteImage(
+    url,
+    Modifier
         .size(64.dp)
         .clip(RoundedCornerShape(8.dp))
-    if (url != null) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-    } else {
-        Box(mod.background(MaterialTheme.colorScheme.surfaceContainer))
-    }
-}
+)
 
 /** Centred message used for the empty and no-match states. */
 @Composable

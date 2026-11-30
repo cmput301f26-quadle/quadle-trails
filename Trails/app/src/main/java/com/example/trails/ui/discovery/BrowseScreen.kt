@@ -83,6 +83,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.ui.campsite.dayOfMonth
 import com.example.trails.ui.campsite.monthCells
 import com.example.trails.ui.campsite.monthLabel
@@ -97,7 +98,9 @@ import com.example.trails.matcher.data.InMemoryPreferencesRepository
 import com.example.trails.matcher.data.PreferencesRepository
 import com.example.trails.matcher.model.CamperPreferences
 import com.example.trails.matcher.model.CamperTagRegistry
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.LocalMascotGuide
 import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.profile.ModePill
 import com.example.trails.ui.qr.rememberCampsiteQrScanner
@@ -107,11 +110,16 @@ import com.example.trails.ui.theme.Moss
 import com.example.trails.ui.theme.Night
 import com.example.trails.ui.theme.NightSurface
 import com.example.trails.ui.theme.TrailGreen
+import com.example.trails.ui.waitlist.CampsiteAdvice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -135,13 +143,16 @@ private enum class BrowsePane { Search, Filters, Results, Preview }
  * @param viewModel supplies the list and records what the user types.
  * @param modePill the mode pill shown at the top right of the Browse header (US 03.11.01);
  *   tests can pass a plain chip so they don't need the profile ViewModel.
+ * @param tabs the camper home's tabs, shown under the Browse header but not on the filters,
+ *   results or preview pages.
  */
 @Composable
 fun BrowseScreen(
     navController: NavController,
     modifier: Modifier = Modifier,
     viewModel: BrowseViewModel? = null,
-    modePill: @Composable () -> Unit = { ModePill(navController) }
+    modePill: @Composable () -> Unit = { ModePill(navController) },
+    tabs: @Composable () -> Unit = {}
 ) {
     val appContext = LocalContext.current.applicationContext
     val resolvedViewModel: BrowseViewModel = viewModel ?: viewModel {
@@ -172,6 +183,11 @@ fun BrowseScreen(
         if (pane == BrowsePane.Preview && preview == null) pane = previewFrom
     }
 
+    val guide = LocalMascotGuide.current
+    LaunchedEffect(guide, pane) {
+        if (pane != BrowsePane.Preview) guide?.endCampsiteVisit()
+    }
+
     fun openFilters() {
         resolvedViewModel.beginFilters()
         calendarStart = state.filters.arriveMillis
@@ -198,15 +214,18 @@ fun BrowseScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             when (pane) {
-                BrowsePane.Search -> TrailsTopBar(
-                    title = stringResource(R.string.discovery_browse_title),
-                    subtitle = stringResource(R.string.discovery_search_hint),
-                    actions = {
-                        Box(Modifier.padding(end = 12.dp).testTag(BrowseTags.MODE_PILL)) {
-                            modePill()
+                BrowsePane.Search -> Column {
+                    TrailsTopBar(
+                        title = stringResource(R.string.discovery_browse_title),
+                        subtitle = stringResource(R.string.discovery_search_hint),
+                        actions = {
+                            Box(Modifier.padding(end = 12.dp).testTag(BrowseTags.MODE_PILL)) {
+                                modePill()
+                            }
                         }
-                    }
-                )
+                    )
+                    tabs()
+                }
                 BrowsePane.Filters -> TrailsTopBar(
                     title = stringResource(R.string.discovery_filters_title),
                     onBack = ::leaveFilters,
@@ -315,10 +334,12 @@ fun BrowseScreen(
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 24.dp, vertical = 12.dp)
                     ) {
+                        CampsiteAdvice(preview)
                         CampsiteSummaryCard(
                             campsite = preview,
                             onClick = {},
-                            matchScore = state.matchScores[preview.id]
+                            matchScore = state.matchScores[preview.id],
+                            registration = state.registrations[preview.id]
                         )
                     }
                 }
@@ -458,7 +479,7 @@ private fun SearchPane(
                     }
                 }
             },
-            empty = { Text(stringResource(R.string.discovery_no_match)) }
+            empty = { TrailsEmpty(R.drawable.crew_fox, stringResource(R.string.discovery_no_match), body = stringResource(R.string.discovery_no_match_help)) }
         )
     }
 }
@@ -635,26 +656,13 @@ private fun ResultsPane(
                 }
             },
             empty = {
-                Icon(
-                    Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.height(48.dp)
+                TrailsEmpty(
+                    image = R.drawable.crew_fox,
+                    title = stringResource(R.string.discovery_no_match),
+                    body = stringResource(R.string.discovery_no_match_help),
+                    action = stringResource(R.string.discovery_reset_all),
+                    onAction = onResetAll
                 )
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.discovery_no_match), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.discovery_no_match_help),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
-                )
-                Button(
-                    onClick = onResetAll,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(stringResource(R.string.discovery_reset_all))
-                }
             }
         )
     }
@@ -704,12 +712,34 @@ private fun CampsiteResults(
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
         item { header() }
-        items(state.shown, key = { it.id }) { campsite ->
+        val (closed, joinable) = state.shown.partition { state.registrations[it.id]?.isClosed == true }
+        items(joinable, key = { it.id }) { campsite ->
             CampsiteSummaryCard(
                 campsite = campsite,
                 onClick = { onOpenCampsite(campsite) },
-                matchScore = state.matchScores[campsite.id]
+                matchScore = state.matchScores[campsite.id],
+                registration = state.registrations[campsite.id]
             )
+        }
+        if (closed.isNotEmpty()) {
+            item(key = "closed-header") {
+                Column(Modifier.padding(top = 12.dp).testTag(BrowseTags.CLOSED_SECTION)) {
+                    Text(stringResource(R.string.discovery_closed_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.discovery_closed_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            items(closed, key = { it.id }) { campsite ->
+                CampsiteSummaryCard(
+                    campsite = campsite,
+                    onClick = { onOpenCampsite(campsite) },
+                    matchScore = state.matchScores[campsite.id],
+                    registration = state.registrations[campsite.id]
+                )
+            }
         }
         item { footer() }
     }
@@ -943,7 +973,8 @@ private fun BrowseFilters.hasDetailFilters(): Boolean =
  */
 class BrowseViewModel(
     campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
-    private val preferencesRepository: PreferencesRepository = InMemoryPreferencesRepository()
+    private val preferencesRepository: PreferencesRepository = InMemoryPreferencesRepository(),
+    lotteryRepository: LotteryRepository = AppContainer.lotteryRepository
 ) : ViewModel() {
     private val applied = MutableStateFlow(BrowseFilters())
     private val draft = MutableStateFlow(BrowseFilters())
@@ -954,8 +985,11 @@ class BrowseViewModel(
         campsiteRepository.observeAll(),
         applied,
         preferencesRepository.observePreferences(),
-        sortByCampMatch
-    ) { campsites, current, preferences, sortEnabled ->
+        sortByCampMatch,
+        // Campsites still list when lotteries can't be read; they just show no registration.
+        flow { emitAll(lotteryRepository.observeAll()) }.onStart { emit(emptyList()) }.catch { emit(emptyList()) }
+    ) { campsites, current, preferences, sortEnabled, lotteries ->
+        val lotteryById = lotteries.associateBy { it.id }
         val filtered = buildBrowseList(campsites, current)
         val hasPrefs = preferences.isConfigured
         val activeSort = hasPrefs && sortEnabled
@@ -968,7 +1002,8 @@ class BrowseViewModel(
             hasPreferences = hasPrefs,
             sortByCampMatch = activeSort,
             matchScores = scores,
-            preferences = preferences
+            preferences = preferences,
+            registrations = shown.associate { it.id to campRegistration(it, lotteryById[it.activeLotteryId]) }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BrowseUiState())
 
@@ -1092,6 +1127,7 @@ class BrowseViewModel(
  */
 object BrowseTags {
     const val LIST = "discovery_list"
+    const val CLOSED_SECTION = "discovery_closed_section"
     const val SEARCH = "discovery_search"
     const val LOCATION = "discovery_location"
     const val GUESTS = "discovery_guests"

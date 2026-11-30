@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the Trails brand kit: the crew, goat. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="140dp"
+    android:viewportWidth="120"
+    android:viewportHeight="140">
+    <path
+        android:pathData="M46 32 Q38 12 52 6"
+        android:strokeColor="#6B7280"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M74 32 Q82 12 68 6"
+        android:strokeColor="#6B7280"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M35,128a11,6 0 1,0 22,0a11,6 0 1,0 -22,0Z"
+        android:fillColor="#374151" />
+    <path
+        android:pathData="M63,128a11,6 0 1,0 22,0a11,6 0 1,0 -22,0Z"
+        android:fillColor="#374151" />
+    <group
+        android:pivotX="27"
+        android:pivotY="46"
+        android:rotation="-25">
+        <path
+            android:pathData="M17,46a10,5 0 1,0 20,0a10,5 0 1,0 -20,0Z"
+            android:fillColor="#E5E7EB" />
+    </group>
+    <group
+        android:pivotX="93"
+        android:pivotY="46"
+        android:rotation="25">
+        <path
+            android:pathData="M83,46a10,5 0 1,0 20,0a10,5 0 1,0 -20,0Z"
+            android:fillColor="#E5E7EB" />
+    </group>
+    <path
+        android:pathData="M60,26h0a32,32 0 0,1 32,32v38a32,32 0 0,1 -32,32h-0a32,32 0 0,1 -32,-32v-38a32,32 0 0,1 32,-32Z"
+        android:fillColor="#F3F4F6" />
+    <path
+        android:pathData="M47 98 L73 98 L60 109 Z"
+        android:fillColor="#22C55E" />
+    <path
+        android:pathData="M43,54a7,8.5 0 1,0 14,0a7,8.5 0 1,0 -14,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#D1D5DB"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M63,54a7,8.5 0 1,0 14,0a7,8.5 0 1,0 -14,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#D1D5DB"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M46.8,55.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z"
+        android:fillColor="#0B0F0C" />
+    <path
+        android:pathData="M66.8,55.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z"
+        android:fillColor="#0B0F0C" />
+    <path
+        android:pathData="M55,72a5,3.2 0 1,0 10,0a5,3.2 0 1,0 -10,0Z"
+        android:fillColor="#9CA3AF" />
+    <path
+        android:pathData="M53 82 Q60 100 67 82 Z"
+        android:fillColor="#D1D5DB" />
+</vector>

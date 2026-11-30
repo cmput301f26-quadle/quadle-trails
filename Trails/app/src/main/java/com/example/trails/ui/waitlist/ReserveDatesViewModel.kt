@@ -17,6 +17,7 @@ import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.model.formatRollingDateTime
+import com.example.trails.data.model.hasGeneratedName
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.ReservationRepository
@@ -166,7 +167,8 @@ class ReserveDatesViewModel(
                         campsite = campsite,
                         // past days can't be booked even if they were marked available
                         availableDays = upcomingDays(effectiveAvailable, today()),
-                        name = current.name.ifBlank { user?.name.orEmpty() },
+                        // a made-up name is not who the owner should expect
+                        name = current.name.ifBlank { user?.takeUnless { it.hasGeneratedName() }?.name.orEmpty() },
                         email = current.email.ifBlank { user?.email.orEmpty() },
                         phone = current.phone.ifBlank { user?.phone.orEmpty() },
                         guests = initialGuests,
