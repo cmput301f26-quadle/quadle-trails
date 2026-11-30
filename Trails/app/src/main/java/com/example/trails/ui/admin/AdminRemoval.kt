@@ -112,7 +112,8 @@ class AdminRemoval(
                 }
                 lotteryRepository.delete(lottery.id)
             } else {
-                lotteryRepository.save(lottery.copy(campsiteIds = lottery.campsiteIds - campsiteId))
+                // not save(): that's the owner's edit and refuses locked or drawn lotteries
+                lotteryRepository.removeCampsite(lottery.id, campsiteId)
             }
         }
         ratingRepository.deleteForCampsite(campsiteId)
