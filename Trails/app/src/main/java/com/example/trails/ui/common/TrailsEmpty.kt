@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.dp
  * A character, a title, an optional line and an optional button. Centre it in the space
  * it should fill.
  *
- * @param image the character; the brand kit says which belongs to each area.
+ * @param image the character; the brand kit says which belongs to each area. Null on
+ *  serious screens, where a character would be out of place.
  * @param title what is (not) here.
  * @param modifier modifier for the column.
  * @param body a muted line under [title].
@@ -39,7 +40,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun TrailsEmpty(
-    @DrawableRes image: Int,
+    @DrawableRes image: Int?,
     title: String,
     modifier: Modifier = Modifier,
     body: String? = null,
@@ -53,7 +54,9 @@ fun TrailsEmpty(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(painterResource(image), contentDescription = null, modifier = Modifier.size(width = 96.dp, height = 112.dp))
+        if (image != null) {
+            Image(painterResource(image), contentDescription = null, modifier = Modifier.size(width = 96.dp, height = 112.dp))
+        }
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,

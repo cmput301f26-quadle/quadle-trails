@@ -3,6 +3,10 @@
 <resources>
     <string name="tip_browse">Looking for a spot? Search here, or scan a campsite\'s QR code.</string>
     <string name="tip_campsite_lottery">Join the lottery for a fair chance. Joining isn\'t a booking.</string>
+    <string name="tip_campsite_soon">Registration isn\'t open yet. The date is on the campsite\'s card.</string>
+    <string name="tip_campsite_closed">Registration has closed here. Try a campsite that\'s still open.</string>
+    <string name="tip_campsite_joined">You\'re in this lottery! Track it in My lotteries.</string>
+    <string name="tip_campsite_no_lottery">No lottery here right now. Have a look around, or try another spot.</string>
     <string name="tip_joined">You\'re in! I\'ll let you know when winners are drawn.</string>
     <string name="tip_joined_muted">You\'re in! Your notifications are off, so check back after the draw.</string>
     <string name="tip_my_lotteries">Every lottery you join waits here, wins first.</string>
@@ -15,11 +19,14 @@
     <string name="tip_entrants">Everyone who entered is here. You can message them all at once.</string>
     <string name="tip_now_camper">You\'re exploring as a camper now.</string>
     <string name="tip_now_owner">You\'re hosting now. Your camper side is one switch away.</string>
+    <string name="tip_booked">Booked! You\'ll find it in Bookings.</string>
     <string name="tip_tap_to_close">Tap to close</string>
     <string name="tip_dismiss">Close this tip</string>
 
     <string name="tips_setting">Mascot tips</string>
     <string name="tips_setting_body">Short advice the first time you use something</string>
+    <string name="tips_less_animation">Less animation</string>
+    <string name="tips_less_animation_body">Keep characters and loaders still</string>
     <string name="tips_reset">Show tips again</string>
     <string name="tips_reset_done">Done. Tips will show again as you go.</string>
 

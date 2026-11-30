@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,9 +49,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
+import com.example.trails.data.model.Campsite
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.lottery.LotteryRoutes
 import com.example.trails.ui.qr.CampsiteQrCard
@@ -152,7 +152,7 @@ private fun CampsiteDetails(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
-        Banner(c.imageUrl)
+        Banner(c)
         Spacer(Modifier.height(16.dp))
         Text(c.name, style = MaterialTheme.typography.headlineSmall)
         Text(
@@ -273,18 +273,16 @@ private fun CampsiteDetails(
  * Written in assistance with Claude AI by Anthropic.
  */
 @Composable
-private fun Banner(url: String?) {
-    val shape = RoundedCornerShape(12.dp)
-    val mod = Modifier
-        .fillMaxWidth()
-        .height(180.dp)
-        .clip(shape)
-        .border(1.dp, MaterialTheme.colorScheme.primary, shape)
-    if (url != null) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-    } else {
-        Box(mod.background(MaterialTheme.colorScheme.surfaceContainer))
-    }
+private fun Banner(campsite: Campsite) {
+    CampsiteImage(
+        campsite.imageUrl,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+        bannerFor = campsite.id
+    )
 }
 
 /**

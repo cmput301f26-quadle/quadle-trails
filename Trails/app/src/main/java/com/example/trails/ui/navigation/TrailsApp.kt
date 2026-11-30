@@ -32,9 +32,10 @@ import androidx.navigation.compose.rememberNavController
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Role
+import com.example.trails.ui.discovery.DiscoveryRoutes
 import com.example.trails.ui.mascot.LocalMascotGuide
 import com.example.trails.ui.mascot.MascotGuide
-import com.example.trails.ui.mascot.MascotOverlay
+import com.example.trails.ui.mascot.MascotPopup
 import com.example.trails.ui.mascot.MascotTip
 import com.example.trails.ui.mascot.PrefsTipStore
 import com.example.trails.ui.notification.NotificationRoutes
@@ -68,7 +69,7 @@ private data class ShellSession(val mode: Role, val muted: Boolean)
 
 /**
  * Scaffold with the mode strip above and the bottom bar below the nav graph, and the
- * mascot's advice on top.
+ * mascot's advice in the bottom corner.
  *
  * @param mode the user's current mode; decides where the Home tab goes.
  * @param muted true if the user turned notifications off.
@@ -82,6 +83,9 @@ private fun TrailsShell(mode: Role, muted: Boolean) {
 
     val context = LocalContext.current
     val guide = remember { MascotGuide(PrefsTipStore(context, CurrentUser.id())) }
+    LaunchedEffect(route) {
+        if (route != DiscoveryRoutes.BROWSE && route != DiscoveryRoutes.CAMPSITE_DETAILS) guide.hideCampsiteAdvice()
+    }
     var lastMode by remember { mutableStateOf(mode) }
     LaunchedEffect(mode) {
         if (mode == lastMode) return@LaunchedEffect
@@ -135,13 +139,8 @@ private fun TrailsShell(mode: Role, muted: Boolean) {
             CompositionLocalProvider(LocalMascotGuide provides guide) {
                 AppNavGraph(navController = navController, startDestination = startDestination)
             }
-            MascotOverlay(
-                guide, muted,
-                // Above the button that many screens keep at the bottom.
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 80.dp)
-            )
+            // Above the button that many screens keep at the bottom.
+            MascotPopup(guide, muted, Modifier.align(Alignment.BottomEnd).padding(start = 12.dp, end = 12.dp, bottom = 84.dp))
         }
     }
 }

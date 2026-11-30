@@ -229,7 +229,7 @@ fun ProfileDeletedContent(onStartAgain: () -> Unit, modifier: Modifier = Modifie
         TrailsTopBar(titleContent = { TitleWithIcon(stringResource(R.string.profile_title)) })
         Box(Modifier.fillMaxSize().testTag(ProfileTags.DELETED), contentAlignment = Alignment.Center) {
             TrailsEmpty(
-                image = R.drawable.crew_baldwin,
+                image = null,
                 title = stringResource(R.string.profile_deleted_title),
                 body = stringResource(R.string.profile_deleted_body),
                 action = stringResource(R.string.profile_start_again),
@@ -262,7 +262,7 @@ fun ProfileLoadingContent(modifier: Modifier = Modifier) {
 fun ProfileErrorContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().testTag(ProfileTags.ERROR), contentAlignment = Alignment.Center) {
         TrailsEmpty(
-            image = R.drawable.baldwin_puzzled,
+            image = R.drawable.crew_baldwin,
             title = stringResource(R.string.profile_error_load),
             body = stringResource(R.string.profile_error_load_body),
             action = stringResource(R.string.profile_retry),

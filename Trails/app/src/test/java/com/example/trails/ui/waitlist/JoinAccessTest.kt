@@ -10,6 +10,11 @@ import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.data.model.hasGeneratedName
+import com.example.trails.ui.common.noPhotoScene
+import com.example.trails.ui.discovery.CampRegistration
+import com.example.trails.ui.discovery.campRegistration
+import com.example.trails.ui.lottery.timestampOf
+import com.example.trails.ui.mascot.MascotTip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,6 +38,34 @@ class JoinAccessTest {
         assertEquals(JoinAccess.ALLOWED, joinAccess("me", Role.ENTRANT, campsite, lottery))
         assertEquals(JoinAccess.NEEDS_CAMPER_MODE, joinAccess("me", Role.OWNER, campsite, lottery))
         assertEquals(JoinAccess.NEEDS_CAMPER_MODE, joinAccess("me", Role.ADMIN, campsite, lottery))
+    }
+
+    @Test
+    fun campsiteTip_saysHowTheLotteryStands() {
+        val now = timestampOf(1_000)
+        val open = Lottery(id = "l", registrationStart = timestampOf(0), registrationEnd = timestampOf(2_000))
+        assertEquals(MascotTip.CAMPSITE_LOTTERY, campsiteTip(open, hasJoined = false, now = now))
+        assertEquals(MascotTip.CAMPSITE_JOINED, campsiteTip(open, hasJoined = true, now = now))
+        assertEquals(MascotTip.CAMPSITE_SOON, campsiteTip(open.copy(registrationStart = timestampOf(1_500)), false, now))
+        assertEquals(MascotTip.CAMPSITE_CLOSED, campsiteTip(open.copy(registrationEnd = now), false, now))
+        assertEquals(MascotTip.CAMPSITE_NO_LOTTERY, campsiteTip(null, hasJoined = false, now = now))
+    }
+
+    @Test
+    fun campRegistration_followsTheLottery() {
+        val now = timestampOf(1_000)
+        val site = Campsite(id = "c", activeLotteryId = "l")
+        val open = Lottery(id = "l", registrationStart = timestampOf(0), registrationEnd = timestampOf(2_000))
+        assertEquals(CampRegistration.Status.OPEN, campRegistration(site, open, now).status)
+        assertTrue(campRegistration(site, open.copy(registrationEnd = now), now).isClosed)
+        assertEquals(CampRegistration.Status.NONE, campRegistration(site, null, now).status)
+        assertEquals(CampRegistration.Status.NONE, campRegistration(Campsite(id = "c"), open, now).status)
+    }
+
+    @Test
+    fun noPhotoScene_staysTheSame_andAllThreeAreUsed() {
+        assertEquals(noPhotoScene("campsite-1"), noPhotoScene("campsite-1"))
+        assertEquals(3, List(100) { noPhotoScene("campsite-$it") }.toSet().size)
     }
 
     @Test

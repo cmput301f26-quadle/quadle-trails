@@ -64,7 +64,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -74,13 +73,13 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.notification.NotificationList
 import com.example.trails.ui.shell.ShellEmptyState
@@ -254,10 +253,9 @@ class ReservationList {
                         modifier = Modifier
                             .padding(top = 5.dp, bottom = 5.dp, end = 12.dp)
                     ) {
-                        AsyncImage(
-                            model = campsite?.imageUrl,
+                        CampsiteImage(
+                            url = campsite?.imageUrl,
                             contentDescription = "Image of the campsite",
-                            contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(8.dp))

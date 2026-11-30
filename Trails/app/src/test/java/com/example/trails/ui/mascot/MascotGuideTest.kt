@@ -15,6 +15,7 @@ class MascotGuideTest {
     private class MemoryStore : TipStore {
         val seen = mutableSetOf<MascotTip>()
         override var enabled = true
+        override var lessAnimation = false
         override fun isSeen(tip: MascotTip) = tip in seen
         override fun markSeen(tip: MascotTip) { seen += tip }
         override fun reset() = seen.clear()
@@ -63,6 +64,64 @@ class MascotGuideTest {
         now += TIP_SEEN_AFTER_MS
         guide.withdraw(MascotTip.BROWSE)
         assertTrue(MascotTip.BROWSE in store.seen)
+    }
+
+    @Test
+    fun campsiteAdvice_returnsOnTheNextVisit_butStaysClosedOnThisOne() {
+        guide.request(MascotTip.CAMPSITE_LOTTERY)
+        guide.dismiss()
+        assertNull(guide.current)
+        guide.withdraw(MascotTip.CAMPSITE_LOTTERY)
+        guide.request(MascotTip.CAMPSITE_LOTTERY)
+        assertEquals(MascotTip.CAMPSITE_LOTTERY, guide.current)
+    }
+
+    // A campsite's preview and its page share a tip; the page asks before the preview leaves.
+    @Test
+    fun sharedTip_survivesMovingBetweenTheScreensThatAskForIt() {
+        guide.request(MascotTip.CAMPSITE_LOTTERY)
+        guide.request(MascotTip.CAMPSITE_LOTTERY)
+        guide.withdraw(MascotTip.CAMPSITE_LOTTERY)
+        assertEquals(MascotTip.CAMPSITE_LOTTERY, guide.current)
+        guide.withdraw(MascotTip.CAMPSITE_LOTTERY)
+        assertNull(guide.current)
+    }
+
+    @Test
+    fun campsitePreviewAndPage_showOnePopup_thatStaysClosed() {
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY) // preview
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY) // page
+        assertEquals(MascotTip.CAMPSITE_LOTTERY, guide.current)
+        guide.dismiss()
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY)
+        assertNull(guide.current)
+    }
+
+    @Test
+    fun campsiteAdvice_returnsAfterTheList_andForAnotherCampsite() {
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY)
+        guide.dismiss()
+        guide.endCampsiteVisit()
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY)
+        assertEquals(MascotTip.CAMPSITE_LOTTERY, guide.current)
+        guide.adviseCampsite("c2", MascotTip.CAMPSITE_CLOSED)
+        assertEquals(MascotTip.CAMPSITE_CLOSED, guide.current)
+    }
+
+    @Test
+    fun campsiteAdvice_hidesOnOtherScreens_andDoesNotRepeatOnTheWayBack() {
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY)
+        guide.hideCampsiteAdvice()
+        assertNull(guide.current)
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_JOINED)
+        assertNull(guide.current)
+    }
+
+    @Test
+    fun campsiteAdvice_changesInPlaceWhenBetterInformationArrives() {
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_NO_LOTTERY)
+        guide.adviseCampsite("c1", MascotTip.CAMPSITE_LOTTERY)
+        assertEquals(MascotTip.CAMPSITE_LOTTERY, guide.current)
     }
 
     @Test

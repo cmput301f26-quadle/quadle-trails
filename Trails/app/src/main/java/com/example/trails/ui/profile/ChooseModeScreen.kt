@@ -308,6 +308,27 @@ private fun BecomeHostOption(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Round avatar showing the user's initials, e.g. "ZS".
+ *
+ * @param name the user's name.
+ * @param color the ring and text colour.
+ */
+@Composable
+fun InitialsAvatar(name: String, color: androidx.compose.ui.graphics.Color) {
+    val initials = name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.15f))
+            .border(1.dp, color, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(initials.ifBlank { "?" }, color = color, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
 /** Test tags for Choose a mode. */
 object ChooseModeTags {
     const val SCREEN = "choose_mode"

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.trails.R
+import com.example.trails.ui.mascot.LocalMascotGuide
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
 import com.example.trails.ui.theme.Night
@@ -123,12 +125,15 @@ fun TrailsLoading(modifier: Modifier = Modifier, loader: TrailsLoader = TrailsLo
 
 /** A value that runs from 0 to 1 every [millis]; it stays still when animations are off. */
 @Composable
-private fun loop(millis: Int) = rememberInfiniteTransition(label = "loader").animateFloat(
-    initialValue = 0f,
-    targetValue = 1f,
-    animationSpec = infiniteRepeatable(tween(millis, easing = LinearEasing), RepeatMode.Restart),
-    label = "phase"
-)
+private fun loop(millis: Int): State<Float> {
+    if (LocalMascotGuide.current?.lessAnimation == true) return remember { mutableStateOf(0f) }
+    return rememberInfiniteTransition(label = "loader").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(millis, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase"
+    )
+}
 
 private fun wave(phase: Float, offset: Float = 0f): Float = sin((phase + offset) * 2f * PI.toFloat())
 

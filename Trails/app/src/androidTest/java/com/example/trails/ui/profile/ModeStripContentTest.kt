@@ -1,4 +1,4 @@
-// Intent tests for the mode strip, the join messages and the advice bubble (US 01.01.06, 03.11.01).
+// Intent tests for the mode strip, the join messages and the advice bar (US 01.01.06, 03.11.01).
 // OWNER: shared — anyone can add via a small PR reviewed by any teammate.
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help write the tests.
@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.trails.data.model.Role
-import com.example.trails.ui.mascot.MascotBubble
+import com.example.trails.ui.mascot.MascotTipContent
 import com.example.trails.ui.mascot.MascotTags
 import com.example.trails.ui.mascot.MascotTip
 import com.example.trails.ui.theme.TrailsTheme
@@ -68,8 +68,8 @@ class ModeStripContentTest {
     }
 
     @Test
-    fun bubble_closesWhenTapped() {
-        composeRule.setContent { TrailsTheme { MascotBubble(MascotTip.BROWSE, "Hello", onDismiss = { taps++ }) } }
+    fun tip_closesWhenTapped() {
+        composeRule.setContent { TrailsTheme { MascotTipContent(MascotTip.BROWSE, "Hello", onDismiss = { taps++ }) } }
         composeRule.onNodeWithTag(MascotTags.BUBBLE).performClick()
         assertEquals(1, taps)
     }

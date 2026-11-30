@@ -43,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,12 +51,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.model.User
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.messaging.MessagingRoutes
 import com.example.trails.ui.profile.Avatar
@@ -180,8 +179,7 @@ private fun DetailsBody(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.primary, shape)
-        val url = state.campsite?.imageUrl
-        if (url.isNullOrBlank()) Box(photo) else AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = photo)
+        CampsiteImage(state.campsite?.imageUrl, photo)
         Spacer(Modifier.height(16.dp))
         SummaryCard(state)
         Spacer(Modifier.height(20.dp))

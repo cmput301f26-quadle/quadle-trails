@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import com.example.trails.R
 import com.example.trails.ui.common.TrailsTab
 import com.example.trails.ui.common.TrailsTabs
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.LocalMascotGuide
 import com.example.trails.ui.mascot.MascotTip
 import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.profile.ModePill
@@ -80,6 +82,10 @@ fun CamperHomeScreen(
     BackHandler(enabled = tab != CamperTab.EXPLORE) { tab = CamperTab.EXPLORE }
 
     val loaded = entriesState as? MyEntriesUiState.Loaded
+    val guide = LocalMascotGuide.current
+    LaunchedEffect(guide, tab) {
+        if (tab != CamperTab.EXPLORE) guide?.endCampsiteVisit()
+    }
     ShowTip(MascotTip.BROWSE, visible = tab == CamperTab.EXPLORE)
     ShowTip(MascotTip.WON, visible = tab == CamperTab.MY_LOTTERIES && wins > 0)
     ShowTip(

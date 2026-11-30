@@ -55,7 +55,7 @@ import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
-import com.example.trails.ui.profile.CrewBadge
+import com.example.trails.ui.profile.InitialsAvatar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -350,8 +350,7 @@ fun EntrantRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // the raccoon hosts the waitlist in the brand kit
-        CrewBadge(R.drawable.crew_raccoon, size = 40.dp)
+        InitialsAvatar(name = name, color = TrailGreen)
 
         // profile details
         Column(

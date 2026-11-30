@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,12 +55,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Role
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTab
@@ -367,17 +366,12 @@ private fun CampsiteCard(item: HostingItem, onClick: () -> Unit) {
  * Written in assistance with Claude AI by Anthropic.
  */
 @Composable
-private fun Thumbnail(url: String?) {
-    val shape = RoundedCornerShape(8.dp)
-    val mod = Modifier
+private fun Thumbnail(url: String?) = CampsiteImage(
+    url,
+    Modifier
         .size(64.dp)
-        .clip(shape)
-    if (url != null) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-    } else {
-        Box(mod.background(MaterialTheme.colorScheme.surfaceContainer))
-    }
-}
+        .clip(RoundedCornerShape(8.dp))
+)
 
 /**
  * Green "In lottery · <name>" when in a lottery, grey "Not in a lottery" otherwise.

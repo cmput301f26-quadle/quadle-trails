@@ -105,7 +105,7 @@ fun IdentityStartingContent(modifier: Modifier = Modifier) {
 fun IdentityFailedContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().testTag(IdentityGateTags.FAILED), contentAlignment = Alignment.Center) {
         TrailsEmpty(
-            image = R.drawable.baldwin_sleepy,
+            image = R.drawable.crew_baldwin,
             title = stringResource(R.string.identity_failed_title),
             body = stringResource(R.string.identity_failed_body),
             action = stringResource(R.string.identity_retry),

@@ -46,6 +46,7 @@ data class BrowseFilters(
  * @property sortByCampMatch true when campsites are sorted descending by CampMatch score.
  * @property matchScores computed CampMatch score per campsite ID when [hasPreferences] is true.
  * @property preferences active camper preferences used to prefill the preference selector.
+ * @property registrations campsite id to its registration, for [shown].
  */
 data class BrowseUiState(
     val shown: List<Campsite> = emptyList(),
@@ -56,7 +57,8 @@ data class BrowseUiState(
     val hasPreferences: Boolean = false,
     val sortByCampMatch: Boolean = false,
     val matchScores: Map<String, Int> = emptyMap(),
-    val preferences: CamperPreferences = CamperPreferences()
+    val preferences: CamperPreferences = CamperPreferences(),
+    val registrations: Map<String, CampRegistration> = emptyMap()
 )
 
 // campmatch feature: compute match scores and optionally sort campsites descending by compatibility score

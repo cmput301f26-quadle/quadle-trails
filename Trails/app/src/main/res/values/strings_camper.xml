@@ -45,4 +45,14 @@
     <string name="my_entries_error">Couldn\'t load your lotteries</string>
     <string name="my_entries_error_body">Check your connection and try again.</string>
     <string name="my_entries_retry">Try again</string>
+
+    <string name="discovery_closed_title">Registration closed</string>
+    <string name="discovery_closed_body">You can look around, but these lotteries can\'t be joined now.</string>
+    <string name="discovery_registration_open">Registration open · closes %1$s</string>
+    <string name="discovery_registration_open_no_date">Registration open</string>
+    <string name="discovery_registration_soon">Registration opens %1$s</string>
+    <string name="discovery_registration_soon_no_date">Registration not open yet</string>
+    <string name="discovery_registration_closed">Registration closed %1$s</string>
+    <string name="discovery_registration_closed_no_date">Registration closed</string>
+    <string name="discovery_registration_none">No lottery right now</string>
 </resources>

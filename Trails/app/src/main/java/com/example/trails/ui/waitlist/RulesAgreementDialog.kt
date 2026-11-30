@@ -50,14 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
@@ -73,7 +71,10 @@ import com.example.trails.data.repository.WaitlistRepository
 import com.example.trails.ui.campsite.dayKeyToTimestamp
 import com.example.trails.ui.campsite.formatStayDates
 import com.example.trails.ui.campsite.todayKey
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.LocalMascotGuide
+import com.example.trails.ui.mascot.MascotTip
 import com.example.trails.ui.navigation.ShellRoutes
 import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.notification.lotteryResultKey
@@ -273,6 +274,7 @@ fun ConfirmReservationScreen(
     contactRepository: ReservationContactRepository = AppContainer.reservationContactRepository
 ) {
     // One id for every attempt, so a retry never leaves a second set of contact details behind.
+    val guide = LocalMascotGuide.current
     val reservationId = rememberSaveable { UUID.randomUUID().toString() }
     var isChecked by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
@@ -388,6 +390,7 @@ fun ConfirmReservationScreen(
                                         )
                                     }
                                     reservationRepository.save(newReservation)
+                                    guide?.announce(MascotTip.BOOKED)
 
                                     // bug fixed by chitkarsh rathi: update waitlist status and expire invitation link in firestore
                                     if (!targetLotteryId.isNullOrBlank()) {
@@ -497,14 +500,7 @@ fun ConfirmReservationScreen(
                             .clip(RoundedCornerShape(6.dp))
                             .background(Forest)
                     ) {
-                        if (!imageUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = imageUrl,
-                                contentDescription = campsite?.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        CampsiteImage(imageUrl, Modifier.fillMaxSize(), contentDescription = campsite?.name)
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))

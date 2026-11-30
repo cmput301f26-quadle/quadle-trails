@@ -35,20 +35,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
@@ -57,9 +59,10 @@ import com.example.trails.data.model.WaitlistEntry
 import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.model.formatRollingDate
 import com.example.trails.data.model.rollingCutoffMillis
+import com.example.trails.ui.common.CampsiteImage
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.LocalMascotGuide
 import com.example.trails.ui.mascot.MascotTip
-import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -108,7 +111,16 @@ fun WaitlistScreen(
     val me = CurrentUser.id()
     val isLotteryOwner = shownLottery != null && (shownLottery.ownerId == me || me in shownLottery.participantOwnerIds)
 
-    ShowTip(MascotTip.JOINED, visible = (state as? WaitlistUiState.Waitlisted)?.entry?.status == WaitlistStatus.WAITING)
+    // Celebrate the moment of joining, not every later visit.
+    val guide = LocalMascotGuide.current
+    var wasOut by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        if (state is WaitlistUiState.NotWaitlisted) wasOut = true
+        if (state is WaitlistUiState.Waitlisted && wasOut) {
+            wasOut = false
+            guide?.announce(MascotTip.JOINED)
+        }
+    }
 
     WaitlistContent(
         state = state,
@@ -266,27 +278,7 @@ fun WaitlistContent(
                         .background(NightSurface)
                         .testTag("campsite_photo")
                 ) {
-                    if (campsite?.imageUrl != null) {
-                        AsyncImage(
-                            model = campsite.imageUrl,
-                            contentDescription = campsite.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Forest),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = campsite?.name ?: "Campsite Photo",
-                                color = Mist,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
+                    CampsiteImage(campsite?.imageUrl, Modifier.fillMaxSize(), contentDescription = campsite?.name, bannerFor = campsite?.id)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

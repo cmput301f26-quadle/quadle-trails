@@ -52,7 +52,7 @@ import com.example.trails.data.model.SentRecipient
 import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
-import com.example.trails.ui.profile.CrewBadge
+import com.example.trails.ui.profile.InitialsAvatar
 import com.example.trails.ui.theme.TrailsTheme
 import com.google.firebase.Timestamp
 import java.util.GregorianCalendar
@@ -290,7 +290,7 @@ private fun DetailsBody(item: SentNotification) {
     }
 }
 
-/** The goat that delivered it, the recipient's name and "Waitlist entrant · Party of 2". */
+/** A recipient's initials, name and "Waitlist entrant · Party of 2". */
 @Composable
 private fun RecipientRow(recipient: SentRecipient) {
     val name = recipient.name.ifBlank { stringResource(R.string.notify_unknown_entrant) }
@@ -303,7 +303,7 @@ private fun RecipientRow(recipient: SentRecipient) {
             .testTag(SentTags.recipient(recipient.userId)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CrewBadge(R.drawable.crew_goat, size = 44.dp)
+        InitialsAvatar(name = name, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(12.dp))
         Column {
             Text(name, style = MaterialTheme.typography.titleSmall)

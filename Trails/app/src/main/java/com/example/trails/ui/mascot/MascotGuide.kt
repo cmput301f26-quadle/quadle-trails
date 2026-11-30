@@ -23,13 +23,26 @@ import com.example.trails.R
  * @property text what they say: two short sentences at most.
  * @property mutedText said instead to someone who turned notifications off, so nobody is
  *  promised a message they won't get.
+ * @property repeats true if it shows on every visit, not once ever: it says how things stand.
+ * @property celebrates true for good news: one hop, then it goes away by itself.
  */
-enum class MascotTip(@DrawableRes val image: Int, @StringRes val text: Int, @StringRes val mutedText: Int = text) {
+enum class MascotTip(
+    @DrawableRes val image: Int,
+    @StringRes val text: Int,
+    @StringRes val mutedText: Int = text,
+    val celebrates: Boolean = false,
+    val repeats: Boolean = false
+) {
     BROWSE(R.drawable.crew_fox, R.string.tip_browse),
-    CAMPSITE_LOTTERY(R.drawable.crew_frog, R.string.tip_campsite_lottery),
-    JOINED(R.drawable.crew_raccoon, R.string.tip_joined, R.string.tip_joined_muted),
+    CAMPSITE_LOTTERY(R.drawable.crew_frog, R.string.tip_campsite_lottery, repeats = true),
+    CAMPSITE_SOON(R.drawable.crew_frog, R.string.tip_campsite_soon, repeats = true),
+    CAMPSITE_CLOSED(R.drawable.crew_frog, R.string.tip_campsite_closed, repeats = true),
+    CAMPSITE_JOINED(R.drawable.crew_raccoon, R.string.tip_campsite_joined, repeats = true),
+    CAMPSITE_NO_LOTTERY(R.drawable.crew_fox, R.string.tip_campsite_no_lottery, repeats = true),
+    JOINED(R.drawable.crew_raccoon, R.string.tip_joined, R.string.tip_joined_muted, celebrates = true),
     MY_LOTTERIES(R.drawable.crew_raccoon, R.string.tip_my_lotteries),
-    WON(R.drawable.crew_frog, R.string.tip_won),
+    WON(R.drawable.crew_frog, R.string.tip_won, celebrates = true),
+    BOOKED(R.drawable.crew_frog, R.string.tip_booked, celebrates = true),
     NOT_SELECTED(R.drawable.crew_frog, R.string.tip_not_selected),
     NOTIFICATIONS(R.drawable.crew_goat, R.string.tip_notifications, R.string.tip_notifications_muted),
     HOSTING(R.drawable.crew_beaver, R.string.tip_hosting),
@@ -45,6 +58,9 @@ enum class MascotTip(@DrawableRes val image: Int, @StringRes val text: Int, @Str
 interface TipStore {
     /** Whether tips are shown at all. */
     var enabled: Boolean
+
+    /** Keep characters and loaders still. */
+    var lessAnimation: Boolean
 
     /** True if [tip] was already seen. */
     fun isSeen(tip: MascotTip): Boolean
@@ -68,17 +84,23 @@ class PrefsTipStore(context: Context, userId: String) : TipStore {
         get() = prefs.getBoolean(ENABLED, true)
         set(value) = prefs.edit().putBoolean(ENABLED, value).apply()
 
+    override var lessAnimation: Boolean
+        get() = prefs.getBoolean(LESS_ANIMATION, false)
+        set(value) = prefs.edit().putBoolean(LESS_ANIMATION, value).apply()
+
     override fun isSeen(tip: MascotTip): Boolean = prefs.getBoolean(tip.name, false)
 
     override fun markSeen(tip: MascotTip) = prefs.edit().putBoolean(tip.name, true).apply()
 
     override fun reset() {
         val on = enabled
-        prefs.edit().clear().putBoolean(ENABLED, on).apply()
+        val still = lessAnimation
+        prefs.edit().clear().putBoolean(ENABLED, on).putBoolean(LESS_ANIMATION, still).apply()
     }
 
     private companion object {
         const val ENABLED = "enabled"
+        const val LESS_ANIMATION = "less_animation"
     }
 }
 
@@ -94,7 +116,8 @@ const val TIP_SEEN_AFTER_MS = 3_000L
  */
 class MascotGuide(private val store: TipStore, private val clock: () -> Long = System::currentTimeMillis) {
 
-    private val waiting = LinkedHashSet<MascotTip>()
+    // A list, because two screens can ask for the same tip while one replaces the other.
+    private val waiting = mutableListOf<MascotTip>()
     private var shownAt = 0L
 
     /** The tip on screen, or null. */
@@ -104,6 +127,16 @@ class MascotGuide(private val store: TipStore, private val clock: () -> Long = S
     /** True while [current] is an announcement, which goes away by itself. */
     var isAnnouncement by mutableStateOf(false)
         private set
+
+    private var lessAnimationState by mutableStateOf(store.lessAnimation)
+
+    /** Keep characters and loaders still; the Settings switch. */
+    var lessAnimation: Boolean
+        get() = lessAnimationState
+        set(value) {
+            lessAnimationState = value
+            store.lessAnimation = value
+        }
 
     private var enabledState by mutableStateOf(store.enabled)
 
@@ -118,18 +151,53 @@ class MascotGuide(private val store: TipStore, private val clock: () -> Long = S
 
     /** A screen asks for [tip] while it is showing. */
     fun request(tip: MascotTip) {
-        if (store.isSeen(tip)) return
+        if (isDone(tip)) return
         waiting += tip
         showNext()
     }
 
     /** The screen that asked for [tip] went away. */
     fun withdraw(tip: MascotTip) {
-        waiting -= tip
-        if (current != tip || isAnnouncement) return
+        waiting.remove(tip)
+        if (tip in waiting || current != tip || isAnnouncement) return
         if (clock() - shownAt >= TIP_SEEN_AFTER_MS) store.markSeen(tip)
         clear()
         showNext()
+    }
+
+    private var advisedCampsite: String? = null
+    private var campsiteTip: MascotTip? = null
+
+    /**
+     * Advises about a campsite once per visit. Its preview and its page are one visit, so
+     * moving between them neither repeats nor interrupts the popup.
+     */
+    fun adviseCampsite(campsiteId: String, tip: MascotTip) {
+        val showing = campsiteTip
+        if (advisedCampsite != campsiteId) {
+            hideCampsiteAdvice()
+            advisedCampsite = campsiteId
+            campsiteTip = tip
+            request(tip)
+        } else if (showing != null && showing != tip && current == showing) {
+            // Better information arrived while it was on screen: change the words in place.
+            waiting.remove(showing)
+            waiting += tip
+            campsiteTip = tip
+            show(tip, announcement = false)
+        }
+    }
+
+    /** The user went past the campsite, e.g. to its waitlist; coming back does not repeat it. */
+    fun hideCampsiteAdvice() {
+        campsiteTip?.let(::withdraw)
+        campsiteTip = null
+    }
+
+    /** The user is back at a list, so opening a campsite is a new visit. */
+    fun endCampsiteVisit() {
+        hideCampsiteAdvice()
+        advisedCampsite = null
     }
 
     /** Says [tip] now, whatever is showing and however often it was said before. */
@@ -144,7 +212,7 @@ class MascotGuide(private val store: TipStore, private val clock: () -> Long = S
             endAnnouncement()
         } else {
             store.markSeen(tip)
-            waiting -= tip
+            waiting.removeAll { it == tip }
             clear()
         }
     }
@@ -161,9 +229,11 @@ class MascotGuide(private val store: TipStore, private val clock: () -> Long = S
         store.reset()
     }
 
+    private fun isDone(tip: MascotTip) = !tip.repeats && store.isSeen(tip)
+
     private fun showNext() {
         if (!enabled || current != null) return
-        waiting.firstOrNull { !store.isSeen(it) }?.let { show(it, announcement = false) }
+        waiting.firstOrNull { !isDone(it) }?.let { show(it, announcement = false) }
     }
 
     private fun show(tip: MascotTip, announcement: Boolean) {
