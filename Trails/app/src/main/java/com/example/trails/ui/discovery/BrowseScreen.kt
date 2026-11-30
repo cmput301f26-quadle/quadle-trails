@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,6 +95,7 @@ import com.example.trails.matcher.data.InMemoryPreferencesRepository
 import com.example.trails.matcher.data.PreferencesRepository
 import com.example.trails.matcher.model.CamperPreferences
 import com.example.trails.matcher.model.CamperTagRegistry
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.notification.NotificationRoutes
 import com.example.trails.ui.profile.ModePill
@@ -464,7 +463,7 @@ private fun SearchPane(
                     }
                 }
             },
-            empty = { Text(stringResource(R.string.discovery_no_match)) }
+            empty = { TrailsEmpty(R.drawable.crew_fox, stringResource(R.string.discovery_no_match), body = stringResource(R.string.discovery_no_match_help)) }
         )
     }
 }
@@ -641,26 +640,13 @@ private fun ResultsPane(
                 }
             },
             empty = {
-                Icon(
-                    Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.height(48.dp)
+                TrailsEmpty(
+                    image = R.drawable.crew_fox,
+                    title = stringResource(R.string.discovery_no_match),
+                    body = stringResource(R.string.discovery_no_match_help),
+                    action = stringResource(R.string.discovery_reset_all),
+                    onAction = onResetAll
                 )
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.discovery_no_match), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.discovery_no_match_help),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
-                )
-                Button(
-                    onClick = onResetAll,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(stringResource(R.string.discovery_reset_all))
-                }
             }
         )
     }

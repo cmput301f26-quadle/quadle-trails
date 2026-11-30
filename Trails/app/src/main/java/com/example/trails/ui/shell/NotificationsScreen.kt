@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,7 +33,10 @@ import com.example.trails.R
 import com.example.trails.data.model.Notification
 import com.example.trails.ui.admin.AdminModeViewModel
 import com.example.trails.ui.admin.AdminNotificationsTab
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.notification.NotificationList
 import com.example.trails.ui.notification.NotificationsTabViewModel
 import com.example.trails.ui.notification.NotificationsUiState
@@ -58,6 +60,7 @@ fun NotificationsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val isAdmin by adminMode.isAdmin.collectAsState()
+    ShowTip(MascotTip.NOTIFICATIONS, visible = isAdmin == false) // no characters in admin
     val own: @Composable (Boolean) -> Unit = { showTitle ->
         NotificationsContent(
             modifier = if (showTitle) modifier else Modifier,
@@ -104,7 +107,7 @@ fun NotificationsContent(
         }
         state is NotificationsUiState.Loaded && state.items.isEmpty() -> ShellEmptyState(
             title = stringResource(R.string.shell_notifications_title),
-            icon = R.drawable.ic_nav_notifications,
+            image = R.drawable.crew_goat,
             message = stringResource(R.string.shell_notifications_empty),
             hint = stringResource(R.string.shell_notifications_empty_hint),
             screenTag = NotificationsTags.SCREEN,
@@ -124,14 +127,17 @@ fun NotificationsContent(
                 NotificationsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     TrailsLoading(Modifier.testTag(NotificationsTags.LOADING))
                 }
-                is NotificationsUiState.Error -> Column(
-                    Modifier.fillMaxSize().padding(24.dp).testTag(NotificationsTags.ERROR),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                is NotificationsUiState.Error -> Box(
+                    Modifier.fillMaxSize().testTag(NotificationsTags.ERROR),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(stringResource(R.string.profile_notifications_load_failed), textAlign = TextAlign.Center)
-                    TextButton(onClick = onRetry, modifier = Modifier.testTag(NotificationsTags.RETRY)) {
-                        Text(stringResource(R.string.profile_notifications_retry))
-                    }
+                    TrailsEmpty(
+                        image = R.drawable.crew_goat,
+                        title = stringResource(R.string.profile_notifications_load_failed),
+                        action = stringResource(R.string.profile_notifications_retry),
+                        actionTag = NotificationsTags.RETRY,
+                        onAction = onRetry
+                    )
                 }
                 is NotificationsUiState.Loaded -> Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(NotificationsTags.LIST)

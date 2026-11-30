@@ -20,11 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -50,11 +47,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.trails.R
+import com.example.trails.data.device.deviceTag
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.profile.CrewBadge
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -209,24 +210,13 @@ fun WaitlistEntrantsContent(
                         .testTag("waitlist_empty_entrants"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Group,
-                            contentDescription = null,
-                            tint = Mist,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text(
-                            text = "No entrants on this waitlist yet.",
-                            color = Mist,
-                            fontSize = 14.sp
-                        )
-                    }
+                    TrailsEmpty(R.drawable.crew_raccoon, "No entrants on this waitlist yet.")
                 }
             } else {
+                // generated names can repeat, so people who share one get a short tag
+                val repeatedNames = remember(entrants) {
+                    entrants.groupingBy { it.userName }.eachCount().filterValues { it > 1 }.keys
+                }
                 // adapted from official compose docs for lazycolumn
                 LazyColumn(
                     modifier = Modifier
@@ -240,7 +230,7 @@ fun WaitlistEntrantsContent(
                         items = entrants,
                         key = { it.userId }
                     ) { entrant ->
-                        EntrantRow(entrant = entrant)
+                        EntrantRow(entrant = entrant, showTag = entrant.userName in repeatedNames)
                     }
                 }
             }
@@ -343,10 +333,11 @@ private fun LotterySummaryCard(
 @Composable
 fun EntrantRow(
     entrant: WaitlistEntry,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showTag: Boolean = false
 ) {
-    val initial = entrant.userName.trim().firstOrNull()?.uppercase() ?: "U"
-    val displayName = entrant.userName.ifBlank { entrant.userId }
+    val name = entrant.userName.ifBlank { entrant.userId }
+    val displayName = if (showTag) "$name · ${deviceTag(entrant.userId)}" else name
     val formattedDate = formatJoinedDate(entrant.joinedAt)
 
     Row(
@@ -359,22 +350,8 @@ fun EntrantRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // avatar circular badge with emerald border
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Forest)
-                .border(1.5.dp, TrailGreen, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initial,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
-        }
+        // the raccoon hosts the waitlist in the brand kit
+        CrewBadge(R.drawable.crew_raccoon, size = 40.dp)
 
         // profile details
         Column(

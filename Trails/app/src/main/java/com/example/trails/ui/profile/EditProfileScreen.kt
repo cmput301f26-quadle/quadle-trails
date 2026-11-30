@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,7 +61,6 @@ import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.common.rememberImagePicker
-import com.example.trails.ui.navigation.goToHomeFor
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -89,11 +89,15 @@ fun EditProfileScreen(
     val saveState by viewModel.saveState.collectAsState()
     val deleteState by viewModel.deleteState.collectAsState()
     val photoState by viewModel.photoState.collectAsState()
+    val activeReservations by viewModel.activeReservations.collectAsState()
     val pickPhoto = rememberImagePicker(viewModel::onPhotoPicked)
 
     val loaded = (state as? ProfileUiState.Loaded)?.user
     LaunchedEffect(loaded?.deviceId) {
-        if (loaded != null) viewModel.startEditing(loaded)
+        if (loaded != null) {
+            viewModel.startEditing(loaded)
+            viewModel.countActiveReservations()
+        }
     }
 
     when (val current = state) {
@@ -105,14 +109,7 @@ fun EditProfileScreen(
         } else {
             SignUpScreen(viewModel = viewModel, modifier = modifier)
         }
-        ProfileUiState.Deleted -> ProfileDeletedContent(
-            onBrowse = {
-                viewModel.onStartOver()
-                navController.goToHomeFor(Role.ENTRANT)
-            },
-            onSetUpNew = viewModel::onStartOver,
-            modifier = modifier
-        )
+        ProfileUiState.Deleted -> ProfileDeletedContent(onStartAgain = viewModel::onStartOver, modifier = modifier)
         is ProfileUiState.Loaded -> EditProfileContent(
             user = current.user,
             form = form,
@@ -129,6 +126,7 @@ fun EditProfileScreen(
             photoState = photoState,
             onPickPhoto = pickPhoto,
             onRemovePhoto = viewModel::onPhotoRemoved,
+            activeReservations = activeReservations,
             topBarActions = {
                 ModePill(navController, viewModel = viewModel)
                 Spacer(Modifier.width(12.dp))
@@ -177,6 +175,7 @@ fun EditProfileContent(
     onPickPhoto: () -> Unit = {},
     onRemovePhoto: () -> Unit = {},
     modifier: Modifier = Modifier,
+    activeReservations: Int = 0,
     topBarActions: @Composable RowScope.() -> Unit = {}
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -211,7 +210,7 @@ fun EditProfileContent(
                         .testTag(EditProfileTags.PHOTO),
                     contentAlignment = Alignment.Center
                 ) {
-                    Avatar(user.profileImageUrl, size = 86.dp)
+                    Avatar(user, size = 86.dp)
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -327,7 +326,17 @@ fun EditProfileContent(
                     Text(stringResource(R.string.profile_delete_dialog_title), style = MaterialTheme.typography.titleMedium)
                 }
             },
-            text = { Text(stringResource(R.string.profile_delete_dialog_body), color = Mist) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.profile_delete_dialog_body), color = Mist)
+                    if (activeReservations > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.profile_delete_dialog_active, activeReservations, activeReservations),
+                            color = Ember
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 Button(
                     onClick = {

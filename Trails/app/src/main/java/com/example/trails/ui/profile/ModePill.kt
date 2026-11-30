@@ -42,9 +42,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.model.Role
+import com.example.trails.data.model.User
 import com.example.trails.ui.navigation.goToHomeFor
 import com.example.trails.ui.theme.NightSurface
-import com.example.trails.ui.theme.TrailGreen
+import com.example.trails.ui.theme.HostBlue
 import androidx.compose.ui.semantics.Role as SemanticsRole
 
 /** Colour of the Admin pill and option, as in the Scenario 8 storyboard. */
@@ -69,6 +70,25 @@ fun ModePill(
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel { ProfileViewModel() }
 ) {
+    ModeSwitchHost(navController, viewModel) { user, open ->
+        ModePillChip(mode = effectiveMode(user), onClick = open, modifier = modifier)
+    }
+}
+
+/**
+ * Holds the "Use Quadle as" sheet for whatever opens it, and goes to the new mode's home
+ * after a switch.
+ *
+ * @param navController used to go to the new mode's home; null before the app's nav graph exists.
+ * @param viewModel the profile controller.
+ * @param trigger draws what opens the sheet, given the user and a function that opens it.
+ */
+@Composable
+internal fun ModeSwitchHost(
+    navController: NavController?,
+    viewModel: ProfileViewModel,
+    trigger: @Composable (user: User, open: () -> Unit) -> Unit
+) {
     val state by viewModel.uiState.collectAsState()
     val modeSwitch by viewModel.modeSwitch.collectAsState()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -82,7 +102,7 @@ fun ModePill(
 
     val user = (state as? ProfileUiState.Loaded)?.user
     if (user != null) {
-        ModePillChip(mode = effectiveMode(user), onClick = { sheetOpen = true }, modifier = modifier)
+        trigger(user) { sheetOpen = true }
         if (sheetOpen) {
             val openDeviceProfile: (() -> Unit)? = if (navController != null) {
                 {
@@ -182,13 +202,13 @@ fun modeBody(role: Role): Int = when (role) {
 }
 
 /**
- * The accent colour for a mode: amber for Admin, green for Owner, mint for Camper.
+ * The accent colour for a mode: amber for Admin, blue for Owner, mint for Camper.
  *
  * @return the colour.
  */
 fun modeColor(role: Role): Color = when (role) {
     Role.ENTRANT -> CamperMint
-    Role.OWNER -> TrailGreen
+    Role.OWNER -> HostBlue
     Role.ADMIN -> AdminAmber
 }
 

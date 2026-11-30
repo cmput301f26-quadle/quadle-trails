@@ -31,8 +31,11 @@ import com.example.trails.R
 import com.example.trails.ui.common.TrailsTab
 import com.example.trails.ui.common.TrailsTabs
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.profile.ModePill
 import com.example.trails.ui.reservation.ReservationList
+import com.example.trails.ui.waitlist.EntryStage
 import com.example.trails.ui.waitlist.EntryTarget
 import com.example.trails.ui.waitlist.MyEntriesContent
 import com.example.trails.ui.waitlist.MyEntriesUiState
@@ -75,6 +78,15 @@ fun CamperHomeScreen(
     val tabs: @Composable () -> Unit = { CamperTabs(tab, wins, onSelect = { tab = it }) }
 
     BackHandler(enabled = tab != CamperTab.EXPLORE) { tab = CamperTab.EXPLORE }
+
+    val loaded = entriesState as? MyEntriesUiState.Loaded
+    ShowTip(MascotTip.BROWSE, visible = tab == CamperTab.EXPLORE)
+    ShowTip(MascotTip.WON, visible = tab == CamperTab.MY_LOTTERIES && wins > 0)
+    ShowTip(
+        MascotTip.NOT_SELECTED,
+        visible = tab == CamperTab.MY_LOTTERIES && loaded?.items?.any { it.stage == EntryStage.NOT_SELECTED } == true
+    )
+    ShowTip(MascotTip.MY_LOTTERIES, visible = tab == CamperTab.MY_LOTTERIES && loaded?.hasAny == true)
 
     saved.SaveableStateProvider(tab) {
         when (tab) {

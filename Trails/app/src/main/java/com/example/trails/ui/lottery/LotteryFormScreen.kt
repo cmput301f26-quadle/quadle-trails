@@ -36,6 +36,8 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.ui.common.TrailsLoading
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.theme.TrailsTheme
 
 /** Connects [LotteryFormViewModel] to navigation and renders [LotteryFormContent]. */
@@ -51,6 +53,7 @@ fun LotteryFormScreen(
     }
 ) {
     val state by viewModel.state.collectAsState()
+    ShowTip(MascotTip.LOTTERY_SETUP, visible = !state.isLoading && !state.isEditing && !state.notFound)
     val resources = LocalContext.current.resources
     val leave: () -> Unit = { if (!viewModel.onBack()) navController.popBackStack() }
     BackHandler(onBack = leave)

@@ -163,18 +163,19 @@ fun ProfileForm.trimmed(): ProfileForm =
  * as an entrant only; other roles are never granted from the app.
  *
  * @param deviceId the device the profile belongs to.
- * @param name the made-up name.
+ * @param identity the made-up name and mascot.
  * @param createdAt when the user signed up.
  * @return the profile to save.
  */
-fun newProfileFor(deviceId: String, name: String, createdAt: Timestamp? = null): User =
+fun newProfileFor(deviceId: String, identity: GeneratedIdentity, createdAt: Timestamp? = null): User =
     User(
         deviceId = deviceId,
-        name = name,
+        name = identity.name,
         roles = listOf(Role.ENTRANT),
         activeMode = Role.ENTRANT,
         createdAt = createdAt,
-        generatedName = name
+        generatedName = identity.name,
+        mascot = identity.mascot.id
     )
 
 /**

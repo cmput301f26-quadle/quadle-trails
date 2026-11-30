@@ -21,6 +21,7 @@ import com.example.trails.data.model.Report
 import com.example.trails.data.model.ReportTarget
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.example.trails.ui.profile.ProfileTags
 import com.example.trails.ui.theme.TrailsTheme
 import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
@@ -87,12 +88,12 @@ class PolicyReviewContentTest {
         }
     }
 
-    // This checks the header: initials, name, owner line, and the Owner and report count chips.
+    // This checks the header: mascot, name, owner line, and the Owner and report count chips.
     @Test
     fun header_showsNameOwnerLineAndChips() {
         show(mayaWith())
         composeRule.onNodeWithText("Policy review").assertIsDisplayed()
-        composeRule.onNodeWithText("MS").assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.mascot(maya.deviceId), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag(PolicyReviewTags.NAME).assertTextEquals("Maya Singh")
         composeRule.onNodeWithTag(PolicyReviewTags.OWNER_LINE)
             .assertTextEquals("Owner · 3 campsites · Joined Nov 2026")

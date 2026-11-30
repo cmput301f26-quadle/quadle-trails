@@ -88,11 +88,10 @@ class ProfileContentTest {
     // Profile deleted and error
 
     @Test
-    fun deleted_showsBrowseAndSetUpNew() {
-        composeRule.setContent { TrailsTheme { ProfileDeletedContent(onBrowse = { taps++ }, onSetUpNew = {}) } }
+    fun deleted_offersStartAgain() {
+        composeRule.setContent { TrailsTheme { ProfileDeletedContent(onStartAgain = { taps++ }) } }
         composeRule.onNodeWithTag(ProfileTags.DELETED).assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.SET_UP_NEW).assertIsDisplayed()
-        composeRule.onNodeWithTag(ProfileTags.BROWSE).performClick()
+        composeRule.onNodeWithTag(ProfileTags.START_AGAIN).performClick()
         assertEquals(1, taps)
     }
 

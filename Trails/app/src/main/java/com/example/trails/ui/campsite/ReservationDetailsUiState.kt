@@ -6,6 +6,7 @@ package com.example.trails.ui.campsite
 
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Reservation
+import com.example.trails.data.model.ReservationContact
 import com.example.trails.data.model.User
 import java.util.Locale
 
@@ -28,13 +29,19 @@ sealed interface ReservationDetailsUiState {
      * @property campsite the reserved campsite, or null if it's gone.
      * @property guest the guest's profile, or null if it isn't found.
      * @property filter Active, Past or Cancelled, as on My Reservations.
+     * @property contact the details given when booking, or null for older bookings.
      */
     data class Loaded(
         val reservation: Reservation,
         val campsite: Campsite?,
         val guest: User?,
-        val filter: ReservationFilter
+        val filter: ReservationFilter,
+        val contact: ReservationContact? = null
     ) : ReservationDetailsUiState {
+        /** The name given when booking, or else the profile's; null if neither is known. */
+        val guestName: String?
+            get() = contact?.name?.takeIf(String::isNotBlank) ?: guest?.name?.takeIf(String::isNotBlank)
+
         /** Only active stays that aren't over can be rejected; completed ones can't (Figma). */
         val canReject: Boolean get() = filter == ReservationFilter.ACTIVE
     }

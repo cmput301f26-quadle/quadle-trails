@@ -6,6 +6,7 @@ package com.example.trails.ui.profile
 
 import com.example.trails.data.fake.FakeImageRepository
 import com.example.trails.data.fake.FakeLotteryRepository
+import com.example.trails.data.fake.FakeReservationContactRepository
 import com.example.trails.data.fake.FakeReservationRepository
 import com.example.trails.data.fake.FakeUserRepository
 import com.example.trails.data.fake.FakeWaitlistRepository
@@ -62,7 +63,8 @@ class SignUpTest {
             startNewSession = {},
             images = FakeImageRepository(),
             reservations = { FakeReservationRepository(emptyList()) },
-            makeName = { "Name ${++names}" }
+            contacts = { FakeReservationContactRepository() },
+            makeIdentity = { GeneratedIdentity("Name ${++names}", if (names % 2 == 0) Mascot.FOX else Mascot.BEAR) }
         )
         val job = launch(testDispatcher) { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -73,7 +75,7 @@ class SignUpTest {
     fun newDevice_startsWithNoProfileAndAName() = runTest(testDispatcher) {
         val job = start()
         assertEquals(ProfileUiState.NoProfile, viewModel.uiState.value)
-        assertEquals("Name 1", viewModel.signUpName.value)
+        assertEquals("Name 1", viewModel.signUpIdentity.value.name)
         assertNull(repo.getById(deviceId))
         job.cancel()
     }
@@ -81,9 +83,9 @@ class SignUpTest {
     @Test
     fun reroll_changesTheNameAndSavesNothing() = runTest(testDispatcher) {
         val job = start()
-        viewModel.onRerollName()
+        viewModel.onReroll()
         advanceUntilIdle()
-        assertEquals("Name 2", viewModel.signUpName.value)
+        assertEquals("Name 2", viewModel.signUpIdentity.value.name)
         assertNull(repo.getById(deviceId))
         job.cancel()
     }
@@ -91,13 +93,14 @@ class SignUpTest {
     @Test
     fun signUp_savesACamperUnderTheNameOnScreen() = runTest(testDispatcher) {
         val job = start()
-        viewModel.onRerollName()
+        viewModel.onReroll()
         viewModel.onSignUpClicked()
         advanceUntilIdle()
 
         val saved = repo.getById(deviceId)!!
         assertEquals("Name 2", saved.name)
         assertEquals("Name 2", saved.generatedName)
+        assertEquals("fox", saved.mascot)
         assertEquals("", saved.email)
         assertEquals(listOf(Role.ENTRANT), saved.roles)
         assertNotNull(saved.createdAt)
@@ -111,7 +114,7 @@ class SignUpTest {
         val job = start()
         viewModel.onSignUpClicked()
         viewModel.onSignUpClicked()
-        viewModel.onRerollName()
+        viewModel.onReroll()
         advanceUntilIdle()
 
         assertEquals(1, repo.signUps)
@@ -126,7 +129,7 @@ class SignUpTest {
         viewModel.onSignUpClicked()
         advanceUntilIdle()
         assertEquals(SaveState.Failed("offline"), viewModel.signUpState.value)
-        assertEquals("Name 1", viewModel.signUpName.value)
+        assertEquals("Name 1", viewModel.signUpIdentity.value.name)
         assertNull(repo.getById(deviceId))
 
         repo.signUpFailure = null
@@ -176,6 +179,7 @@ class SignUpTest {
 
         val saved = repo.getById(deviceId)!!
         assertEquals("Name 1", saved.name)
+        assertEquals("bear", saved.mascot)
         assertEquals(listOf(Role.ENTRANT, Role.OWNER), saved.roles)
         assertEquals(Role.OWNER, saved.activeMode)
         job.cancel()
@@ -185,7 +189,7 @@ class SignUpTest {
     fun repositorySignUp_neverOverwritesANamedProfile() = runTest(testDispatcher) {
         val stored = User(deviceId = deviceId, name = "Priya Sharma", email = "p@example.com")
         val users = FakeUserRepository(listOf(stored))
-        users.signUp(newProfileFor(deviceId, "Mossy Otter"))
+        users.signUp(newProfileFor(deviceId, GeneratedIdentity("Mossy Fox", Mascot.FOX)))
         assertEquals(stored, users.getById(deviceId))
     }
 }

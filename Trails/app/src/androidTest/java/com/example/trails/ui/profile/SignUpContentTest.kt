@@ -34,7 +34,7 @@ class SignUpContentTest {
         composeRule.setContent {
             TrailsTheme {
                 SignUpContent(
-                    name = "Mossy Otter",
+                    identity = GeneratedIdentity("Mossy Fox", Mascot.FOX),
                     saveState = saveState,
                     onReroll = { rerolls++ },
                     onSignUp = { signUps++ },
@@ -45,10 +45,11 @@ class SignUpContentTest {
     }
 
     @Test
-    fun signUp_showsTheLogoAndTheName() {
+    fun signUp_showsTheLogoMascotAndName() {
         showSignUp()
         composeRule.onNodeWithTag(SignUpTags.LOGO).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag(SignUpTags.NAME).performScrollTo().assertTextEquals("Mossy Otter")
+        composeRule.onNodeWithTag(SignUpTags.NAME).performScrollTo().assertTextEquals("Mossy Fox")
+        composeRule.onNodeWithTag(SignUpTags.MASCOT).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -59,9 +60,9 @@ class SignUpContentTest {
     }
 
     @Test
-    fun reroll_asksForAnotherName() {
+    fun reroll_asksForAnotherMascotAndName() {
         showSignUp()
-        composeRule.onNodeWithContentDescription("Pick a different name").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Pick a different mascot and name").performScrollTo().performClick()
         assertEquals(1, rerolls)
     }
 

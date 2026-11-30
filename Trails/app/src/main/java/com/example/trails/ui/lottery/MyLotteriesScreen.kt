@@ -41,13 +41,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.fake.TestLotteries
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.TrailsTheme
 
@@ -216,13 +216,8 @@ private fun cardSummary(item: LotteryCardItem): String {
 
 @Composable
 private fun EmptyMessage(title: String, body: String?) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 8.dp).testTag(LotteryTags.EMPTY),
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(title, style = LotteryType.CardTitle, textAlign = TextAlign.Center)
-        if (body != null) Text(body, style = LotteryType.Hint, color = LotteryColors.Muted, textAlign = TextAlign.Center)
+    Box(Modifier.fillMaxSize().testTag(LotteryTags.EMPTY), contentAlignment = Alignment.Center) {
+        TrailsEmpty(R.drawable.crew_frog, title, body = body)
     }
 }
 

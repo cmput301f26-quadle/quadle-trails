@@ -1,4 +1,4 @@
-// Makes up the friendly name a new camper starts with, e.g. "Mossy Otter" (US 01.09.01).
+// Makes up the name and mascot a new camper starts with, e.g. "Mossy Fox" (US 01.09.01).
 // OWNER: shared — anyone can add via a small PR reviewed by any teammate.
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help write the name generator and its word lists.
@@ -7,7 +7,7 @@ package com.example.trails.ui.profile
 import kotlin.random.Random
 
 /**
- * Builds names from an adjective and an animal. Names are not unique; the device id is
+ * Builds names from an adjective and the mascot's species. Names are not unique; the device id is
  * what identifies a profile.
  */
 object NameGenerator {
@@ -21,27 +21,24 @@ object NameGenerator {
         "Roaming", "Rustic", "Sage", "Silver", "Snowy", "Starry", "Sunny", "Swift", "Valley", "Willow"
     )
 
-    internal val animals = listOf(
-        "Badger", "Beaver", "Bison", "Bluebird", "Bobcat", "Caribou", "Chickadee", "Chipmunk", "Cougar", "Coyote",
-        "Crane", "Deer", "Dipper", "Dragonfly", "Duck", "Eagle", "Elk", "Ermine", "Falcon", "Finch",
-        "Firefly", "Fox", "Goose", "Grouse", "Hare", "Hawk", "Heron", "Jay", "Kestrel", "Kingfisher",
-        "Lark", "Loon", "Lynx", "Magpie", "Marmot", "Marten", "Mink", "Moose", "Moth", "Muskrat",
-        "Nuthatch", "Osprey", "Otter", "Owl", "Pika", "Plover", "Porcupine", "Puffin", "Rabbit", "Raven",
-        "Robin", "Salmon", "Sparrow", "Squirrel", "Swallow", "Swan", "Trout", "Warbler", "Wolf", "Wren"
-    )
-
     /**
-     * Picks a name.
+     * Picks a mascot and a name that ends with its species.
      *
-     * @param current the name to avoid, so asking again always changes it; null for the first.
+     * @param current the identity on screen; the next one always has a different mascot, so
+     *  asking again visibly changes it. Null for the first.
      * @param random where the choice comes from; replaceable in tests.
-     * @return two words, e.g. "Mossy Otter".
+     * @return e.g. the fox, "Mossy Fox".
      */
-    fun next(current: String? = null, random: Random = Random.Default): String {
-        var name: String
-        do {
-            name = "${adjectives.random(random)} ${animals.random(random)}"
-        } while (name == current)
-        return name
+    fun next(current: GeneratedIdentity? = null, random: Random = Random.Default): GeneratedIdentity {
+        val mascot = Mascot.entries.filter { it != current?.mascot }.random(random)
+        return GeneratedIdentity("${adjectives.random(random)} ${mascot.species}", mascot)
     }
 }
+
+/**
+ * What a new camper starts with.
+ *
+ * @property name the made-up name.
+ * @property mascot the profile photo.
+ */
+data class GeneratedIdentity(val name: String, val mascot: Mascot)

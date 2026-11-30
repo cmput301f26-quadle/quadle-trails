@@ -16,9 +16,11 @@ import com.example.trails.data.model.User
 import com.example.trails.data.repository.ImageFolder
 import com.example.trails.data.repository.ImageRepository
 import com.example.trails.data.repository.LotteryRepository
+import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
+import com.example.trails.ui.reservation.isActiveReservation
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +57,8 @@ const val SIGN_UP_TIMEOUT_MS = 15_000L
  * @param images where profile photos are uploaded (US 01.08.02).
  * @param reservations supplies the reservation store, used to remove the user's reservations
  *  on deletion; only asked for when a profile is deleted.
- * @param makeName makes up a name for Sign up that differs from the one it is given.
+ * @param contacts supplies the booking contact details, removed with the reservations.
+ * @param makeIdentity makes up a name and mascot for Sign up that differ from the ones given.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
@@ -67,7 +70,8 @@ class ProfileViewModel(
     private val startNewSession: () -> Unit = { CurrentUser.endSession() },
     private val images: ImageRepository = AppContainer.imageRepository,
     private val reservations: () -> ReservationRepository = { AppContainer.reservationRepository },
-    private val makeName: (String?) -> String = { NameGenerator.next(it) }
+    private val contacts: () -> ReservationContactRepository = { AppContainer.reservationContactRepository },
+    private val makeIdentity: (GeneratedIdentity?) -> GeneratedIdentity = { NameGenerator.next(it) }
 ) : ViewModel() {
 
     private val reloads = MutableStateFlow(0)
@@ -133,30 +137,30 @@ class ProfileViewModel(
         reloads.value += 1
     }
 
-    private val _signUpName = MutableStateFlow(makeName(null))
+    private val _signUpIdentity = MutableStateFlow(makeIdentity(null))
 
-    /** The made-up name shown on Sign up. Nothing is saved until Sign up is pressed. */
-    val signUpName: StateFlow<String> = _signUpName.asStateFlow()
+    /** The made-up name and mascot on Sign up. Nothing is saved until Sign up is pressed. */
+    val signUpIdentity: StateFlow<GeneratedIdentity> = _signUpIdentity.asStateFlow()
 
     private val _signUpState = MutableStateFlow<SaveState>(SaveState.Idle)
 
     /** Progress of signing up. */
     val signUpState: StateFlow<SaveState> = _signUpState.asStateFlow()
 
-    /** Offers a different name on Sign up. */
-    fun onRerollName() {
-        if (!isSigningUp()) _signUpName.value = makeName(_signUpName.value)
+    /** Offers a different name and mascot on Sign up. */
+    fun onReroll() {
+        if (!isSigningUp()) _signUpIdentity.value = makeIdentity(_signUpIdentity.value)
     }
 
     /**
-     * Signs up this device (US 01.09.01) under the name on screen. Nothing is typed and no
+     * Signs up this device (US 01.09.01) with the name and mascot on screen. Nothing is typed and no
      * password is involved; the device id comes from Firebase anonymous sign-in. Safe to
      * retry: a device that already has a profile keeps it.
      */
     fun onSignUpClicked() {
         if (isSigningUp() || deviceId.isBlank()) return
 
-        val profile = newProfileFor(deviceId, _signUpName.value, Timestamp.now())
+        val profile = newProfileFor(deviceId, _signUpIdentity.value, Timestamp.now())
         _signUpState.value = SaveState.Saving
         viewModelScope.launch {
             _signUpState.value = try {
@@ -267,9 +271,30 @@ class ProfileViewModel(
         }
     }
 
+    private val _activeReservations = MutableStateFlow(0)
+
+    /** Bookings that deleting the profile would cancel; counted by [countActiveReservations]. */
+    val activeReservations: StateFlow<Int> = _activeReservations.asStateFlow()
+
+    /** Counts upcoming bookings for the delete warning; stays at the last count if it fails. */
+    fun countActiveReservations() {
+        viewModelScope.launch {
+            try {
+                _activeReservations.value = reservations().observeForUser(deviceId).first().count { isActiveReservation(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The warning still says reservations are removed.
+            }
+        }
+    }
+
     private suspend fun removeReservations() {
         val store = reservations()
-        store.observeForUser(deviceId).first().forEach { store.delete(it.id) }
+        store.observeForUser(deviceId).first().forEach { reservation ->
+            contacts().delete(reservation.id)
+            store.delete(reservation.id)
+        }
     }
 
     /**
@@ -345,7 +370,7 @@ class ProfileViewModel(
         deleted.value = false
         _deleteState.value = DeleteState.Idle
         _signUpState.value = SaveState.Idle
-        _signUpName.value = makeName(_signUpName.value)
+        _signUpIdentity.value = makeIdentity(_signUpIdentity.value)
         startNewSession()
     }
 

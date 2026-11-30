@@ -12,6 +12,7 @@ import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.NotificationRepository
+import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import kotlinx.coroutines.CancellationException
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
  * @param campsiteRepository where campsites are stored.
  * @param userRepository where profiles are stored, for the guest.
  * @param notificationRepository sends the guest's "Reservation rejected" notification.
+ * @param contactRepository where booking contact details are stored.
  * @param today returns today's day key; replaceable in tests.
  */
 class ReservationDetailsViewModel(
@@ -39,7 +41,8 @@ class ReservationDetailsViewModel(
     private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     private val userRepository: UserRepository = AppContainer.userRepository,
     private val notificationRepository: NotificationRepository = AppContainer.notificationRepository,
-    private val today: () -> Long = ::todayKey
+    private val today: () -> Long = ::todayKey,
+    private val contactRepository: ReservationContactRepository = AppContainer.reservationContactRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ReservationDetailsUiState>(ReservationDetailsUiState.Loading)
@@ -66,7 +69,8 @@ class ReservationDetailsViewModel(
                     reservation = r,
                     campsite = quietly { campsiteRepository.getById(r.campsiteId) },
                     guest = quietly { userRepository.getById(r.userId) },
-                    filter = reservationFilterOf(r, today())
+                    filter = reservationFilterOf(r, today()),
+                    contact = quietly { contactRepository.getById(r.id) }
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -103,7 +107,7 @@ class ReservationDetailsViewModel(
             _reject.value = try {
                 reservationRepository.updateStatus(s.reservation.id, ReservationStatus.REJECTED)
                 notifyGuest(s)
-                RejectState.Done(rejectionSummary(s.guest?.name, s.campsite?.name, s.reservation))
+                RejectState.Done(rejectionSummary(s.guestName, s.campsite?.name, s.reservation))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

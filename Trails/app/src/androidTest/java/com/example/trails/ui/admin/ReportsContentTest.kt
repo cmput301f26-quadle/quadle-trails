@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import com.example.trails.data.model.Report
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.example.trails.ui.profile.ProfileTags
 import com.example.trails.ui.theme.TrailsTheme
 import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
@@ -61,7 +62,7 @@ class ReportsContentTest {
         composeRule.onNodeWithText("3 reports · oldest Nov 1").assertIsDisplayed()
         composeRule.onNodeWithText("Omar Haddad").assertIsDisplayed()
         composeRule.onNodeWithText("1 report · oldest Nov 20").assertIsDisplayed()
-        composeRule.onNodeWithText("MS").assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.mascot(maya.deviceId), useUnmergedTree = true).assertIsDisplayed()
     }
 
     // This checks that tapping an owner's row asks to open their review page with their id.

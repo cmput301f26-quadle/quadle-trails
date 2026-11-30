@@ -139,7 +139,7 @@ fun ReservationDetailsContent(
             }
             is ReservationDetailsUiState.Loaded -> {
                 DetailsBody(state, rejectState, onReject, onMessage, inner)
-                val guest = state.guest?.name?.takeIf(String::isNotBlank) ?: stringResource(R.string.reservations_unknown_guest)
+                val guest = state.guestName ?: stringResource(R.string.reservations_unknown_guest)
                 when (rejectState) {
                     RejectState.Confirming, RejectState.Rejecting -> ConfirmRejectDialog(
                         guest, state.campsite?.name, state.reservation, rejectState == RejectState.Rejecting,
@@ -187,7 +187,15 @@ private fun DetailsBody(
         Spacer(Modifier.height(20.dp))
         Text(stringResource(R.string.details_entrant), style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(8.dp))
-        EntrantRow(state.guest, r, state.filter)
+        EntrantRow(state.guest, state.guestName, r, state.filter)
+        state.contact?.let { contact ->
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.testTag(DetailsTags.CONTACT)) {
+                listOf(contact.email, contact.phone).filter(String::isNotBlank).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = onReject,
@@ -301,7 +309,7 @@ private fun DetailsStatusChip(status: ReservationStatus, filter: ReservationFilt
  * Written in assistance with Claude AI by Anthropic.
  */
 @Composable
-private fun EntrantRow(guest: User?, r: Reservation, filter: ReservationFilter) {
+private fun EntrantRow(guest: User?, name: String?, r: Reservation, filter: ReservationFilter) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
@@ -312,10 +320,10 @@ private fun EntrantRow(guest: User?, r: Reservation, filter: ReservationFilter) 
             .testTag(DetailsTags.ENTRANT),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(guest?.profileImageUrl, size = 44.dp)
+        Avatar(guest, size = 44.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(guest?.name?.takeIf(String::isNotBlank) ?: stringResource(R.string.reservations_unknown_guest), style = MaterialTheme.typography.titleSmall)
+            Text(name ?: stringResource(R.string.reservations_unknown_guest), style = MaterialTheme.typography.titleSmall)
             val start = r.startDate?.toDayKey()
             val end = r.endDate?.toDayKey()
             val sub = when {
@@ -407,6 +415,7 @@ private fun RejectFailedDialog(guest: String, onRetry: () -> Unit, onDismiss: ()
 object DetailsTags {
     const val SCREEN = "details_screen"
     const val STATUS = "details_status"
+    const val CONTACT = "details_contact"
     const val ENTRANT = "details_entrant"
     const val REJECT = "details_reject"
     const val CANT_REJECT = "details_cant_reject"

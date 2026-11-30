@@ -82,6 +82,9 @@ import com.example.trails.ui.theme.TrailsTheme
 import java.text.DateFormatSymbols
 import java.util.Locale
 
+/** Key of the date screen's ViewModel, which the confirmation screen reads the contact details from. */
+internal fun reserveDatesKey(lotteryId: String, campsiteId: String) = "reserve-dates-$lotteryId-$campsiteId"
+
 /**
  * Screen destination allowing a lottery winner to pick booking dates, party size,
  * review contact details, or decline the lottery win.
@@ -98,7 +101,7 @@ fun ReserveDatesScreen(
     lotteryId: String,
     campsiteId: String,
     modifier: Modifier = Modifier,
-    viewModel: ReserveDatesViewModel = viewModel(key = "reserve-dates-$lotteryId-$campsiteId") {
+    viewModel: ReserveDatesViewModel = viewModel(key = reserveDatesKey(lotteryId, campsiteId)) {
         ReserveDatesViewModel(
             lotteryId = lotteryId,
             campsiteId = campsiteId,
@@ -130,10 +133,7 @@ fun ReserveDatesScreen(
                     lotteryId = lotteryId,
                     startDay = minDay,
                     endDay = maxDay,
-                    guests = state.guests,
-                    contactName = state.name,
-                    contactEmail = state.email,
-                    contactPhone = state.phone
+                    guests = state.guests
                 )
             )
         },

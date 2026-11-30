@@ -7,6 +7,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -47,9 +48,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
 import com.example.trails.ui.admin.AdminRoutes
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Forest
@@ -218,48 +220,22 @@ fun SampleUserSwitcher(currentId: String?, onUseSampleUser: (String) -> Unit) {
 /**
  * Shown after the profile is deleted (US 01.08.01).
  *
- * @param onBrowse called from "Browse Campsites".
- * @param onSetUpNew called from "Set Up New Profile".
+ * @param onStartAgain called from "Start again", which leads to Sign up.
  * @param modifier modifier for the screen.
  */
 @Composable
-fun ProfileDeletedContent(onBrowse: () -> Unit, onSetUpNew: () -> Unit, modifier: Modifier = Modifier) {
+fun ProfileDeletedContent(onStartAgain: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize()) {
         TrailsTopBar(titleContent = { TitleWithIcon(stringResource(R.string.profile_title)) })
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-                .testTag(ProfileTags.DELETED),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, TrailGreen, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = TrailGreen, modifier = Modifier.size(40.dp))
-            }
-            Text(stringResource(R.string.profile_deleted_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(
-                stringResource(R.string.profile_deleted_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Mist,
-                textAlign = TextAlign.Center
+        Box(Modifier.fillMaxSize().testTag(ProfileTags.DELETED), contentAlignment = Alignment.Center) {
+            TrailsEmpty(
+                image = R.drawable.crew_baldwin,
+                title = stringResource(R.string.profile_deleted_title),
+                body = stringResource(R.string.profile_deleted_body),
+                action = stringResource(R.string.profile_start_again),
+                actionTag = ProfileTags.START_AGAIN,
+                onAction = onStartAgain
             )
-            PrimaryButton(stringResource(R.string.profile_browse_campsites), onBrowse, ProfileTags.BROWSE)
-            OutlinedButton(
-                onClick = onSetUpNew,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .testTag(ProfileTags.SET_UP_NEW)
-            ) {
-                Text(stringResource(R.string.profile_set_up_new))
-            }
         }
     }
 }
@@ -284,39 +260,72 @@ fun ProfileLoadingContent(modifier: Modifier = Modifier) {
  */
 @Composable
 fun ProfileErrorContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag(ProfileTags.ERROR),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(stringResource(R.string.profile_error_load), style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onRetry, modifier = Modifier.testTag(ProfileTags.RETRY)) {
-            Text(stringResource(R.string.profile_retry))
-        }
+    Box(modifier.fillMaxSize().testTag(ProfileTags.ERROR), contentAlignment = Alignment.Center) {
+        TrailsEmpty(
+            image = R.drawable.baldwin_puzzled,
+            title = stringResource(R.string.profile_error_load),
+            body = stringResource(R.string.profile_error_load_body),
+            action = stringResource(R.string.profile_retry),
+            actionTag = ProfileTags.RETRY,
+            onAction = onRetry
+        )
     }
 }
 
 /**
- * Round profile photo, or a person icon when there is none.
+ * Round profile photo of [user]: their own photo, or their mascot when there is none.
  *
- * @param url the photo URL, or null.
+ * @param user whose photo to show; null (e.g. a deleted profile) shows a person icon.
  * @param size the diameter.
  */
 @Composable
-fun Avatar(url: String?, size: Dp) {
+fun Avatar(user: User?, size: Dp) {
     val shape = Modifier
         .size(size)
         .clip(CircleShape)
         .background(Forest)
-    if (url.isNullOrBlank()) {
-        Box(shape, contentAlignment = Alignment.Center) {
+    when {
+        user == null -> Box(shape, contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Person, contentDescription = null, tint = TrailGreen, modifier = Modifier.size(size / 2))
         }
-    } else {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = shape)
+        user.profileImageUrl.isNullOrBlank() -> MascotAvatar(Mascot.of(user), size, Modifier.testTag(ProfileTags.mascot(user.deviceId)))
+        else -> AsyncImage(
+            model = user.profileImageUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = shape
+        )
+    }
+}
+
+/**
+ * A mascot in a circle.
+ *
+ * @param mascot the character.
+ * @param size the diameter.
+ * @param modifier applied outside the circle, e.g. for a ring.
+ */
+@Composable
+fun MascotAvatar(mascot: Mascot, size: Dp, modifier: Modifier = Modifier) = CrewBadge(mascot.image, size, modifier)
+
+/**
+ * A crew character in a circle.
+ *
+ * @param image the character.
+ * @param size the diameter.
+ * @param modifier applied outside the circle, e.g. for a ring.
+ */
+@Composable
+fun CrewBadge(@DrawableRes image: Int, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(Forest),
+        contentAlignment = Alignment.Center
+    ) {
+        // Small enough that the circle never cuts the moose's antlers.
+        Image(painterResource(image), contentDescription = null, modifier = Modifier.fillMaxSize(0.78f))
     }
 }
 
@@ -383,7 +392,7 @@ private fun ProfileRow(user: User, onClick: () -> Unit) {
             .testTag(ProfileTags.PROFILE_ROW),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(user.profileImageUrl, size = 40.dp)
+        Avatar(user, size = 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(user.name, style = MaterialTheme.typography.titleSmall)
@@ -476,9 +485,11 @@ object ProfileTags {
     const val MANAGE = "profile_manage"
     const val POLICY = "profile_policy"
     const val DELETED = "profile_deleted"
-    const val BROWSE = "profile_browse"
-    const val SET_UP_NEW = "profile_set_up_new"
+    const val START_AGAIN = "profile_start_again"
     const val SAMPLE_USERS = "profile_sample_users"
+
+    /** Tag of the mascot shown for [deviceId], when they have no photo. */
+    fun mascot(deviceId: String): String = "profile_mascot_$deviceId"
 
     /** Tag of the sample user option for [deviceId]. */
     fun sampleUser(deviceId: String): String = "profile_sample_user_$deviceId"
@@ -500,5 +511,5 @@ private fun DeviceProfilePreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF0B0F0C)
 @Composable
 private fun DeletedPreview() {
-    TrailsTheme { ProfileDeletedContent(onBrowse = {}, onSetUpNew = {}) }
+    TrailsTheme { ProfileDeletedContent(onStartAgain = {}) }
 }

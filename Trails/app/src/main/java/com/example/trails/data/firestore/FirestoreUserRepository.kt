@@ -89,7 +89,11 @@ class FirestoreUserRepository(
             } else if (stored.getString("name").isNullOrBlank()) {
                 transaction.update(
                     document,
-                    mapOf("name" to profile.name, "generatedName" to profile.generatedName)
+                    mapOf(
+                        "name" to profile.name,
+                        "generatedName" to profile.generatedName,
+                        "mascot" to profile.mascot
+                    )
                 )
             }
             null

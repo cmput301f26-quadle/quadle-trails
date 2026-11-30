@@ -4,13 +4,12 @@
 package com.example.trails.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,11 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trails.R
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.TrailsTheme
 
@@ -104,28 +103,15 @@ fun IdentityStartingContent(modifier: Modifier = Modifier) {
  */
 @Composable
 fun IdentityFailedContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .testTag(IdentityGateTags.FAILED),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            stringResource(R.string.identity_failed_title),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
+    Box(modifier.fillMaxSize().testTag(IdentityGateTags.FAILED), contentAlignment = Alignment.Center) {
+        TrailsEmpty(
+            image = R.drawable.baldwin_sleepy,
+            title = stringResource(R.string.identity_failed_title),
+            body = stringResource(R.string.identity_failed_body),
+            action = stringResource(R.string.identity_retry),
+            actionTag = IdentityGateTags.RETRY,
+            onAction = onRetry
         )
-        Text(
-            stringResource(R.string.identity_failed_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Button(onClick = onRetry, modifier = Modifier.testTag(IdentityGateTags.RETRY)) {
-            Text(stringResource(R.string.identity_retry))
-        }
     }
 }
 

@@ -65,6 +65,7 @@ import com.example.trails.ui.campsite.formatDateRange
 import com.example.trails.ui.campsite.formatRating
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.theme.TrailsTheme
+import com.example.trails.ui.waitlist.CampsiteLotteryAction
 import com.example.trails.ui.waitlist.JoinLotterySection
 import com.example.trails.ui.waitlist.RollingLotteryBadge
 import com.example.trails.ui.waitlist.isRollingLottery
@@ -324,11 +325,7 @@ private fun DetailsBody(campsite: Campsite, campsiteId: String, navController: N
         Spacer(Modifier.height(24.dp))
         // No lottery means there is nothing to join. The section itself also checks.
         if (!campsite.activeLotteryId.isNullOrBlank()) {
-            JoinLotterySection(
-                navController = navController,
-                campsiteId = campsiteId,
-                knownLotteryId = campsite.activeLotteryId
-            )
+            CampsiteLotteryAction(navController, campsite.copy(id = campsiteId))
         }
         Spacer(Modifier.height(16.dp))
         // Owned by Zainab. Leave this call as it is.

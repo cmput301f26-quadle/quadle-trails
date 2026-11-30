@@ -45,10 +45,11 @@ class ProfileUiStateTest {
 
     @Test
     fun newProfile_isAnEntrantWithTheGeneratedName() {
-        val created = newProfileFor("uid-1", "Mossy Otter")
+        val created = newProfileFor("uid-1", GeneratedIdentity("Mossy Fox", Mascot.FOX))
         assertEquals("uid-1", created.deviceId)
-        assertEquals("Mossy Otter", created.name)
-        assertEquals("Mossy Otter", created.generatedName)
+        assertEquals("Mossy Fox", created.name)
+        assertEquals("Mossy Fox", created.generatedName)
+        assertEquals("fox", created.mascot)
         assertEquals(listOf(Role.ENTRANT), created.roles)
         assertEquals(Role.ENTRANT, created.activeMode)
     }

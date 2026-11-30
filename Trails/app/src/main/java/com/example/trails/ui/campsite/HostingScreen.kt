@@ -62,10 +62,13 @@ import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Role
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTab
 import com.example.trails.ui.common.TrailsTabs
 import com.example.trails.ui.lottery.MyLotteriesScreen
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.profile.ModePill
 import com.example.trails.ui.profile.ModePillChip
 import com.example.trails.ui.theme.TrailsTheme
@@ -100,6 +103,7 @@ fun HostingScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(HostingTab.CAMPSITES) }
+    ShowTip(MascotTip.HOSTING)
     HostingContent(
         state = state,
         onQueryChange = viewModel::onQueryChange,
@@ -403,7 +407,7 @@ private fun LotteryChip(lotteryName: String?) {
 @Composable
 private fun Message(text: String, tag: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, modifier = Modifier.testTag(tag))
+        TrailsEmpty(R.drawable.crew_beaver, text, titleTag = tag)
     }
 }
 

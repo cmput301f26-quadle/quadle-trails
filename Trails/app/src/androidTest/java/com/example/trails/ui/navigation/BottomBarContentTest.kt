@@ -8,7 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.example.trails.ui.theme.TrailsTheme
@@ -21,7 +21,7 @@ class BottomBarContentTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val descriptions = listOf("Home", "Notifications", "Messages", "Settings")
+    private val descriptions = listOf("Explore", "Notifications", "Messages", "Settings")
 
     private fun show(
         selected: BottomNavTab?,
@@ -30,20 +30,20 @@ class BottomBarContentTest {
 
     // This checks that all four tabs are on screen and can be found by what a screen reader says.
     @Test
-    fun allTabs_shownByContentDescription() {
+    fun allTabs_shownByLabel() {
         show(BottomNavTab.HOME)
         composeRule.onNodeWithTag(BottomBarTags.BAR).assertIsDisplayed()
-        descriptions.forEach { composeRule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        descriptions.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
     }
 
     // This checks that only the tab we pass in is marked as selected.
     @Test
     fun selectedTab_isMarkedSelected_othersNot() {
         show(BottomNavTab.MESSAGES)
-        composeRule.onNodeWithContentDescription("Messages").assertIsSelected()
-        composeRule.onNodeWithContentDescription("Home").assertIsNotSelected()
-        composeRule.onNodeWithContentDescription("Notifications").assertIsNotSelected()
-        composeRule.onNodeWithContentDescription("Settings").assertIsNotSelected()
+        composeRule.onNodeWithText("Messages").assertIsSelected()
+        composeRule.onNodeWithText("Explore").assertIsNotSelected()
+        composeRule.onNodeWithText("Notifications").assertIsNotSelected()
+        composeRule.onNodeWithText("Settings").assertIsNotSelected()
     }
 
     // This checks that tapping the bell reports Notifications to the caller.
@@ -51,7 +51,7 @@ class BottomBarContentTest {
     fun tapNotifications_reportsNotifications() {
         var tapped: BottomNavTab? = null
         show(BottomNavTab.HOME, onTabClick = { tapped = it })
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithText("Notifications").performClick()
         assertEquals(BottomNavTab.NOTIFICATIONS, tapped)
     }
 

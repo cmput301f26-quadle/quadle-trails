@@ -1,4 +1,4 @@
-// Sign up on a new device: a made-up name and one button, nothing to type (US 01.09.01).
+// Sign up on a new device: a made-up name, a mascot and one button, nothing to type (US 01.09.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 // AI assistance: Used AI to help build the one-tap sign up screen.
@@ -6,6 +6,7 @@ package com.example.trails.ui.profile
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -66,7 +68,7 @@ private enum class SignUpPage { SIGN_UP, POLICY, GUIDELINES }
  */
 @Composable
 fun SignUpScreen(viewModel: ProfileViewModel, modifier: Modifier = Modifier) {
-    val name by viewModel.signUpName.collectAsState()
+    val identity by viewModel.signUpIdentity.collectAsState()
     val saveState by viewModel.signUpState.collectAsState()
     var page by rememberSaveable { mutableStateOf(SignUpPage.SIGN_UP) }
 
@@ -76,9 +78,9 @@ fun SignUpScreen(viewModel: ProfileViewModel, modifier: Modifier = Modifier) {
 
     when (page) {
         SignUpPage.SIGN_UP -> SignUpContent(
-            name = name,
+            identity = identity,
             saveState = saveState,
-            onReroll = viewModel::onRerollName,
+            onReroll = viewModel::onReroll,
             onSignUp = viewModel::onSignUpClicked,
             onPolicy = { page = SignUpPage.POLICY },
             modifier = modifier
@@ -101,18 +103,18 @@ fun SignUpScreen(viewModel: ProfileViewModel, modifier: Modifier = Modifier) {
 }
 
 /**
- * Stateless Sign up: the logo, the name this camper will go by, and one button.
+ * Stateless Sign up: the logo, the mascot and name this camper starts with, and one button.
  *
- * @param name the made-up name.
+ * @param identity the made-up name and mascot.
  * @param saveState progress of signing up.
- * @param onReroll asks for a different name.
+ * @param onReroll asks for a different name and mascot.
  * @param onSignUp called from "Start exploring".
  * @param onPolicy opens the app policy.
  * @param modifier modifier for the screen.
  */
 @Composable
 fun SignUpContent(
-    name: String,
+    identity: GeneratedIdentity,
     saveState: SaveState,
     onReroll: () -> Unit,
     onSignUp: () -> Unit,
@@ -143,7 +145,7 @@ fun SignUpContent(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 48.dp),
+                    .padding(top = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(
@@ -175,6 +177,15 @@ fun SignUpContent(
                     .padding(top = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                MascotAvatar(
+                    identity.mascot,
+                    size = 104.dp,
+                    modifier = Modifier
+                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        .padding(4.dp)
+                        .testTag(SignUpTags.MASCOT)
+                )
+                Spacer(Modifier.size(12.dp))
                 Text(stringResource(R.string.signup_name_label), style = MaterialTheme.typography.bodyMedium, color = muted)
                 Row(
                     Modifier.fillMaxWidth(),
@@ -183,7 +194,7 @@ fun SignUpContent(
                 ) {
                     Spacer(Modifier.size(48.dp)) // balances the button, so the name stays centered
                     Text(
-                        name,
+                        identity.name,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -246,6 +257,7 @@ fun SignUpContent(
 object SignUpTags {
     const val SCREEN = "signup"
     const val LOGO = "signup_logo"
+    const val MASCOT = "signup_mascot"
     const val NAME = "signup_name"
     const val REROLL = "signup_reroll"
     const val SIGN_UP = "signup_button"
@@ -258,7 +270,7 @@ object SignUpTags {
 @Composable
 private fun SignUpPreview() {
     TrailsTheme {
-        SignUpContent("Mossy Otter", SaveState.Idle, onReroll = {}, onSignUp = {}, onPolicy = {})
+        SignUpContent(GeneratedIdentity("Mossy Fox", Mascot.FOX), SaveState.Idle, onReroll = {}, onSignUp = {}, onPolicy = {})
     }
 }
 
@@ -267,6 +279,6 @@ private fun SignUpPreview() {
 @Composable
 private fun SignUpFailedPreview() {
     TrailsTheme {
-        SignUpContent("Northern Kingfisher", SaveState.Failed(null), onReroll = {}, onSignUp = {}, onPolicy = {})
+        SignUpContent(GeneratedIdentity("Northern Raccoon", Mascot.RACCOON), SaveState.Failed(null), onReroll = {}, onSignUp = {}, onPolicy = {})
     }
 }

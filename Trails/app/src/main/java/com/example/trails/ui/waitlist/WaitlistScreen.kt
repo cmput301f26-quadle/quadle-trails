@@ -54,9 +54,12 @@ import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.data.model.WaitlistStatus
 import com.example.trails.data.model.formatRollingDate
 import com.example.trails.data.model.rollingCutoffMillis
 import com.example.trails.ui.common.TrailsTopBar
+import com.example.trails.ui.mascot.MascotTip
+import com.example.trails.ui.mascot.ShowTip
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -104,6 +107,8 @@ fun WaitlistScreen(
     val shownLottery = (state as? WaitlistUiState.Waitlisted)?.lottery ?: (state as? WaitlistUiState.NotWaitlisted)?.lottery
     val me = CurrentUser.id()
     val isLotteryOwner = shownLottery != null && (shownLottery.ownerId == me || me in shownLottery.participantOwnerIds)
+
+    ShowTip(MascotTip.JOINED, visible = (state as? WaitlistUiState.Waitlisted)?.entry?.status == WaitlistStatus.WAITING)
 
     WaitlistContent(
         state = state,

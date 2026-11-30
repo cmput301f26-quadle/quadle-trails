@@ -23,5 +23,8 @@ val Moss = Color(0xFF084024)
 /** Secondary text, e.g. "Banff, AB · Up to 6 guests". */
 val Mist = Color(0xFFD1D5DB)
 
+/** Owner mode: the strip, pill and bottom bar while hosting. Green stays for actions. */
+val HostBlue = Color(0xFF60A5FA)
+
 /** Destructive actions such as "Reject reservation". Not sampled from Figma. */
 val Ember = Color(0xFFF87171)

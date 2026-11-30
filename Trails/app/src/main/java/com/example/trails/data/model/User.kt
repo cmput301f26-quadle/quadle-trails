@@ -21,6 +21,8 @@ import com.google.firebase.firestore.DocumentId
  * @property createdAt When the profile was created.
  * @property generatedName The made-up name given at sign up; the user has not picked their
  *  own while it still equals [name]. Blank on profiles older than generated names.
+ * @property mascot Id of the character shown when there is no photo. Blank on older profiles,
+ *  which get one from their device id.
  */
 data class User(
     @DocumentId val deviceId: String = "",
@@ -32,5 +34,9 @@ data class User(
     val activeMode: Role = Role.ENTRANT,
     val notificationsOptOut: Boolean = false,
     val createdAt: Timestamp? = null,
-    val generatedName: String = ""
+    val generatedName: String = "",
+    val mascot: String = ""
 )
+
+/** True while the user still goes by the made-up name from sign up. */
+fun User.hasGeneratedName(): Boolean = name.isNotBlank() && name == generatedName

@@ -129,7 +129,7 @@ class ReservationList {
         if (list.isEmpty()) {
             ShellEmptyState(
                 title = "My Reservations",
-                icon = R.drawable.lottery_ic_calendar,
+                image = R.drawable.crew_baldwin,
                 message = "No reservations yet",
                 hint = "Your bookings will appear here.",
                 screenTag = ReservationTags.EMPTY_SCREEN,

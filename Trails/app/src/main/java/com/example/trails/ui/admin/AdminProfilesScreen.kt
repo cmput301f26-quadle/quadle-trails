@@ -8,7 +8,6 @@
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -40,21 +38,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.example.trails.R
+import com.example.trails.data.device.deviceTag
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.data.fake.TestCampsites
 import com.example.trails.data.fake.TestUsers
 import com.example.trails.data.model.User
+import com.example.trails.ui.profile.Avatar as ProfileAvatar
 import com.example.trails.ui.theme.TrailsTheme
 
 /**
@@ -281,6 +278,12 @@ private fun ProfileRow(item: AdminProfileItem, onClick: () -> Unit) {
                 )
             }
             Text(
+                deviceTag(item.user.deviceId),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            Text(
                 "›",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -290,30 +293,11 @@ private fun ProfileRow(item: AdminProfileItem, onClick: () -> Unit) {
 }
 
 /**
- * 40dp round profile photo, or a dark circle with the user's initials when there is none.
+ * 40dp round profile photo, or the user's mascot when there is none.
  * Also used by the Policy reports list.
  */
 @Composable
-internal fun Avatar(user: User) {
-    val mod = Modifier
-        .size(40.dp)
-        .clip(CircleShape)
-    val url = user.profileImageUrl
-    if (url != null) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-    } else {
-        Box(
-            mod.background(MaterialTheme.colorScheme.surfaceContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                profileInitials(user.name),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
+internal fun Avatar(user: User) = ProfileAvatar(user, 40.dp)
 
 /** Centred message used for the empty and no-match states. */
 @Composable

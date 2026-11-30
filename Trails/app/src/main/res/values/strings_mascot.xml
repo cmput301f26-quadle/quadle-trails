@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Advice bubbles (ui/mascot), the mode strip and switch prompts. -->
+<resources>
+    <string name="tip_browse">Looking for a spot? Search here, or scan a campsite\'s QR code.</string>
+    <string name="tip_campsite_lottery">Join the lottery for a fair chance. Joining isn\'t a booking.</string>
+    <string name="tip_joined">You\'re in! I\'ll let you know when winners are drawn.</string>
+    <string name="tip_joined_muted">You\'re in! Your notifications are off, so check back after the draw.</string>
+    <string name="tip_my_lotteries">Every lottery you join waits here, wins first.</string>
+    <string name="tip_won">You won! Tap it to pick your dates.</string>
+    <string name="tip_not_selected">Not this time. There are more campsites to try.</string>
+    <string name="tip_notifications">I bring lottery results and booking updates here.</string>
+    <string name="tip_notifications_muted">Your notifications are off. Turn them on in Settings and I\'ll bring your results.</string>
+    <string name="tip_hosting">Add a campsite, then open a lottery for it.</string>
+    <string name="tip_lottery_setup">Set when people can enter and how many win. I\'ll draw the winners.</string>
+    <string name="tip_entrants">Everyone who entered is here. You can message them all at once.</string>
+    <string name="tip_now_camper">You\'re exploring as a camper now.</string>
+    <string name="tip_now_owner">You\'re hosting now. Your camper side is one switch away.</string>
+    <string name="tip_tap_to_close">Tap to close</string>
+    <string name="tip_dismiss">Close this tip</string>
+
+    <string name="tips_setting">Mascot tips</string>
+    <string name="tips_setting_body">Short advice the first time you use something</string>
+    <string name="tips_reset">Show tips again</string>
+    <string name="tips_reset_done">Done. Tips will show again as you go.</string>
+
+    <string name="mode_strip_owner">Hosting mode</string>
+    <string name="mode_strip_admin">Admin mode</string>
+    <string name="mode_strip_switch">Switch</string>
+    <string name="nav_home_camper">Explore</string>
+    <string name="nav_home_owner">Hosting</string>
+    <string name="nav_home_admin">Admin</string>
+
+    <string name="camper_gate_title">Switch to Camper?</string>
+    <string name="camper_gate_body">Booking a campsite is done as a camper. You can switch back anytime.</string>
+    <string name="camper_gate_confirm">Switch to Camper</string>
+    <string name="camper_gate_cancel">Not now</string>
+    <string name="camper_gate_error">Couldn\'t switch. Check your connection and try again.</string>
+
+    <string name="join_own_campsite">You host this campsite, so you can\'t enter its lottery.</string>
+    <string name="join_own_manage">Manage campsite</string>
+    <string name="join_wrong_mode_owner">You\'re in Hosting mode. Switch to Camper to join this lottery.</string>
+    <string name="join_wrong_mode_admin">You\'re in Admin mode. Switch to Camper to join this lottery.</string>
+</resources>

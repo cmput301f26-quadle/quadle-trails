@@ -47,7 +47,7 @@ interface UserRepository {
     /**
      * Signs up a device (US 01.09.01): stores [profile] unless the device already has a
      * named one, so a double tap or a retry never overwrites anything. A stored profile
-     * without a name only gets the new name and keeps its roles and settings.
+     * without a name only gets the new name and mascot and keeps its roles and settings.
      *
      * The default reads the profile and writes it back; Firestore overrides it with a
      * transaction.
@@ -60,7 +60,13 @@ interface UserRepository {
         when {
             existing == null -> save(profile)
             existing.name.isBlank() ->
-                save(existing.copy(name = profile.name, generatedName = profile.generatedName))
+                save(
+                    existing.copy(
+                        name = profile.name,
+                        generatedName = profile.generatedName,
+                        mascot = profile.mascot
+                    )
+                )
         }
     }
 

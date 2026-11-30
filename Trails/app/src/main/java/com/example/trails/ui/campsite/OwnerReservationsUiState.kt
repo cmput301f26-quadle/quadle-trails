@@ -96,6 +96,7 @@ fun reservationFilterOf(reservation: Reservation, today: Long): ReservationFilte
  * @param filter the selected chip.
  * @param campsiteId the selected campsite, or null for all of them.
  * @param today today's day key.
+ * @param contactNames reservation id to the name given when booking, used before the profile's.
  */
 fun buildOwnerReservationItems(
     reservations: List<Reservation>,
@@ -103,13 +104,14 @@ fun buildOwnerReservationItems(
     users: List<User>,
     filter: ReservationFilter,
     campsiteId: String?,
-    today: Long
+    today: Long,
+    contactNames: Map<String, String> = emptyMap()
 ): List<OwnerReservationItem> {
     val sitesById = campsites.associateBy { it.id }
     val namesById = users.associate { it.deviceId to it.name.takeIf(String::isNotBlank) }
     val items = reservations
         .filter { it.campsiteId in sitesById && (campsiteId == null || it.campsiteId == campsiteId) }
-        .map { OwnerReservationItem(it, namesById[it.userId], sitesById[it.campsiteId], reservationFilterOf(it, today)) }
+        .map { OwnerReservationItem(it, contactNames[it.id] ?: namesById[it.userId], sitesById[it.campsiteId], reservationFilterOf(it, today)) }
         .filter { it.filter == filter }
     val byStart = compareBy<OwnerReservationItem> { it.reservation.startDate?.toDayKey() ?: Long.MAX_VALUE }
     return if (filter == ReservationFilter.ACTIVE) items.sortedWith(byStart) else items.sortedWith(byStart.reversed())

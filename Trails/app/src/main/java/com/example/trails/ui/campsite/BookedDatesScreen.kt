@@ -150,7 +150,7 @@ fun BookedDatesContent(
                     Spacer(Modifier.height(16.dp))
                     val selected = state.selectedReservation
                     if (selected != null && state.selectedDay != null) {
-                        SelectedBooking(state.selectedDay, selected, state.guestNames[selected.userId], onViewReservation)
+                        SelectedBooking(state.selectedDay, selected, state.guestNames[selected.id] ?: state.guestNames[selected.userId], onViewReservation)
                     } else {
                         MonthSummaryCard(state.summary)
                     }

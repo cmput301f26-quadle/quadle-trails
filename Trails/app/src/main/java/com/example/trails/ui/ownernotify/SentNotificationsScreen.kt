@@ -49,9 +49,10 @@ import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.model.SentNotification
 import com.example.trails.data.model.SentRecipient
+import com.example.trails.ui.common.TrailsEmpty
 import com.example.trails.ui.common.TrailsLoading
 import com.example.trails.ui.common.TrailsTopBar
-import com.example.trails.ui.profile.InitialsAvatar
+import com.example.trails.ui.profile.CrewBadge
 import com.example.trails.ui.theme.TrailsTheme
 import com.google.firebase.Timestamp
 import java.util.GregorianCalendar
@@ -122,7 +123,7 @@ fun SentNotificationsContent(
             state.isLoading -> Centered { TrailsLoading() }
             state.error != null -> Centered { Text(stringResource(R.string.sent_load_failed), textAlign = TextAlign.Center) }
             state.items.isEmpty() -> Centered {
-                Text(stringResource(R.string.sent_empty), textAlign = TextAlign.Center, modifier = Modifier.testTag(SentTags.EMPTY))
+                TrailsEmpty(R.drawable.crew_goat, stringResource(R.string.sent_empty), titleTag = SentTags.EMPTY)
             }
             else -> LazyColumn(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
@@ -289,7 +290,7 @@ private fun DetailsBody(item: SentNotification) {
     }
 }
 
-/** A recipient's initials, name and "Waitlist entrant · Party of 2". */
+/** The goat that delivered it, the recipient's name and "Waitlist entrant · Party of 2". */
 @Composable
 private fun RecipientRow(recipient: SentRecipient) {
     val name = recipient.name.ifBlank { stringResource(R.string.notify_unknown_entrant) }
@@ -302,7 +303,7 @@ private fun RecipientRow(recipient: SentRecipient) {
             .testTag(SentTags.recipient(recipient.userId)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        InitialsAvatar(name = name, color = MaterialTheme.colorScheme.primary)
+        CrewBadge(R.drawable.crew_goat, size = 44.dp)
         Spacer(Modifier.width(12.dp))
         Column {
             Text(name, style = MaterialTheme.typography.titleSmall)

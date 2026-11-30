@@ -12,7 +12,7 @@
     <string name="signup_title">Trails, campsite lottery</string>
     <string name="signup_tagline">A fair shot at every campsite.</string>
     <string name="signup_name_label">You\'ll go by</string>
-    <string name="signup_reroll">Pick a different name</string>
+    <string name="signup_reroll">Pick a different mascot and name</string>
     <string name="signup_button">Start exploring</string>
     <string name="signup_signing_up">Setting up…</string>
     <string name="signup_error">Couldn\'t sign up. Check your connection and try again.</string>
@@ -57,19 +57,23 @@
     <string name="profile_error_phone_invalid">Enter a phone number with 7 to 15 digits, or leave it empty.</string>
     <string name="profile_error_save_failed">Couldn\'t save your changes. Your edits are still here. Try again.</string>
     <string name="profile_error_load">Couldn\'t load your profile.</string>
+    <string name="profile_error_load_body">Check your connection and try again.</string>
     <string name="profile_retry">Try again</string>
 
     <!-- US 01.08.01: Delete profile -->
     <string name="profile_delete">Delete Profile</string>
     <string name="profile_delete_dialog_title">Delete your profile?</string>
-    <string name="profile_delete_dialog_body">This permanently removes your profile and your lottery entries. This can\'t be undone.</string>
+    <string name="profile_delete_dialog_body">This permanently removes your profile, your lottery entries and your reservations. This can\'t be undone.</string>
+    <plurals name="profile_delete_dialog_active">
+        <item quantity="one">%d upcoming booking will be cancelled.</item>
+        <item quantity="other">%d upcoming bookings will be cancelled.</item>
+    </plurals>
+    <string name="profile_start_again">Start again</string>
     <string name="profile_delete_cancel">Cancel</string>
     <string name="profile_deleting">Deleting…</string>
     <string name="profile_error_delete">Couldn\'t delete your profile. It\'s still here. Try again.</string>
     <string name="profile_deleted_title">Profile deleted</string>
-    <string name="profile_deleted_body">Your profile and lottery entries have been removed. You can keep browsing as a new user on this device.</string>
-    <string name="profile_browse_campsites">Browse Campsites</string>
-    <string name="profile_set_up_new">Set Up New Profile</string>
+    <string name="profile_deleted_body">Your profile, lottery entries and reservations have been removed. You can start again as a new camper on this phone.</string>
 
     <!-- US 03.11.01: mode pill and "Use Quadle as" -->
     <string name="profile_choose_mode_title">Choose a mode</string>

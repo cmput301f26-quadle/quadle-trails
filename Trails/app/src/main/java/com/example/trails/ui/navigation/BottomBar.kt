@@ -1,24 +1,32 @@
-// Icon-only bottom navigation bar shown on every screen.
+// Bottom navigation bar shown on every screen; its colour and Home tab follow the mode.
 // OWNER: Zainab (zsaghir) — App shell
 // Outstanding issues: none; shown on every screen by TrailsApp.
 package com.example.trails.ui.navigation
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.trails.R
+import com.example.trails.data.model.Role
+import com.example.trails.ui.profile.modeColor
+import com.example.trails.ui.theme.Mist
 import com.example.trails.ui.theme.NightSurface
-import com.example.trails.ui.theme.TrailGreen
 import com.example.trails.ui.theme.TrailsTheme
 
 /**
@@ -28,28 +36,32 @@ import com.example.trails.ui.theme.TrailsTheme
  * @param selected the tab to show as selected, or null to select none.
  * @param onTabClick called with the tab the user tapped.
  * @param modifier modifier for the bar.
+ * @param mode the current mode, for the accent colour and the Home tab.
  */
 @Composable
 fun BottomBarContent(
     selected: BottomNavTab?,
     onTabClick: (BottomNavTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mode: Role = Role.ENTRANT
 ) {
+    val accent = modeColor(mode)
     NavigationBar(
         containerColor = NightSurface,
         modifier = modifier.testTag(BottomBarTags.BAR)
     ) {
         BottomNavTab.entries.forEach { tab ->
-            val (icon, description) = tab.iconAndDescription()
+            val (icon, label) = tab.iconAndLabel(mode)
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onTabClick(tab) },
-                icon = { Icon(painterResource(icon), contentDescription = stringResource(description)) },
-                label = null,
-                alwaysShowLabel = false,
+                icon = { Icon(icon, contentDescription = null) },
+                label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = TrailGreen,
-                    unselectedIconColor = TrailGreen.copy(alpha = 0.6f),
+                    selectedIconColor = accent,
+                    selectedTextColor = accent,
+                    unselectedIconColor = Mist.copy(alpha = 0.7f),
+                    unselectedTextColor = Mist.copy(alpha = 0.7f),
                     indicatorColor = Color.Transparent
                 ),
                 modifier = Modifier.testTag(BottomBarTags.tab(tab))
@@ -58,15 +70,17 @@ fun BottomBarContent(
     }
 }
 
-/** A tab's Figma icon and its content description (the bar has no text labels). */
-private data class TabIcon(@DrawableRes val icon: Int, @StringRes val description: Int)
-
-/** Which icon and content description each tab uses. */
-private fun BottomNavTab.iconAndDescription(): TabIcon = when (this) {
-    BottomNavTab.HOME -> TabIcon(R.drawable.ic_nav_home, R.string.nav_home)
-    BottomNavTab.NOTIFICATIONS -> TabIcon(R.drawable.ic_nav_notifications, R.string.nav_notifications)
-    BottomNavTab.MESSAGES -> TabIcon(R.drawable.ic_nav_messages, R.string.nav_messages)
-    BottomNavTab.SETTINGS -> TabIcon(R.drawable.ic_nav_settings, R.string.nav_settings)
+/** Which icon and label each tab uses. Home is named and drawn after the mode. */
+@Composable
+private fun BottomNavTab.iconAndLabel(mode: Role): Pair<Painter, Int> = when (this) {
+    BottomNavTab.HOME -> when (mode) {
+        Role.ENTRANT -> rememberVectorPainter(Icons.Filled.Explore) to R.string.nav_home_camper
+        Role.OWNER -> rememberVectorPainter(Icons.Filled.Key) to R.string.nav_home_owner
+        Role.ADMIN -> rememberVectorPainter(Icons.Filled.Shield) to R.string.nav_home_admin
+    }
+    BottomNavTab.NOTIFICATIONS -> painterResource(R.drawable.ic_nav_notifications) to R.string.nav_notifications
+    BottomNavTab.MESSAGES -> painterResource(R.drawable.ic_nav_messages) to R.string.nav_messages
+    BottomNavTab.SETTINGS -> painterResource(R.drawable.ic_nav_settings) to R.string.nav_settings
 }
 
 /**
@@ -97,5 +111,5 @@ private fun BottomBarHomePreview() {
 @Preview
 @Composable
 private fun BottomBarSettingsPreview() {
-    TrailsTheme { BottomBarContent(selected = BottomNavTab.SETTINGS, onTabClick = {}) }
+    TrailsTheme { BottomBarContent(selected = BottomNavTab.SETTINGS, onTabClick = {}, mode = Role.OWNER) }
 }

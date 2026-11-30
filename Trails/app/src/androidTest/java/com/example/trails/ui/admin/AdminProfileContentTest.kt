@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.example.trails.ui.profile.ProfileTags
 import com.example.trails.ui.theme.TrailsTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -66,7 +67,7 @@ class AdminProfileContentTest {
         composeRule.onNodeWithText("Owner").assertIsDisplayed()
         composeRule.onNodeWithText("Entrant").assertIsDisplayed()
         composeRule.onNodeWithText("Admin").assertDoesNotExist()
-        composeRule.onNodeWithText("DW").assertIsDisplayed()
+        composeRule.onNodeWithTag(ProfileTags.mascot(daniel.deviceId), useUnmergedTree = true).assertIsDisplayed()
     }
 
     // This checks that an owner's profile shows how many campsites they own.

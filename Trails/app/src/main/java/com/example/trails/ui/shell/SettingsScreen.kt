@@ -1,6 +1,6 @@
 // OWNER: Zainab (zsaghir) — App shell
-// PURPOSE: Settings tab: links to the user's profile and the app policy, and the notifications
-//  switch (Scenario 1 storyboard).
+// PURPOSE: Settings tab: links to the user's profile and the app policy, the notifications
+//  switch and mascot tips (Scenario 1 storyboard).
 // Outstanding issues: none.
 package com.example.trails.ui.shell
 
@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.ui.admin.AdminRoutes
+import com.example.trails.ui.mascot.MascotTipsSetting
 import com.example.trails.ui.profile.NotificationSettingRow
 import com.example.trails.ui.profile.ProfileRoutes
 import com.example.trails.ui.theme.TrailsTheme
@@ -42,7 +43,8 @@ fun SettingsScreen(
         onPolicyClick = { navController.navigate(AdminRoutes.POLICY) },
         modifier = modifier,
         onTestingRoleClick = rememberTestingRoleRestart(),
-        notificationSetting = { NotificationSettingRow() }
+        notificationSetting = { NotificationSettingRow() },
+        tipsSetting = { MascotTipsSetting() }
     )
 }
 
@@ -54,6 +56,7 @@ fun SettingsScreen(
  * @param modifier modifier for the screen.
  * @param onTestingRoleClick called from "Change testing role"; the row is hidden when null.
  * @param notificationSetting the notifications on/off row (US 01.10.01); hidden when null.
+ * @param tipsSetting the mascot tips rows; hidden when null.
  */
 @Composable
 fun SettingsContent(
@@ -61,7 +64,8 @@ fun SettingsContent(
     onPolicyClick: () -> Unit,
     modifier: Modifier = Modifier,
     onTestingRoleClick: (() -> Unit)? = null,
-    notificationSetting: (@Composable () -> Unit)? = null
+    notificationSetting: (@Composable () -> Unit)? = null,
+    tipsSetting: (@Composable () -> Unit)? = null
 ) {
     Column(
         modifier
@@ -79,6 +83,10 @@ fun SettingsContent(
         if (notificationSetting != null) {
             HorizontalDivider()
             notificationSetting()
+        }
+        if (tipsSetting != null) {
+            HorizontalDivider()
+            tipsSetting()
         }
         if (onTestingRoleClick != null) {
             HorizontalDivider()

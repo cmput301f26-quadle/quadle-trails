@@ -11,6 +11,7 @@ import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.ReservationStatus
 import com.example.trails.data.repository.CampsiteRepository
+import com.example.trails.data.repository.ReservationContactRepository
 import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -45,6 +48,7 @@ class BookedDatesViewModel(
     campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     reservationRepository: ReservationRepository = AppContainer.reservationRepository,
     userRepository: UserRepository = AppContainer.userRepository,
+    contactRepository: ReservationContactRepository = AppContainer.reservationContactRepository,
     private val today: () -> Long = ::todayKey
 ) : ViewModel() {
 
@@ -65,9 +69,17 @@ class BookedDatesViewModel(
             .catch { emit(emptyList()) }
     }
 
-    private val guestNames = userRepository.observeAll()
+    private val profileNames = userRepository.observeAll()
         .map { users -> users.filter { it.name.isNotBlank() }.associate { it.deviceId to it.name } }
         .catch { emit(emptyMap()) }
+
+    /** Names given when booking, by reservation id; empty if they can't be read. */
+    private val contactNames = flow { emitAll(contactRepository.observeForOwner(ownerId)) }
+        .map { list -> list.filter { it.name.isNotBlank() }.associate { it.reservationId to it.name } }
+        .catch { emit(emptyMap()) }
+
+    /** Reservation ids come from bookings and device ids from profiles, so they share one map. */
+    private val guestNames = combine(profileNames, contactNames) { profiles, contacts -> profiles + contacts }
 
     private val choices = combine(pickedMonth, selectedDay) { month, day -> month to day }
 
