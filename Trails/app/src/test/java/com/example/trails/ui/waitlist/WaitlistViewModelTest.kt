@@ -506,4 +506,30 @@ class WaitlistViewModelTest {
         val error = state as WaitlistUiState.Error
         assertEquals("This campsite is not in a lottery right now.", error.message)
     }
+
+    // Joining after registration closed is refused, so nobody sits WAITING past the draw.
+    @Test
+    fun joinWaitlist_afterRegistrationClosed_refused() {
+        val closed = testLottery.copy(
+            registrationStart = Timestamp(Date(1_000_000_000_000)),
+            registrationEnd = Timestamp(Date(1_700_000_000_000))
+        )
+        val vm = WaitlistViewModel(
+            lotteryId = lotteryId,
+            userId = currentUserId,
+            waitlistRepository = waitlistRepo,
+            userRepository = FakeUserRepository(),
+            lotteryRepository = FakeLotteryRepository(initial = listOf(closed)),
+            now = { Timestamp(Date(1_800_000_000_000)) }
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onRulesAgreementChanged(true)
+        vm.joinWaitlist(userName = "Chitkarsh", partySize = 2)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue("expected error but was $state", state is WaitlistUiState.Error)
+        assertTrue((state as WaitlistUiState.Error).message.contains("closed", ignoreCase = true))
+    }
 }

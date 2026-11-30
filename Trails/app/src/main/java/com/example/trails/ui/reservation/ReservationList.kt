@@ -1,5 +1,5 @@
 // OWNER: Kasey (kcstarlight7) - Reservations
-// USER STORIES: US 01.06.01, 01.07.01
+// USER STORIES: US 01.06.01, 01.06.02, 01.07.01
 // PURPOSE: To display a list of user reservations, and render all buttons related, including the cancellation.
 // Outstanding issues: None known.
 
@@ -97,7 +97,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun ReservationScreen(navController: NavController) {
-    ReservationList().ShowList()
+    // one list (and one view model watching reservations) per screen, not one per redraw
+    remember { ReservationList() }.ShowList()
 }
 
 /**
@@ -113,7 +114,8 @@ class ReservationList {
      */
     @Composable
     fun ShowList() {
-        var showingActive by remember { mutableIntStateOf(1) }
+        // tab index: 0 = Active, 1 = Past; open on Active
+        var showingActive by remember { mutableIntStateOf(0) }
         var list by remember {mutableStateOf<List<Reservation>>(listOf())}
         LaunchedEffect(CurrentUser.id()) {
             viewModel.userReserveListener().collect {
@@ -189,14 +191,9 @@ class ReservationList {
                 LazyColumn(modifier = Modifier) {
                     items(list) { item ->
                         println(item.id)
-                        if (showingActive == 1) {
-                            if (item.endDate!! > Timestamp.now()) {
-                                ReservationItem(item)
-                            }
-                        } else {
-                            if (item.endDate!! < Timestamp.now()) {
-                                ReservationItem(item)
-                            }
+                        // Active: still ACTIVE and not over; Past: finished, cancelled or rejected
+                        if ((showingActive == 0) == isActiveReservation(item)) {
+                            ReservationItem(item)
                         }
                     }
                 }
@@ -303,9 +300,11 @@ class ReservationList {
                 ) {
                     //left aligned, highlight
                     //bg brighter than card
+                    val badge = reservationBadge(target)
+                    val badgeColor = if (badge == "Cancelled" || badge == "Rejected") MaterialTheme.colorScheme.error else Color(0xFF21AB55)
                     OutlinedButton(
                         shape = RoundedCornerShape(5.dp),
-                        border = BorderStroke(1.dp, Color(0xFF1EB155)),
+                        border = BorderStroke(1.dp, badgeColor),
                         onClick = {},
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF1E4234)
@@ -313,10 +312,12 @@ class ReservationList {
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                         modifier = Modifier.height(30.dp)
                     ) {
-                        Text(text = "Confirmed", color = Color(0xFF21AB55), fontSize = 12.sp)
+                        Text(text = badge, color = badgeColor, fontSize = 12.sp)
                     }
                     Spacer(modifier = Modifier.weight(1f))
 
+                    // only upcoming, still-active stays can be cancelled
+                    if (isActiveReservation(target)) {
                     OutlinedButton(
                         shape = RoundedCornerShape(5.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
@@ -333,6 +334,7 @@ class ReservationList {
                     }
 
                     Spacer(modifier = Modifier.size(7.dp))
+                    }
 
                     OutlinedButton(
                         shape = RoundedCornerShape(5.dp),
@@ -587,6 +589,30 @@ class ReservationList {
 /**
  * Tags for testing screens.
  */
+/**
+ * Whether [reservation] goes in the Active tab: still ACTIVE and not over yet. Everything else
+ * (finished, cancelled by the camper, rejected by the owner) goes in Past (US 01.06.01, 01.06.02).
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param reservation the reservation to place.
+ * @param now the current time; replaceable in tests.
+ */
+fun isActiveReservation(reservation: Reservation, now: Timestamp = Timestamp.now()): Boolean =
+    reservation.status == ReservationStatus.ACTIVE && reservation.endDate?.let { it > now } == true
+
+/**
+ * The status badge on a reservation card: Confirmed, Completed, Cancelled or Rejected.
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param reservation the reservation shown.
+ * @param now the current time; replaceable in tests.
+ */
+fun reservationBadge(reservation: Reservation, now: Timestamp = Timestamp.now()): String = when (reservation.status) {
+    ReservationStatus.CANCELLED -> "Cancelled"
+    ReservationStatus.REJECTED -> "Rejected"
+    else -> if (isActiveReservation(reservation, now)) "Confirmed" else "Completed"
+}
+
 object ReservationTags {
     const val EMPTY_SCREEN = "empty_reservations"
     const val EMPTY_TEXT = "empty_reservations_text"

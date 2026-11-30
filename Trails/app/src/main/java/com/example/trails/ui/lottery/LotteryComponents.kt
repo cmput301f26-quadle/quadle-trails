@@ -96,6 +96,9 @@ object LotteryTags {
     const val DIALOG_CANCEL = "lottery_dialog_cancel"
     const val DELETE = "lottery_delete"
     const val DELETE_BLOCKED = "lottery_delete_blocked"
+    const val VIEW_ENTRANTS = "lottery_view_entrants"
+    const val NOTIFY_ENTRANTS = "lottery_notify_entrants"
+    const val SENT_NOTIFICATIONS = "lottery_sent_notifications"
 
     /** Tag for a campsite row in the picker. */
     fun campsite(id: String) = "lottery_campsite_$id"

@@ -4,6 +4,7 @@
 // OWNER: Chitkarsh (chitkarshrathi) — Waitlist & Booking
 package com.example.trails.ui.waitlist
 
+import com.google.firebase.Timestamp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trails.data.AppContainer
@@ -139,7 +140,8 @@ class WaitlistViewModel(
     private val lotteryRepository: LotteryRepository = AppContainer.lotteryRepository,
     private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     private val userRepository: UserRepository = AppContainer.userRepository,
-    private val campsiteId: String? = null
+    private val campsiteId: String? = null,
+    private val now: () -> Timestamp = Timestamp::now
 ) : ViewModel() {
 
     private val _userRulesAccepted = MutableStateFlow(false)
@@ -341,6 +343,18 @@ class WaitlistViewModel(
                     return@launch
                 }
                 val currentLottery = _lottery.value ?: lotteryRepository.getById(targetLotteryId)
+                // only join during the registration period; the draw ignores later joiners
+                when (registrationWindow(currentLottery, now())) {
+                    RegistrationWindow.NOT_OPEN -> {
+                        _errorMessage.value = "Registration for this lottery hasn't opened yet."
+                        return@launch
+                    }
+                    RegistrationWindow.CLOSED -> {
+                        _errorMessage.value = "Registration for this lottery has closed."
+                        return@launch
+                    }
+                    RegistrationWindow.OPEN -> Unit
+                }
                 val maxCapacity = currentLottery?.waitlistCapacity
 
                 // resolve user display name from user repository or param

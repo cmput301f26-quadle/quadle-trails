@@ -16,6 +16,8 @@
 //  - Sample testing users (ids starting with "device-") stay usable so the testing roles keep working.
 //    The sample admin (Morgan) is not a real admin: to see the full notification log, give your own
 //    users/{uid} document roles ["ENTRANT","ADMIN"] in the console.
+//  - An admin can clear someone's profile photo (remove images, US 03.03.01), and nothing else
+//    on their profile.
 //  - Every other collection works as before for any signed-in user.
 
 rules_version = '2';
@@ -73,7 +75,8 @@ service cloud.firestore {
         || (isSelf() && request.resource.data.roles == ['ENTRANT'] && modeIsHeld());
 
       allow update: if (signedIn() && isSampleId(uid))
-        || (isSelf() && rolesUnchangedOrBecameHost() && modeIsHeld());
+        || (isSelf() && rolesUnchangedOrBecameHost() && modeIsHeld())
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['profileImageUrl']));
 
       allow delete: if isSelf() || (signedIn() && isSampleId(uid)) || isAdmin();
     }

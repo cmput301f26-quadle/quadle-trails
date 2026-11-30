@@ -10,6 +10,7 @@ import com.example.trails.data.model.Collections
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.includesOwner
 import com.example.trails.data.repository.LotteryRepository
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
@@ -78,6 +79,11 @@ class FirestoreLotteryRepository(
     /** Firestore's delete already succeeds when the document doesn't exist. */
     override suspend fun delete(id: String) {
         lotteries.document(id).delete().await()
+    }
+
+    /** Only touches campsiteIds, so a draw or accepted collaborators are never overwritten. */
+    override suspend fun removeCampsite(lotteryId: String, campsiteId: String) {
+        lotteries.document(lotteryId).update("campsiteIds", FieldValue.arrayRemove(campsiteId)).await()
     }
 
     /** Turns a Firestore query into a Flow that re-emits on every change. */

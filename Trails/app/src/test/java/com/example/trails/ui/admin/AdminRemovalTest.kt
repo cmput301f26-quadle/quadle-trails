@@ -653,4 +653,21 @@ class AdminRemovalTest {
         assertNull(campsites.getById("tunnel-mountain")?.imageUrl)
         assertTrue(images.listAll().any { it.url == tunnelPhoto.url })
     }
+
+    // A shared lottery that's locked (accepted collaborators, drawn, or closed) refuses the owner's
+    // save(), like Firestore does; the admin removal must still take the campsite out of it.
+    @Test
+    fun removeCampsite_lockedSharedLottery_stillRemoved() = runBlocking {
+        val locked = object : com.example.trails.data.repository.LotteryRepository by lotteries {
+            override suspend fun save(lottery: Lottery): String =
+                throw IllegalArgumentException("This lottery's settings are locked.")
+        }
+        val adminRemoval = AdminRemoval(campsites, locked, waitlist, users, reports, ratings, images, notifications)
+
+        val result = adminRemoval.removeCampsite("jasper-pines")
+
+        assertTrue(result.isSuccess)
+        assertNull(campsites.getById("jasper-pines"))
+        assertEquals(listOf("wapiti-flats"), lotteries.getById("jasper-fall")?.campsiteIds)
+    }
 }

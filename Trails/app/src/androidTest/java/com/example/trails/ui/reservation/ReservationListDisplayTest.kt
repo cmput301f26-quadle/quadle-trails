@@ -40,11 +40,7 @@ class ReservationListDisplayTest {
 
     @Test
     fun switchTabs() {
-        composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag(ReservationTags.CHOSEN_PAST_TAB, useUnmergedTree = true).assertExists()
-
-        composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).performClick()
-
+        // opens on Active
         composeRule.onNodeWithTag(ReservationTags.CHOSEN_ACTIVE_TAB, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(ReservationTags.PASSIVE_PAST_TAB, useUnmergedTree = true).assertExists()
 
@@ -52,5 +48,10 @@ class ReservationListDisplayTest {
 
         composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(ReservationTags.CHOSEN_PAST_TAB, useUnmergedTree = true).assertExists()
+
+        composeRule.onNodeWithTag(ReservationTags.PASSIVE_ACTIVE_TAB, useUnmergedTree = true).performClick()
+
+        composeRule.onNodeWithTag(ReservationTags.CHOSEN_ACTIVE_TAB, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag(ReservationTags.PASSIVE_PAST_TAB, useUnmergedTree = true).assertExists()
     }
 }

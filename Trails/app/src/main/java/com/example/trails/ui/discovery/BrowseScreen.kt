@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +42,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +64,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.example.trails.ui.campsite.dayOfMonth
+import com.example.trails.ui.campsite.monthCells
+import com.example.trails.ui.campsite.monthLabel
+import com.example.trails.ui.campsite.monthOf
+import com.example.trails.ui.campsite.weekdayInitials
+import com.example.trails.ui.campsite.todayKey
 import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.model.Campsite
@@ -463,7 +476,6 @@ private fun FiltersPane(
                 onEnd = onLeave,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(360.dp)
                     .padding(top = 8.dp)
             )
         }
@@ -713,15 +725,17 @@ private fun DateReadout(label: String, millis: Long?, modifier: Modifier = Modif
 }
 
 /**
- * The on-screen calendar for a check-in and check-out range.
+ * The on-screen calendar for a check-in and check-out range: one month at a time with
+ * ‹ › arrows. The first tap picks check-in, the next tap on or after it picks check-out,
+ * and a tap before check-in (or after a full range) starts over. Days before today are greyed.
+ * Written in assistance with Claude AI by Anthropic.
  *
- * @param start check-in when this calendar is first shown.
- * @param end check-out when this calendar is first shown.
+ * @param start check-in when this calendar is first shown (UTC midnight millis).
+ * @param end check-out when this calendar is first shown (UTC midnight millis).
  * @param onStart called when check-in changes.
  * @param onEnd called when check-out changes.
  * @param modifier applied to the calendar.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RangeCalendar(
     start: Long?,
@@ -730,21 +744,105 @@ private fun RangeCalendar(
     onEnd: (Long?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = start,
-        initialSelectedEndDateMillis = end
-    )
-    LaunchedEffect(state.selectedStartDateMillis, state.selectedEndDateMillis) {
-        onStart(state.selectedStartDateMillis)
-        onEnd(state.selectedEndDateMillis)
+    val today = remember { todayKey() }
+    var from by remember { mutableStateOf(start?.let(::datePickerDayKey)) }
+    var to by remember { mutableStateOf(end?.let(::datePickerDayKey)) }
+    var shown by remember { mutableStateOf(monthOf(from ?: today)) }
+    val green = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(12.dp)
+            .testTag(BrowseTags.CALENDAR)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val canGoBack = shown.year * 12 + shown.month > monthOf(today).let { it.year * 12 + it.month }
+            TextButton(onClick = { shown = shown.plus(-1) }, enabled = canGoBack, modifier = Modifier.testTag(BrowseTags.CALENDAR_PREV)) {
+                Text("‹", color = if (canGoBack) green else MaterialTheme.colorScheme.outline)
+            }
+            Text(
+                monthLabel(shown),
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(BrowseTags.CALENDAR_MONTH)
+            )
+            TextButton(onClick = { shown = shown.plus(1) }, modifier = Modifier.testTag(BrowseTags.CALENDAR_NEXT)) {
+                Text("›", color = green)
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            weekdayInitials().forEach {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        monthCells(shown).chunked(7).forEach { cells ->
+            val week = cells + List(7 - cells.size) { null } // pad the last week so cells stay day-sized
+            Row(Modifier.fillMaxWidth()) {
+                week.forEach { day ->
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .padding(2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (day != null) {
+                            val enabled = day >= today
+                            val edge = day == from || day == to
+                            val inside = from != null && to != null && day > from!! && day < to!!
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        when {
+                                            edge -> green
+                                            inside -> green.copy(alpha = 0.25f)
+                                            else -> Color.Transparent
+                                        }
+                                    )
+                                    .clickable(enabled = enabled) {
+                                        val (newFrom, newTo) = nextBrowseRange(from, to, day)
+                                        from = newFrom
+                                        to = newTo
+                                        onStart(newFrom?.let { it * DAY_MILLIS })
+                                        onEnd(newTo?.let { it * DAY_MILLIS })
+                                    }
+                                    .semantics { selected = edge || inside }
+                                    .testTag(BrowseTags.calendarDay(day)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    dayOfMonth(day).toString(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = if (edge) FontWeight.Bold else FontWeight.Normal,
+                                    color = when {
+                                        edge -> MaterialTheme.colorScheme.onPrimary
+                                        enabled -> MaterialTheme.colorScheme.onSurface
+                                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-    DateRangePicker(
-        state = state,
-        modifier = modifier,
-        showModeToggle = false,
-        title = {}
-    )
 }
+
+/** Milliseconds in a day; a day key times this is that day's UTC midnight, as the filters store it. */
+private const val DAY_MILLIS = 86_400_000L
 
 /**
  * Formats a date-picker value for the check-in and check-out fields.
@@ -910,4 +1008,11 @@ object BrowseTags {
     const val LEAVE = "discovery_leave"
     const val MODE_PILL = "discovery_mode_pill"
     const val SCAN_QR = "discovery_scan_qr"
+    const val CALENDAR = "discovery_calendar"
+    const val CALENDAR_MONTH = "discovery_calendar_month"
+    const val CALENDAR_PREV = "discovery_calendar_prev"
+    const val CALENDAR_NEXT = "discovery_calendar_next"
+
+    /** Tag of the day cell for [dayKey] in the filters calendar. */
+    fun calendarDay(dayKey: Long) = "discovery_calendar_day_$dayKey"
 }

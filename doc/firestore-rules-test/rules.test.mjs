@@ -52,6 +52,9 @@ const checks = [
   ['users: cannot make yourself admin', () => assertFails(updateDoc(doc(camper, 'users/camper-uid'), { roles: ['ENTRANT', 'ADMIN'] }))],
   ['users: become a host', () => assertSucceeds(updateDoc(doc(camper, 'users/camper-uid'), { roles: ['ENTRANT', 'OWNER'], activeMode: 'OWNER' }))],
   ['users: cannot edit someone else', () => assertFails(updateDoc(doc(owner, 'users/camper-uid'), { name: 'x' }))],
+  ['users: admin clears a profile photo (US 03.03.01)', () => assertSucceeds(updateDoc(doc(admin, 'users/camper-uid'), { profileImageUrl: null }))],
+  ['users: admin cannot edit anything else', () => assertFails(updateDoc(doc(admin, 'users/camper-uid'), { name: 'x' }))],
+  ['users: non-admin cannot clear someone\'s photo', () => assertFails(updateDoc(doc(owner, 'users/camper-uid'), { profileImageUrl: null }))],
 ];
 
 let failed = 0;

@@ -118,6 +118,7 @@ fun JoinLotterySection(
                     isRulesAccepted = uiState.isRulesAccepted,
                     entrantCount = uiState.entrantCount,
                     hasActiveLottery = hasLottery,
+                    closedLabel = registrationClosedLabel(uiState.lottery),
                     onJoinClick = onJoinClick
                 )
             }
@@ -366,6 +367,7 @@ private fun NotWaitlistedContent(
     isRulesAccepted: Boolean,
     entrantCount: Int,
     hasActiveLottery: Boolean = true,
+    closedLabel: String? = null,
     onJoinClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -400,7 +402,7 @@ private fun NotWaitlistedContent(
 
         Button(
             onClick = onJoinClick,
-            enabled = hasActiveLottery && !isFull && isRulesAccepted,
+            enabled = hasActiveLottery && !isFull && isRulesAccepted && closedLabel == null,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("join_lottery_button"),
@@ -413,6 +415,7 @@ private fun NotWaitlistedContent(
         ) {
             val label = when {
                 !hasActiveLottery -> "No Active Lottery"
+                closedLabel != null -> closedLabel
                 isFull -> "Waitlist Full"
                 else -> "Join Lottery Pool"
             }
