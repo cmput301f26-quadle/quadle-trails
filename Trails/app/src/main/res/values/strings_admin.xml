@@ -83,6 +83,8 @@
     <string name="admin_policy_review_error">Couldn\'t finish this review. Please try again.</string>
 
     <!-- Notification logs screen (US 03.08.01) and its card on Admin home -->
+    <string name="admin_notifications_all">All users</string>
+    <string name="admin_notifications_mine">Mine</string>
     <string name="admin_notification_log_title">Notification logs</string>
     <string name="admin_notification_log_back">Back</string>
     <string name="admin_notification_log_search_hint">Search by person, campsite or text</string>

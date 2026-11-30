@@ -1,5 +1,6 @@
 // OWNER: Zainab (zsaghir) — App shell; live list by Aarav (aarav-kapoor-cs) — Notifications
-// USER STORIES: 01.03.01, 01.03.02 (lottery results), and every other notification the user receives
+// USER STORIES: 01.03.01, 01.03.02 (lottery results), and every other notification the user receives;
+//  03.08.01 (in admin mode, everyone's notifications)
 // PURPOSE: Screen behind the Notifications tab on the bottom bar: the user's notifications,
 //  newest first, or an empty, loading or error state.
 // Outstanding issues: none.
@@ -32,31 +33,45 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.trails.R
 import com.example.trails.data.model.Notification
+import com.example.trails.ui.admin.AdminModeViewModel
+import com.example.trails.ui.admin.AdminNotificationsTab
 import com.example.trails.ui.notification.NotificationList
 import com.example.trails.ui.notification.NotificationsTabViewModel
 import com.example.trails.ui.notification.NotificationsUiState
 import com.example.trails.ui.theme.TrailsTheme
 
 /**
- * Notifications tab. Connects [NotificationsTabViewModel] to [NotificationsContent].
+ * Notifications tab. Connects [NotificationsTabViewModel] to [NotificationsContent]. In admin mode it
+ * shows everyone's notifications (US 03.08.01), with the admin's own under "Mine".
  *
  * @param navController lets a notification open the reservations list.
  * @param modifier modifier for the screen.
  * @param viewModel the tab's controller.
+ * @param adminMode tells whether the user is acting as an admin.
  */
 @Composable
 fun NotificationsScreen(
     navController: NavController,
     modifier: Modifier = Modifier,
-    viewModel: NotificationsTabViewModel = viewModel { NotificationsTabViewModel() }
+    viewModel: NotificationsTabViewModel = viewModel { NotificationsTabViewModel() },
+    adminMode: AdminModeViewModel = viewModel { AdminModeViewModel() }
 ) {
     val state by viewModel.uiState.collectAsState()
-    NotificationsContent(
-        modifier = modifier,
-        state = state,
-        onRetry = viewModel::load,
-        listContent = { items -> NotificationList().RenderList(navController, items) }
-    )
+    val isAdmin by adminMode.isAdmin.collectAsState()
+    val own: @Composable (Boolean) -> Unit = { showTitle ->
+        NotificationsContent(
+            modifier = if (showTitle) modifier else Modifier,
+            state = state,
+            onRetry = viewModel::load,
+            showTitle = showTitle,
+            listContent = { items -> NotificationList().RenderList(navController, items) }
+        )
+    }
+    when (isAdmin) {
+        null -> NotificationsContent(modifier = modifier, state = NotificationsUiState.Loading)
+        true -> AdminNotificationsTab(mine = { own(false) }, modifier = modifier)
+        false -> own(true)
+    }
 }
 
 /**
@@ -66,6 +81,7 @@ fun NotificationsScreen(
  * @param modifier modifier for the screen.
  * @param state what to show; defaults to no notifications.
  * @param onRetry called from "Try again" after a loading error.
+ * @param showTitle false to leave out the "Notifications" title, when the screen around it has one.
  * @param listContent draws the notification cards.
  */
 @Composable
@@ -73,9 +89,19 @@ fun NotificationsContent(
     modifier: Modifier = Modifier,
     state: NotificationsUiState = NotificationsUiState.Loaded(emptyList()),
     onRetry: () -> Unit = {},
+    showTitle: Boolean = true,
     listContent: @Composable (List<Notification>) -> Unit = {}
 ) {
     when {
+        state is NotificationsUiState.Loaded && state.items.isEmpty() && !showTitle -> Box(
+            modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                stringResource(R.string.shell_notifications_empty),
+                modifier = Modifier.testTag(NotificationsTags.EMPTY)
+            )
+        }
         state is NotificationsUiState.Loaded && state.items.isEmpty() -> ShellEmptyState(
             title = stringResource(R.string.shell_notifications_title),
             icon = R.drawable.ic_nav_notifications,
@@ -86,12 +112,14 @@ fun NotificationsContent(
             modifier = modifier
         )
         else -> Column(modifier.fillMaxSize().testTag(NotificationsTags.SCREEN)) {
-            Text(
-                stringResource(R.string.shell_notifications_title),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(16.dp)
-            )
+            if (showTitle) {
+                Text(
+                    stringResource(R.string.shell_notifications_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp)
+                )
+            }
             when (state) {
                 NotificationsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.testTag(NotificationsTags.LOADING))

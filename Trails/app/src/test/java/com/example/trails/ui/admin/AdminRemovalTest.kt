@@ -221,7 +221,7 @@ class AdminRemovalTest {
         ratings = FakeRatingRepository(initial = listOf(priyaTunnelRating, avaTunnelRating, mayaTunnelRating, avaPinesRating))
         images = FakeImageRepository(initial = listOf(mayaSitePhoto, tunnelPhoto, priyaPhoto, leftoverPhoto))
         notifications = FakeNotificationRepository(initial = emptyList())
-        removal = AdminRemoval(campsites, lotteries, waitlist, users, reports, ratings, images, notifications)
+        removal = AdminRemoval(campsites, lotteries, waitlist, users, reports, ratings, images, notifications, { "device-jordan" })
     }
 
     // This checks that removing a campsite succeeds and the campsite is gone afterwards.
@@ -351,6 +351,51 @@ class AdminRemovalTest {
         assertEquals(2, waitlist.getEntryCount("pines-summer"))
     }
 
+    /** Everything sent to anyone except Jordan, the admin, who gets a copy of every removal. */
+    private suspend fun sentToOthers() =
+        notifications.observeAll().first().filter { it.recipient != "device-jordan" }
+
+    // This checks that removing a profile sends that user, and nobody but the admin, one PROFILE_REMOVED
+    // notification that says it was a policy violation and names them.
+    @Test
+    fun removeProfile_notifiesRemovedUserOnce() = runBlocking {
+        assertTrue(removal.removeProfile("device-priya", "device-jordan").isSuccess)
+        val sent = sentToOthers().single()
+        assertEquals("device-priya", sent.recipient)
+        assertEquals(NotificationType.PROFILE_REMOVED, sent.type)
+        assertEquals("Profile removed due to policy violation", sent.title)
+        assertEquals(
+            "An admin removed the profile of Priya Sharma because it broke the app policy.",
+            sent.content
+        )
+    }
+
+    // This checks that Remove owner in policy review sends exactly one notification, to the owner.
+    @Test
+    fun removeOwner_notifiesRemovedOwnerOnce() = runBlocking {
+        assertTrue(removal.removeOwner("device-maya", "device-jordan").isSuccess)
+        val sent = sentToOthers().single()
+        assertEquals("device-maya", sent.recipient)
+        assertEquals(NotificationType.PROFILE_REMOVED, sent.type)
+    }
+
+    // This checks that a user who opted out is still removed but gets no notification (US 01.10.01).
+    @Test
+    fun removeProfile_optedOutUser_notNotified() = runBlocking {
+        users.updateNotificationsOptOut("device-priya", true)
+        assertTrue(removal.removeProfile("device-priya", "device-jordan").isSuccess)
+        assertNull(users.getById("device-priya"))
+        assertTrue(sentToOthers().isEmpty())
+    }
+
+    // This checks that a removal that fails notifies nobody.
+    @Test
+    fun removeProfile_fails_nobodyNotified() = runBlocking {
+        assertTrue(removal.removeProfile("device-maya", "device-maya").isFailure)
+        assertTrue(removal.removeProfile("device-nobody", "device-jordan").isFailure)
+        assertTrue(notifications.observeAll().first().isEmpty())
+    }
+
     // This checks that removing a user who doesn't exist fails and leaves every user in place.
     @Test
     fun removeProfile_missingUser_fails() = runBlocking {
@@ -468,7 +513,7 @@ class AdminRemovalTest {
         val broken = object : ReportRepository by reports {
             override suspend fun setStatus(reportId: String, status: ReportStatus) = throw IOException("offline")
         }
-        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, broken, ratings, images, notifications)
+        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, broken, ratings, images, notifications, { "device-jordan" })
         assertTrue(adminRemoval.removeCampsite("jasper-pines").isSuccess)
         assertNull(campsites.getById("jasper-pines"))
         assertEquals(ReportStatus.OPEN, statuses()["maya-photos"])
@@ -580,7 +625,7 @@ class AdminRemovalTest {
         val unreadable = object : RatingRepository by ratings {
             override suspend fun getAllForCampsite(campsiteId: String): List<Rating> = throw IOException("no network")
         }
-        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, reports, unreadable, images, notifications)
+        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, reports, unreadable, images, notifications, { "device-jordan" })
         val result = adminRemoval.removeRating("tunnel-mountain", "device-priya")
         assertTrue(result.exceptionOrNull() is IOException)
         assertEquals(tunnelRated, campsites.getById("tunnel-mountain"))
@@ -593,7 +638,7 @@ class AdminRemovalTest {
         val undeletable = object : RatingRepository by ratings {
             override suspend fun delete(campsiteId: String, userId: String): Unit = throw IOException("no network")
         }
-        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, reports, undeletable, images, notifications)
+        val adminRemoval = AdminRemoval(campsites, lotteries, waitlist, users, reports, undeletable, images, notifications, { "device-jordan" })
         assertTrue(adminRemoval.removeRating("tunnel-mountain", "device-priya").isFailure)
         assertEquals(priyaTunnelRating, ratings.getRating("tunnel-mountain", "device-priya"))
 
@@ -690,7 +735,7 @@ class AdminRemovalTest {
         removal.removeImage(mayaSitePhoto.url)
         val sent = notifications.getNotif("device-maya").single()
         assertEquals(NotificationType.IMAGE_REMOVED, sent.type)
-        assertEquals("Image removed", sent.title)
+        assertEquals("Image removed due to policy violation", sent.title)
         assertEquals(
             "An admin removed the photo on Jasper Pines, Wapiti Flats because it broke the app policy.",
             sent.content
@@ -750,15 +795,21 @@ class AdminRemovalTest {
         assertTrue(notifications.getNotif("device-maya").isEmpty())
     }
 
-    // This checks that if deleting the file fails after the references were cleared, the failure
-    // is returned (the steps are separate writes, as the file header says).
+    // This checks that if deleting the file fails, the failure is returned with nothing changed and
+    // nobody notified, and that trying again removes the photo and notifies the owner.
     @Test
     fun removeImage_deleteFails_returnsFailure() = runBlocking {
         withPhotos()
         images.deleteFailure = IllegalStateException("Storage unavailable")
         assertTrue(removal.removeImage(tunnelPhoto.url).isFailure)
-        assertNull(campsites.getById("tunnel-mountain")?.imageUrl)
+        assertEquals(tunnelPhoto.url, campsites.getById("tunnel-mountain")?.imageUrl)
         assertTrue(images.listAll().any { it.url == tunnelPhoto.url })
+        assertTrue(notifications.observeAll().first().isEmpty())
+
+        images.deleteFailure = null
+        assertTrue(removal.removeImage(tunnelPhoto.url).isSuccess)
+        assertNull(campsites.getById("tunnel-mountain")?.imageUrl)
+        assertEquals(1, notifications.getNotif("device-omar").size)
     }
 
     // A shared lottery that's locked (accepted collaborators, drawn, or closed) refuses the owner's
@@ -769,7 +820,7 @@ class AdminRemovalTest {
             override suspend fun save(lottery: Lottery): String =
                 throw IllegalArgumentException("This lottery's settings are locked.")
         }
-        val adminRemoval = AdminRemoval(campsites, locked, waitlist, users, reports, ratings, images, notifications)
+        val adminRemoval = AdminRemoval(campsites, locked, waitlist, users, reports, ratings, images, notifications, { "device-jordan" })
 
         val result = adminRemoval.removeCampsite("jasper-pines")
 
