@@ -1,7 +1,8 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.01.01, 03.09.01, 03.10.01
+// USER STORIES: 03.01.01, 03.09.01, 03.10.01, 03.07.01
 // PURPOSE: Admin's view of one campsite, opened from the Campsites list, with a
 //   Remove campsite button and confirmation dialog (Figma Scenario 8 · Remove campsite?),
+//   a Flag for policy review button (US 03.07.01),
 //   and a Ratings & reviews section where each rating can be removed (US 03.09.01), or
 //   only its review text, keeping the stars (US 03.10.01). No Figma mockup for either,
 //   so they follow this page's card style. Ratings are stored in Firestore (campsites/{id}/ratings).
@@ -83,6 +84,7 @@ fun AdminCampsiteScreen(
     val state by viewModel.state.collectAsState()
     val removeState by viewModel.removeState.collectAsState()
     val ratingRemoveState by viewModel.ratingRemoveState.collectAsState()
+    val flagState by viewModel.flagState.collectAsState()
     LaunchedEffect(removeState.removed) {
         if (removeState.removed) navController.popBackStack()
     }
@@ -98,6 +100,10 @@ fun AdminCampsiteScreen(
         onConfirmRemoveRating = viewModel::onConfirmRemoveRating,
         onRemoveReviewClick = viewModel::onRemoveReviewClick,
         onConfirmRemoveReview = viewModel::onConfirmRemoveReview,
+        flagState = flagState,
+        onFlagClick = viewModel::onFlagClick,
+        onFlagConfirm = viewModel::onFlagConfirm,
+        onFlagDismiss = viewModel::onFlagDismiss,
         modifier = modifier
     )
 }
@@ -120,6 +126,10 @@ fun AdminCampsiteScreen(
  * @param onConfirmRemoveRating called when Remove is tapped in the "Remove rating?" dialog.
  * @param onRemoveReviewClick called with the reviewer's device id when "Remove review" is tapped.
  * @param onConfirmRemoveReview called when Remove is tapped in the "Remove review?" dialog.
+ * @param flagState where the Flag for policy review flow is (US 03.07.01).
+ * @param onFlagClick called when "Flag for policy review" is tapped.
+ * @param onFlagConfirm called with the rule and note when Flag is tapped in the dialog.
+ * @param onFlagDismiss called when Cancel is tapped or the flag dialog is dismissed.
  */
 @Composable
 fun AdminCampsiteContent(
@@ -134,7 +144,11 @@ fun AdminCampsiteContent(
     onDismissRemoveRating: () -> Unit = {},
     onConfirmRemoveRating: () -> Unit = {},
     onRemoveReviewClick: (String) -> Unit = {},
-    onConfirmRemoveReview: () -> Unit = {}
+    onConfirmRemoveReview: () -> Unit = {},
+    flagState: FlagState = FlagState.Idle,
+    onFlagClick: () -> Unit = {},
+    onFlagConfirm: (String, String) -> Unit = { _, _ -> },
+    onFlagDismiss: () -> Unit = {}
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -172,7 +186,15 @@ fun AdminCampsiteContent(
                         onRemove = { showDialog = true },
                         onRemoveRating = onRemoveRatingClick,
                         onRemoveReview = onRemoveReviewClick
-                    )
+                    ) {
+                        AdminFlagSection(
+                            flagState,
+                            enabled = !removeState.removing,
+                            onClick = onFlagClick,
+                            onConfirm = onFlagConfirm,
+                            onDismiss = onFlagDismiss
+                        )
+                    }
                     if (showDialog || removeState.removing) {
                         AdminRemoveDialog(
                             title = stringResource(R.string.admin_campsite_remove_title),
@@ -216,7 +238,16 @@ fun AdminCampsiteContent(
 
 /**
  * Photo, name, location, owner, info card, ratings, public page link, and the Remove campsite
- * button.
+ * button with [flagSection] above it.
+ *
+ * @param state the campsite to show.
+ * @param failed true to show the removal error.
+ * @param ratingRemoveState progress of removing a rating.
+ * @param onOpenPublicPage called when "Open public page" is tapped.
+ * @param onRemove called when "Remove campsite" is tapped.
+ * @param onRemoveRating called with the reviewer's device id when "Remove rating" is tapped.
+ * @param onRemoveReview called with the reviewer's device id when "Remove review" is tapped.
+ * @param flagSection the Flag for policy review button (US 03.07.01).
  */
 @Composable
 private fun CampsiteDetails(
@@ -226,7 +257,8 @@ private fun CampsiteDetails(
     onOpenPublicPage: () -> Unit,
     onRemove: () -> Unit,
     onRemoveRating: (String) -> Unit,
-    onRemoveReview: (String) -> Unit
+    onRemoveReview: (String) -> Unit,
+    flagSection: @Composable () -> Unit
 ) {
     val campsite = state.campsite
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -276,6 +308,7 @@ private fun CampsiteDetails(
                     .testTag(AdminCampsiteTags.ERROR)
             )
         }
+        flagSection()
         AdminRemoveButton(
             label = stringResource(R.string.admin_campsite_remove),
             tag = AdminCampsiteTags.REMOVE_BUTTON,

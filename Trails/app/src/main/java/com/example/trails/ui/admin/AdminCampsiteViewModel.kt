@@ -1,8 +1,8 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.01.01, 03.09.01, 03.10.01
+// USER STORIES: 03.01.01, 03.09.01, 03.10.01, 03.07.01
 // PURPOSE: Controller for the admin's Campsite page: loads one campsite with its
 //   ratings (stored in Firestore, campsites/{id}/ratings), and runs the removal of the campsite, of a single rating, or of
-//   only a rating's review text.
+//   only a rating's review text, and flags the campsite for policy review.
 // Outstanding issues:
 //   - The entry count refreshes when the campsite, users or lotteries change,
 //     not when someone joins or leaves a waitlist.
@@ -13,6 +13,7 @@ package com.example.trails.ui.admin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trails.data.AppContainer
+import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.repository.CampsiteRepository
 import com.example.trails.data.repository.LotteryRepository
 import com.example.trails.data.repository.RatingRepository
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 /**
  * Controller for [AdminCampsiteScreen]: watches one campsite by id, every user (for the owner's
  * and reviewers' names), every lottery (for the removal counts) and the campsite's ratings, and
- * removes the campsite, one rating, or one rating's review text on request.
+ * removes the campsite, one rating, or one rating's review text, or flags the campsite, on request.
  *
  * @param campsiteId id of the campsite to show.
  * @param campsiteRepository where campsites are stored.
@@ -37,15 +38,26 @@ import kotlinx.coroutines.launch
  * @param lotteryRepository where lotteries are stored; only watched so counts stay current.
  * @param ratingRepository where the campsite's ratings are stored.
  * @param removal does the counting and the removal itself.
+ * @param currentUserId device id of the signed-in admin, saved on their flags.
+ * @param flagging saves the admin's flags.
  */
 class AdminCampsiteViewModel(
     private val campsiteId: String,
-    campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
+    private val campsiteRepository: CampsiteRepository = AppContainer.campsiteRepository,
     userRepository: UserRepository = AppContainer.userRepository,
     lotteryRepository: LotteryRepository = AppContainer.lotteryRepository,
     ratingRepository: RatingRepository = AppContainer.ratingRepository,
-    private val removal: AdminRemoval = AdminRemoval()
+    private val removal: AdminRemoval = AdminRemoval(),
+    currentUserId: String = CurrentUser.id(),
+    flagging: AdminFlagging = AdminFlagging()
 ) : ViewModel() {
+
+    private val flagFlow = FlagFlow(viewModelScope, flagging, currentUserId) {
+        campsiteRepository.getById(campsiteId)?.let(::campsiteFlagSubject)
+    }
+
+    /** Where the Flag for policy review flow is. */
+    val flagState: StateFlow<FlagState> = flagFlow.state
 
     /** The page state; starts as Loading. */
     val state: StateFlow<AdminCampsiteUiState> = combine(
@@ -144,4 +156,18 @@ class AdminCampsiteViewModel(
             _ratingRemoveState.value = AdminRatingRemoveState(failed = result.isFailure, reviewOnly = true)
         }
     }
+
+    /** Opens the "Flag for policy review" dialog; ignored while a flag is being saved. */
+    fun onFlagClick() = flagFlow.onClick()
+
+    /**
+     * Flags this campsite for policy review (US 03.07.01); ignored unless the dialog is open.
+     *
+     * @param rule the app rule the admin chose.
+     * @param note the admin's note, possibly blank.
+     */
+    fun onFlagConfirm(rule: String, note: String) = flagFlow.onConfirm(rule, note)
+
+    /** Closes the flag dialog without saving; ignored while a flag is being saved. */
+    fun onFlagDismiss() = flagFlow.onDismiss()
 }

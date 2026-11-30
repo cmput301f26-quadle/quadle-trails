@@ -107,21 +107,43 @@ fun NotificationLogContent(
             )
         }
     ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .padding(horizontal = 24.dp)
-        ) {
-            when (state) {
-                NotificationLogUiState.Loading ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.testTag(NotificationLogTags.LOADING))
-                    }
-                is NotificationLogUiState.Loaded -> {
-                    NotificationList(state, onQueryChange, onFilterChange, onOpen)
-                    state.selected?.let { NotificationDetailDialog(it, onClose) }
+        NotificationLogBody(state, onQueryChange, onFilterChange, onOpen, onClose, Modifier.padding(padding))
+    }
+}
+
+/**
+ * The log without its top bar, shared by the Notification logs screen and the admin's
+ * Notifications tab.
+ *
+ * @param state what to show.
+ * @param onQueryChange called with the new text when the search field changes.
+ * @param onFilterChange called with the chip's filter when a chip is tapped.
+ * @param onOpen called with a notification when its card is tapped.
+ * @param onClose called when the detail dialog is closed.
+ * @param modifier modifier for the log.
+ */
+@Composable
+internal fun NotificationLogBody(
+    state: NotificationLogUiState,
+    onQueryChange: (String) -> Unit,
+    onFilterChange: (NotificationLogFilter) -> Unit,
+    onOpen: (NotificationLogItem) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
+    ) {
+        when (state) {
+            NotificationLogUiState.Loading ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.testTag(NotificationLogTags.LOADING))
                 }
+            is NotificationLogUiState.Loaded -> {
+                NotificationList(state, onQueryChange, onFilterChange, onOpen)
+                state.selected?.let { NotificationDetailDialog(it, onClose) }
             }
         }
     }

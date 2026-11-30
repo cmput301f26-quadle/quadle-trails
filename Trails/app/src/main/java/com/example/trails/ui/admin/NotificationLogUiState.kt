@@ -91,7 +91,11 @@ fun matchesFilter(type: NotificationType, filter: NotificationLogFilter): Boolea
         NotificationType.RESERVE_CONFIRM,
         NotificationType.RESERVE_CANCEL -> NotificationLogFilter.BOOKING
         NotificationType.OWNER_MESSAGE -> NotificationLogFilter.OWNER_MESSAGES
-        NotificationType.IMAGE_REMOVED -> NotificationLogFilter.MODERATION
+        NotificationType.IMAGE_REMOVED,
+        NotificationType.PROFILE_REMOVED,
+        NotificationType.CAMPSITE_REMOVED,
+        NotificationType.RATING_REMOVED,
+        NotificationType.REVIEW_REMOVED -> NotificationLogFilter.MODERATION
     }
     return filter == NotificationLogFilter.ALL || filter == group
 }
@@ -110,6 +114,10 @@ fun typeLabel(type: NotificationType): String = when (type) {
     NotificationType.RESERVE_CANCEL -> "Booking cancelled"
     NotificationType.OWNER_MESSAGE -> "Owner message"
     NotificationType.IMAGE_REMOVED -> "Image removed"
+    NotificationType.PROFILE_REMOVED -> "Profile removed"
+    NotificationType.CAMPSITE_REMOVED -> "Campsite removed"
+    NotificationType.RATING_REMOVED -> "Rating removed"
+    NotificationType.REVIEW_REMOVED -> "Review removed"
 }
 
 /**

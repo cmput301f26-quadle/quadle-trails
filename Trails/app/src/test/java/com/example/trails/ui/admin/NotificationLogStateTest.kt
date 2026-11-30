@@ -129,7 +129,7 @@ class NotificationLogStateTest {
         assertTrue(log("Priya", NotificationLogFilter.OWNER_MESSAGES).isEmpty())
     }
 
-    // This checks that Moderation keeps only image removals, leaving out lottery, booking and
+    // This checks that Moderation keeps only image and profile removals, leaving out lottery, booking and
     // owner notifications.
     @Test
     fun filter_moderation() {
@@ -137,9 +137,15 @@ class NotificationLogStateTest {
             recipient = TestUsers.OWNER_ID, title = "Image removed",
             timestamp = may(16), type = NotificationType.IMAGE_REMOVED
         )
-        val shown = buildNotificationLog(all + imageRemoved, users, "", NotificationLogFilter.MODERATION)
-        assertEquals(listOf(imageRemoved), shown.map { it.notification })
-        assertEquals("Image removed", shown.single().typeLabel)
+        val profileRemoved = Notification(
+            recipient = "device-removed", title = "Profile removed due to policy violation",
+            timestamp = may(17), type = NotificationType.PROFILE_REMOVED
+        )
+        val shown = buildNotificationLog(
+            all + imageRemoved + profileRemoved, users, "", NotificationLogFilter.MODERATION
+        )
+        assertEquals(listOf(profileRemoved, imageRemoved), shown.map { it.notification })
+        assertEquals(listOf("Profile removed", "Image removed"), shown.map { it.typeLabel })
         assertTrue(log(filter = NotificationLogFilter.MODERATION).isEmpty())
     }
 
@@ -159,6 +165,7 @@ class NotificationLogStateTest {
         assertEquals("Booking cancelled", typeLabel(NotificationType.RESERVE_CANCEL))
         assertEquals("Owner message", typeLabel(NotificationType.OWNER_MESSAGE))
         assertEquals("Image removed", typeLabel(NotificationType.IMAGE_REMOVED))
+        assertEquals("Profile removed", typeLabel(NotificationType.PROFILE_REMOVED))
     }
 
     // This checks that one notification is singular and any other number is plural.

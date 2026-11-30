@@ -1,9 +1,9 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.07.01
+// USER STORIES: 03.07.01, 03.01.01, 03.02.01, 03.03.01
 // PURPOSE: Admin list of campsite owners with open policy reports (Figma Scenario 8 ·
 //   Policy reports); tapping one opens their Policy review page.
 // Outstanding issues: none.
-// AI assistance: Used AI (Claude Code) to help write this file header (owner, user stories, purpose and outstanding issues).
+// AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
 
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -117,7 +118,13 @@ fun ReportsContent(
     }
 }
 
-/** Row: avatar, name, grey "n reports · oldest date" line and chevron; the whole row is tappable. */
+/**
+ * Row: avatar, name, grey "n reports · oldest date" line, what the reports are about and chevron;
+ * the whole row is tappable.
+ *
+ * @param owner the reported owner to draw.
+ * @param onClick called when the row is tapped.
+ */
 @Composable
 private fun OwnerRow(owner: ReportedOwner, onClick: () -> Unit) {
     OutlinedCard(
@@ -142,6 +149,16 @@ private fun OwnerRow(owner: ReportedOwner, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (owner.targets.isNotEmpty()) {
+                    Text(
+                        owner.targets.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag(ReportsTags.targets(owner.user.deviceId))
+                    )
+                }
             }
             Text(
                 "›",
@@ -161,6 +178,14 @@ object ReportsTags {
 
     /** Tag for one owner's row. */
     fun row(id: String) = "admin_reports_row_$id"
+
+    /**
+     * Tag for the line saying what one owner's reports are about.
+     *
+     * @param id the owner's device id.
+     * @return the line's test tag.
+     */
+    fun targets(id: String) = "admin_reports_targets_$id"
 }
 
 /** Design-time preview with the sample reports, for comparing against Scenario 8. */
