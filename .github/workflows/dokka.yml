@@ -1,3 +1,4 @@
+# bugs were fixed by chitkarsh rathi
 name: Generate and Update Dokka Documentation
 
 on:
@@ -7,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build-and-commit-docs:
@@ -34,14 +36,16 @@ jobs:
           chmod +x gradlew
           ./gradlew dokkaHtml --no-configuration-cache
 
-      - name: Commit and push updated docs
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add doc/dokka/
-          if git diff --staged --quiet; then
-            echo "No documentation changes to commit."
-          else
-            git commit -m "docs: auto-generate updated Dokka documentation [skip ci]"
-            git push origin main
-          fi
+      # bug fixed by chitkarsh rathi: open or update a pull request instead of pushing directly to protected main
+      - name: Create Pull Request with updated docs
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "docs: auto-generate updated Dokka documentation [skip ci]"
+          title: "docs: update Dokka documentation"
+          body: "Automated PR updating generated Dokka documentation in `doc/dokka/` after changes on `main`."
+          branch: docs/dokka-update
+          base: main
+          add-paths: |
+            doc/dokka/
+          delete-branch: true
