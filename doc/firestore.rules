@@ -1,0 +1,87 @@
+// Firestore Security Rules for Trails (US 01.09.01, 01.10.01, 03.02.01, 03.08.01, 03.11.01).
+// OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles; notifications rule asked for by Zainab (US 03.08.01)
+// Outstanding issues: other collections are still open to any signed-in user; tighten them per owner later.
+// AI assistance: Used AI to help write the notification rules and test them on the Firestore emulator.
+//
+// HOW TO PUBLISH: Firebase console -> Firestore Database -> Rules -> replace everything with this
+// file -> Publish. This replaces the test-mode rule that stops working on Dec 31, 2026.
+//
+// What it guarantees:
+//  - Nothing can be read or written without Firebase sign-in (the app always signs in anonymously).
+//  - notifications: a user only reads their own (recipient == their uid); an ADMIN reads all
+//    (admin notification log, US 03.08.01). Any signed-in user can send one (owners notify campers).
+//    Sent notifications are never edited.
+//  - users: you can only create, edit or delete your own profile; new profiles are campers only;
+//    OWNER can be added ("Become a host"), ADMIN only from the Firebase console.
+//  - Sample testing users (ids starting with "device-") stay usable so the testing roles keep working.
+//    The sample admin (Morgan) is not a real admin: to see the full notification log, give your own
+//    users/{uid} document roles ["ENTRANT","ADMIN"] in the console.
+//  - Every other collection works as before for any signed-in user.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && 'ADMIN' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles;
+    }
+
+    function isSampleId(id) {
+      return id is string && id.matches('device-.*');
+    }
+
+    match /notifications/{notificationId} {
+
+      function canSee(data) {
+        return data.recipient == request.auth.uid || isSampleId(data.recipient);
+      }
+
+      // resource == null: checking whether a send-once notification exists yet.
+      allow get: if signedIn() && (resource == null || canSee(resource.data) || isAdmin());
+      allow list: if signedIn() && (canSee(resource.data) || isAdmin());
+      allow create: if signedIn() && request.resource.data.recipient is string;
+      allow update: if false;
+      allow delete: if signedIn() && (canSee(resource.data) || isAdmin());
+    }
+
+    match /users/{uid} {
+
+      function isSelf() {
+        return signedIn() && request.auth.uid == uid;
+      }
+
+      function modeIsHeld() {
+        return request.resource.data.activeMode in request.resource.data.roles;
+      }
+
+      function rolesUnchangedOrBecameHost() {
+        return request.resource.data.roles == resource.data.roles
+          || (!('OWNER' in resource.data.roles)
+              && request.resource.data.roles.hasOnly(resource.data.roles.concat(['OWNER']))
+              && request.resource.data.roles.size() == resource.data.roles.size() + 1);
+      }
+
+      allow read: if signedIn();
+
+      allow create: if (signedIn() && isSampleId(uid))
+        || (isSelf() && request.resource.data.roles == ['ENTRANT'] && modeIsHeld());
+
+      allow update: if (signedIn() && isSampleId(uid))
+        || (isSelf() && rolesUnchangedOrBecameHost() && modeIsHeld());
+
+      allow delete: if isSelf() || (signedIn() && isSampleId(uid)) || isAdmin();
+    }
+
+    // Campsites, ratings, lotteries, entries, reservations, reports, messages, sentNotifications,
+    // lotteryInvitations: unchanged from test mode, but sign-in is required and there is no end date.
+    match /{collection}/{document=**} {
+      allow read, write: if signedIn() && !(collection in ['users', 'notifications']);
+    }
+  }
+}

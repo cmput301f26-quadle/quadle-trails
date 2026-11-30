@@ -1,4 +1,4 @@
-// Recognizes the device before the app opens, then shows Welcome or Welcome back (US 01.09.01).
+// Recognizes the device before the app opens, then shows Sign up or Welcome back (US 01.09.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
 // Outstanding issues: None currently known.
 package com.example.trails.ui.profile
@@ -35,7 +35,7 @@ import com.example.trails.ui.theme.TrailsTheme
 
 /**
  * Shows [content] only once the user's identity is established, after greeting the
- * user as in Scenario 1 "Open the app": Welcome on a new device, Welcome back on a
+ * user as in Scenario 1 "Open the app": Sign up on a new device, Welcome back on a
  * recognised one. When the identity changes, for example after a profile is deleted,
  * everything is rebuilt from scratch so no screen keeps the old id.
  *
@@ -58,8 +58,10 @@ fun IdentityGate(
 }
 
 /**
- * Welcome / Welcome back (and Device profile from there), then the app once the user
- * continues. Mode switches made here are saved, and the app opens in that mode.
+ * Sign up on a new device, then a one-time "You're signed in"; Welcome back (and Device
+ * profile from there) on a recognised one. The app only opens once the user continues,
+ * so campsites are never shown without a profile. Mode switches made here are saved,
+ * and the app opens in that mode.
  */
 @Composable
 private fun GreetingThenApp(id: String, content: @Composable () -> Unit) {
@@ -70,6 +72,7 @@ private fun GreetingThenApp(id: String, content: @Composable () -> Unit) {
     }
     val profile: ProfileViewModel = viewModel(key = "greeting-$id") { ProfileViewModel(deviceId = id) }
     var showingDeviceProfile by rememberSaveable { mutableStateOf(false) }
+    var signedUpNow by rememberSaveable { mutableStateOf(false) }
     val state by profile.uiState.collectAsState()
     val useSampleUser: ((String) -> Unit)? =
         if (BuildConfig.TESTING_TOOLS && CurrentUser.canUseSampleUsers) CurrentUser::useSampleUser else null
@@ -77,16 +80,19 @@ private fun GreetingThenApp(id: String, content: @Composable () -> Unit) {
     when (val current = state) {
         ProfileUiState.Loading -> ProfileLoadingContent()
         is ProfileUiState.Error -> ProfileErrorContent(onRetry = profile::retry)
-        ProfileUiState.NoProfile, ProfileUiState.Deleted -> WelcomeContent(
-            deviceIdLabel = profile.deviceIdLabel,
-            onContinue = {
-                profile.ensureProfileExists()
-                entered = true
-            },
+        ProfileUiState.NoProfile, ProfileUiState.Deleted -> SignUpScreen(
+            viewModel = profile,
+            onSignUpPressed = { signedUpNow = true },
             currentId = id,
             onUseSampleUser = useSampleUser
         )
-        is ProfileUiState.Loaded -> if (showingDeviceProfile) {
+        is ProfileUiState.Loaded -> if (signedUpNow) {
+            SignedInContent(
+                user = current.user,
+                deviceIdLabel = profile.deviceIdLabel,
+                onContinue = { entered = true }
+            )
+        } else if (showingDeviceProfile) {
             DeviceProfileContent(
                 user = current.user,
                 deviceIdLabel = profile.deviceIdLabel,
