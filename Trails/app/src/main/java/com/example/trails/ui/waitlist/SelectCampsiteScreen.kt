@@ -50,6 +50,8 @@ import coil3.compose.AsyncImage
 import com.example.trails.data.AppContainer
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
+import com.example.trails.matcher.ui.CampMatchButton
+import com.example.trails.matcher.ui.CampMatchNavigation
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Forest
 import com.example.trails.ui.theme.Mist
@@ -89,6 +91,7 @@ fun SelectCampsiteScreen(
             navController.navigate(WaitlistRoutes.reserveDates(lotteryId, campsiteId))
         },
         onRetry = { viewModel.loadCampsites() },
+        onOpenCampMatch = { CampMatchNavigation.navigateToCampMatch(navController) },
         modifier = modifier
     )
 }
@@ -100,6 +103,7 @@ fun SelectCampsiteScreen(
  * @param onBack callback triggered when back button is pressed.
  * @param onSelectCampsite callback triggered when a campsite's reserve button is clicked.
  * @param onRetry callback triggered to retry data loading on error.
+ * @param onOpenCampMatch callback triggered to open the CampMatch recommendation screen.
  * @param modifier optional [Modifier] for layout adjustments.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +113,7 @@ fun SelectCampsiteContent(
     onBack: () -> Unit,
     onSelectCampsite: (String) -> Unit,
     onRetry: () -> Unit = {},
+    onOpenCampMatch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -118,7 +123,13 @@ fun SelectCampsiteContent(
             TrailsTopBar(
                 title = "Select Campsite",
                 onBack = onBack,
-                backTestTag = "select_campsite_back_button"
+                backTestTag = "select_campsite_back_button",
+                actions = {
+                    CampMatchButton(
+                        onClick = onOpenCampMatch,
+                        modifier = Modifier.testTag("select_campsite_camp_match_button")
+                    )
+                }
             )
         },
         containerColor = Night,

@@ -51,6 +51,9 @@ import com.example.trails.data.AppContainer
 import com.example.trails.data.model.Campsite
 import com.example.trails.data.model.Lottery
 import com.example.trails.data.model.WaitlistEntry
+import com.example.trails.matcher.ui.CampMatchBanner
+import com.example.trails.matcher.ui.CampMatchButton
+import com.example.trails.matcher.ui.CampMatchNavigation
 import com.example.trails.ui.common.TrailsTopBar
 import com.example.trails.ui.theme.Ember
 import com.example.trails.ui.theme.Forest
@@ -121,6 +124,9 @@ fun WaitlistScreen(
         onDeclineWinClick = {
             viewModel.declineWin()
         },
+        onOpenCampMatch = {
+            CampMatchNavigation.navigateToCampMatch(navController)
+        },
         modifier = modifier
     )
 }
@@ -142,6 +148,7 @@ fun WaitlistScreen(
  * @param onViewEntrants callback triggered to view all entrants enrolled in the lottery.
  * @param onClaimWinClick callback triggered when a winner clicks to claim their reservation.
  * @param onDeclineWinClick callback triggered when a winner clicks to decline their lottery win.
+ * @param onOpenCampMatch callback triggered to open the CampMatch recommendation screen.
  * @param modifier optional [Modifier] for layout adjustments.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,6 +163,7 @@ fun WaitlistContent(
     onViewEntrants: (String) -> Unit = {},
     onClaimWinClick: () -> Unit = {},
     onDeclineWinClick: () -> Unit = {},
+    onOpenCampMatch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -166,7 +174,13 @@ fun WaitlistContent(
             TrailsTopBar(
                 title = "Join Lottery",
                 onBack = onBack,
-                backTestTag = "waitlist_back_button"
+                backTestTag = "waitlist_back_button",
+                actions = {
+                    CampMatchButton(
+                        onClick = onOpenCampMatch,
+                        modifier = Modifier.testTag("waitlist_camp_match_button")
+                    )
+                }
             )
         },
         containerColor = Night,
@@ -429,6 +443,11 @@ fun WaitlistContent(
 
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+
+                CampMatchBanner(
+                    onClick = onOpenCampMatch,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
 
                 // secondary cancel action
                 OutlinedButton(
