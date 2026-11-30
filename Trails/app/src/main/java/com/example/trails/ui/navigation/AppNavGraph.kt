@@ -14,6 +14,9 @@ import com.example.trails.ui.campsite.campsiteGraph
 import com.example.trails.ui.discovery.DiscoveryRoutes
 import com.example.trails.ui.discovery.discoveryGraph
 import com.example.trails.ui.lottery.lotteryGraph
+import com.example.trails.ui.notification.notificationGraph
+import com.example.trails.ui.ownernotify.ownerNotifyGraph
+import com.example.trails.ui.messaging.messagingGraph
 import com.example.trails.ui.profile.profileGraph
 import com.example.trails.ui.shell.shellGraph
 import com.example.trails.ui.waitlist.waitlistGraph
@@ -36,5 +39,8 @@ fun AppNavGraph(
         profileGraph(navController)
         adminGraph(navController)
         shellGraph(navController)
+        notificationGraph(navController)
+        messagingGraph(navController)
+        ownerNotifyGraph(navController)
     }
 }

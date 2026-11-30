@@ -1,9 +1,11 @@
-// Handles loading, editing and deleting the profile, and switching modes (US 01.09.01, 01.07.03, 01.08.01, 03.11.01).
+// Handles loading, editing and deleting the profile, switching modes, becoming a host and the
+// notification opt-out (US 01.09.01, 01.07.03, 01.08.01, 01.10.01, 03.11.01).
 // OWNER: Aarav (aarav-kapoor-cs) — Identity, Profile & Roles
-// Outstanding issues: Profile photos are not supported, and deleting a profile does not remove reservations yet.
-// AI assistance: Used AI to help implement profile updates, deletion, and related data handling.
+// Outstanding issues: None currently known.
+// AI assistance: Used AI to help implement profile updates, deletion, mode switching and becoming a host.
 package com.example.trails.ui.profile
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trails.data.AppContainer
@@ -11,7 +13,10 @@ import com.example.trails.data.device.formatDeviceId
 import com.example.trails.data.fake.CurrentUser
 import com.example.trails.data.model.Role
 import com.example.trails.data.model.User
+import com.example.trails.data.repository.ImageFolder
+import com.example.trails.data.repository.ImageRepository
 import com.example.trails.data.repository.LotteryRepository
+import com.example.trails.data.repository.ReservationRepository
 import com.example.trails.data.repository.UserRepository
 import com.example.trails.data.repository.WaitlistRepository
 import kotlinx.coroutines.CancellationException
@@ -42,6 +47,9 @@ import kotlinx.coroutines.launch
  * @param waitlistRepository used to remove the user's waitlist entries on deletion.
  * @param deleteIdentity removes the user's identity after the profile is deleted.
  * @param startNewSession ends the current session, so a new identity is established.
+ * @param images where profile photos are uploaded (US 01.08.02).
+ * @param reservations supplies the reservation store, used to remove the user's reservations
+ *  on deletion; only asked for when a profile is deleted.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
@@ -50,7 +58,9 @@ class ProfileViewModel(
     private val lotteryRepository: LotteryRepository = AppContainer.lotteryRepository,
     private val waitlistRepository: WaitlistRepository = AppContainer.waitlistRepository,
     private val deleteIdentity: suspend () -> Unit = { CurrentUser.deleteIdentity() },
-    private val startNewSession: () -> Unit = { CurrentUser.endSession() }
+    private val startNewSession: () -> Unit = { CurrentUser.endSession() },
+    private val images: ImageRepository = AppContainer.imageRepository,
+    private val reservations: () -> ReservationRepository = { AppContainer.reservationRepository }
 ) : ViewModel() {
 
     private val reloads = MutableStateFlow(0)
@@ -83,6 +93,11 @@ class ProfileViewModel(
 
     /** Progress of deleting the profile. */
     val deleteState: StateFlow<DeleteState> = _deleteState.asStateFlow()
+
+    private val _photoState = MutableStateFlow<PhotoState>(PhotoState.Idle)
+
+    /** Progress of adding, changing or removing the profile photo (US 01.08.02). */
+    val photoState: StateFlow<PhotoState> = _photoState.asStateFlow()
 
     private val _modeSwitch = MutableStateFlow<ModeSwitchState>(ModeSwitchState.Idle)
 
@@ -177,16 +192,19 @@ class ProfileViewModel(
     }
 
     /**
-     * Deletes the profile (US 01.08.01): the user's waitlist entries first, then the
-     * profile, then the identity. If any step fails the profile stays available.
+     * Deletes the profile (US 01.08.01): the user's waitlist entries and reservations
+     * first, then the profile, then the identity. If any step fails the profile stays available.
      */
     fun onDeleteConfirmed() {
         if (_deleteState.value == DeleteState.Deleting) return
         _deleteState.value = DeleteState.Deleting
+        val photo = (uiState.value as? ProfileUiState.Loaded)?.user?.profileImageUrl
         viewModelScope.launch {
             _deleteState.value = try {
                 removeWaitlistEntries()
+                removeReservations()
                 repository.delete(deviceId)
+                photo?.let { deletePhotoQuietly(it) }
                 deleteIdentity()
                 deleted.value = true
                 DeleteState.Idle
@@ -201,6 +219,74 @@ class ProfileViewModel(
     private suspend fun removeWaitlistEntries() {
         lotteryRepository.observeAll().first().forEach { lottery ->
             waitlistRepository.deleteEntry(lottery.id, deviceId)
+        }
+    }
+
+    private suspend fun removeReservations() {
+        val store = reservations()
+        store.observeForUser(deviceId).first().forEach { store.delete(it.id) }
+    }
+
+    /**
+     * Uploads a newly picked photo and makes it the profile photo (US 01.08.02). The old
+     * photo is deleted from storage only once the new one is saved, so a failure keeps it.
+     *
+     * @param localUri the picked image, e.g. a "content://" URI as a string.
+     */
+    fun onPhotoPicked(localUri: String) {
+        if (isPhotoBusy()) return
+        val user = (uiState.value as? ProfileUiState.Loaded)?.user ?: return
+        _photoState.value = PhotoState.Uploading
+        viewModelScope.launch {
+            _photoState.value = try {
+                val url = images.upload(localUri, ImageFolder.PROFILES)
+                try {
+                    repository.updateProfileImage(deviceId, url)
+                } catch (e: Exception) {
+                    deletePhotoQuietly(url) // don't leave the unused upload behind
+                    throw e
+                }
+                user.profileImageUrl?.takeIf { it != url }?.let { deletePhotoQuietly(it) }
+                PhotoState.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ProfilePhoto", "Profile photo change failed", e)
+                PhotoState.Failed(e.message)
+            }
+        }
+    }
+
+    /** Removes the profile photo (US 01.08.02). Does nothing if there is no photo. */
+    fun onPhotoRemoved() {
+        if (isPhotoBusy()) return
+        val photo = (uiState.value as? ProfileUiState.Loaded)?.user?.profileImageUrl ?: return
+        _photoState.value = PhotoState.Removing
+        viewModelScope.launch {
+            _photoState.value = try {
+                repository.updateProfileImage(deviceId, null)
+                deletePhotoQuietly(photo)
+                PhotoState.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ProfilePhoto", "Profile photo change failed", e)
+                PhotoState.Failed(e.message)
+            }
+        }
+    }
+
+    private fun isPhotoBusy(): Boolean =
+        _photoState.value == PhotoState.Uploading || _photoState.value == PhotoState.Removing
+
+    /** Deletes a photo from storage; if that fails it is left for admin image moderation. */
+    private suspend fun deletePhotoQuietly(url: String) {
+        try {
+            images.delete(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The profile no longer points at it, so nothing breaks.
         }
     }
 
@@ -236,6 +322,55 @@ class ProfileViewModel(
                 throw e
             } catch (e: Exception) {
                 ModeSwitchState.Failed(e.message)
+            }
+        }
+    }
+
+    /**
+     * Starts hosting (US 03.11.01): gives this camper the OWNER role and switches to
+     * Owner mode. Reported through [modeSwitch], so the screen goes to Hosting once saved.
+     * Ignored for users who are already owners.
+     */
+    fun onBecomeHost() {
+        if (_modeSwitch.value == ModeSwitchState.Switching) return
+        val current = (uiState.value as? ProfileUiState.Loaded)?.user ?: return
+        if (!canBecomeHost(current)) return // already an owner
+
+        // Same progress state as a mode switch, so the screen navigates to Hosting when done.
+        _modeSwitch.value = ModeSwitchState.Switching
+        viewModelScope.launch {
+            _modeSwitch.value = try {
+                repository.becomeHost(deviceId)
+                ModeSwitchState.Switched(Role.OWNER)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ModeSwitchState.Failed(e.message)
+            }
+        }
+    }
+
+    private val _notificationUpdateFailed = MutableStateFlow(false)
+
+    /** True after turning notifications on or off failed, until the next attempt. */
+    val notificationUpdateFailed: StateFlow<Boolean> = _notificationUpdateFailed.asStateFlow()
+
+    /**
+     * Turns notifications on or off for this user (US 01.10.01). The switch follows the
+     * stored profile, so it only moves once the change is saved.
+     *
+     * @param enabled true to receive notifications, false to opt out.
+     */
+    fun onNotificationsEnabledChange(enabled: Boolean) {
+        if (uiState.value !is ProfileUiState.Loaded) return
+        _notificationUpdateFailed.value = false
+        viewModelScope.launch {
+            try {
+                repository.updateNotificationsOptOut(deviceId, optOut = !enabled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _notificationUpdateFailed.value = true
             }
         }
     }

@@ -47,6 +47,12 @@
     <!-- US 01.07.03: Profile -->
     <string name="profile_title">Profile</string>
     <string name="profile_change_photo">Change photo</string>
+    <!-- US 01.08.02: profile photo (Ibrahim) -->
+    <string name="profile_add_photo">Add photo</string>
+    <string name="profile_remove_photo">Remove photo</string>
+    <string name="profile_photo_uploading">Uploading photo…</string>
+    <string name="profile_photo_removing">Removing photo…</string>
+    <string name="profile_error_photo">Couldn\'t update your photo. Try again.</string>
     <string name="profile_name_label">Name</string>
     <string name="profile_email_label">Email</string>
     <string name="profile_phone_label">Phone (optional)</string>
@@ -86,6 +92,8 @@
     <string name="profile_mode_camper">Camper</string>
     <string name="profile_mode_camper_body">Find, enter lotteries and book campsites.</string>
     <string name="profile_mode_current">Current</string>
+    <string name="profile_become_host">Become a host</string>
+    <string name="profile_become_host_body">List your own campsites and run lotteries. You can switch back to Camper anytime.</string>
     <string name="profile_switch_to">Switch to %1$s</string>
     <string name="profile_mode_footer">Admin tools only appear in Admin mode. Your campsites, bookings and entries are the same in every mode.</string>
     <string name="profile_error_mode">Couldn\'t switch mode. Try again.</string>
@@ -93,4 +101,11 @@
     <string name="profile_sample_users_body">Pick which sample user the app runs as. Only shown while the app uses sample users instead of real device sign-in.</string>
     <string name="profile_mode_pill_description">Mode: %1$s. Tap to switch mode.</string>
 
+    <!-- Notifications setting (US 01.10.01) and the Notifications tab's error state -->
+    <string name="profile_notifications_title">Notifications</string>
+    <string name="profile_notifications_on">On · lottery results, booking updates and owner messages</string>
+    <string name="profile_notifications_off">Off · you won\'t receive notifications</string>
+    <string name="profile_notifications_failed">Couldn\'t save. Check your connection and try again.</string>
+    <string name="profile_notifications_load_failed">Couldn\'t load your notifications. Check your connection.</string>
+    <string name="profile_notifications_retry">Try again</string>
 </resources>
