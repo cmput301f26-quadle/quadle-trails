@@ -1,7 +1,8 @@
 // OWNER: Zainab (zsaghir) — Admin, Ratings & Policy
-// USER STORIES: 03.05.01, 03.06.01
+// USER STORIES: 03.05.01, 03.08.01, 03.06.01
 // PURPOSE: Admin list of every user profile with search and role chips (Figma Scenario 8 · Profiles).
-//   Also holds the admin filter chip the Images screen reuses (US 03.06.01).
+//   Also holds the admin filter chip the Notification logs (US 03.08.01) and Images (US 03.06.01)
+//   screens reuse.
 // Outstanding issues: none; profiles are removed from the Profile page (US 03.02.01).
 // AI assistance: Used AI (Claude Code) to help write this file.
 package com.example.trails.ui.admin
@@ -204,7 +205,7 @@ private fun FilterChips(selected: ProfileFilter, onFilterChange: (ProfileFilter)
 
 /**
  * One admin filter chip: green outline, filled green with a check when selected. Shared by the
- * Profiles and Images screens so their chips look the same.
+ * Profiles, Notification logs and Images screens so their chips look the same.
  *
  * @param label the chip's text.
  * @param selected true if this is the chosen filter.
@@ -314,7 +315,16 @@ private fun Message(text: String, tag: String) {
     }
 }
 
-/** Test tags used by UI tests to find elements on this screen. */
+/**
+ * Test tags used by UI tests to find elements on this screen.
+ *
+ * @property BACK the back arrow.
+ * @property SEARCH the search field.
+ * @property LIST the list of profiles.
+ * @property EMPTY the message shown when there are no profiles.
+ * @property NO_MATCH the message shown when no profile matches.
+ * @property LOADING the spinner.
+ */
 object AdminProfilesTags {
     const val BACK = "admin_profiles_back"
     const val SEARCH = "admin_profiles_search"

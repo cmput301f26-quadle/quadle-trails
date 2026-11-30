@@ -36,6 +36,12 @@ class FakeNotificationRepository(
             list.filter { it.recipient == userId }.sortedByDescending { it.timestamp }
         }
 
+    override fun observeAll(): Flow<List<Notification>> =
+        entries.map { list ->
+            failure?.let { throw it }
+            list.sortedByDescending { it.timestamp }
+        }
+
     override fun getNotif(userId: String): List<Notification> {
         return entries.value.filter { it.recipient == userId }.sortedBy { it.timestamp }
     }

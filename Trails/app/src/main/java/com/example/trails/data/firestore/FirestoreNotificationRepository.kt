@@ -5,12 +5,14 @@
 // AI assistance: Used AI to help write the live query, the send-once write and the opt-out check.
 package com.example.trails.data.firestore
 
+import android.util.Log
 import com.example.trails.data.model.Collections
 import com.example.trails.data.model.Notification
 import com.example.trails.data.model.NotificationType
 import com.example.trails.data.model.Reservation
 import com.example.trails.data.repository.NotificationRepository
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -49,6 +51,25 @@ class FirestoreNotificationRepository(
                     .sortedByDescending { it.timestamp }
                 latest[userId] = list
                 trySend(list)
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override fun observeAll(): Flow<List<Notification>> = callbackFlow {
+        val registration = firestore.collection(Collections.NOTIFICATIONS)
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    // Treated as empty so one failed read can't take the whole admin home down.
+                    Log.w("NotificationRepository", "Couldn't load all notifications", error)
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                // A document that can't be read (e.g. an unknown type) is skipped, not fatal.
+                trySend(
+                    snapshot?.documents.orEmpty()
+                        .mapNotNull { doc -> runCatching { doc.toObject(Notification::class.java) }.getOrNull() }
+                )
             }
         awaitClose { registration.remove() }
     }
