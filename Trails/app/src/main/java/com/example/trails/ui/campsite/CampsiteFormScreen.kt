@@ -59,8 +59,10 @@ import coil3.compose.AsyncImage
 import com.example.trails.R
 import com.example.trails.data.AppContainer
 import com.example.trails.data.fake.CurrentUser
+import com.example.trails.matcher.ui.OwnerAmenitySuggestions
 import com.example.trails.ui.common.rememberImagePicker
 import com.example.trails.ui.theme.TrailsTheme
+import com.example.trails.ui.waitlist.RollingLotteryEnrollmentToggle
 
 /**
  * Connects [CampsiteFormViewModel] to navigation and renders [CampsiteFormContent].
@@ -243,6 +245,8 @@ private fun FormFields(
             )
         }
         TagsSection(f.tags) { onFieldsChange(f.copy(tags = it)) }
+        OwnerAmenitySuggestions(f.tags, onAddTag = { onFieldsChange(f.copy(tags = addTag(f.tags, it))) })
+        RollingLotteryEnrollmentToggle(f.tags, onTagsChange = { onFieldsChange(f.copy(tags = it)) })
         LabeledField(stringResource(R.string.campsite_form_rules_label), f.rules, { onFieldsChange(f.copy(rules = it)) },
             stringResource(R.string.campsite_form_rules_hint), e["rules"], FormTags.RULES, minLines = 2)
         LabeledField(stringResource(R.string.campsite_form_cancellation_label), f.cancellationPolicy, { onFieldsChange(f.copy(cancellationPolicy = it)) },
