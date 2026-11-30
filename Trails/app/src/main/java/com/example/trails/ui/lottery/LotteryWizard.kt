@@ -52,7 +52,9 @@ internal fun CampsitesStep(state: LotteryFormUiState, actions: LotteryFormAction
         StepProgress(1, R.string.lottery_step_campsites)
         StepHeading(stringResource(R.string.lottery_campsites_heading), stringResource(R.string.lottery_campsites_hint))
         CampsiteChoices(state, actions.onToggleCampsite)
-        if (state.otherCampsites.isNotEmpty()) OtherOwnersChoices(state, actions.onToggleInvite)
+        // Invites only make sense next to a campsite of your own, so an owner with none just sees how to add one.
+        // AI assistance: written in assistance with Claude AI by Anthropic.
+        if (state.campsites.isNotEmpty() && state.otherCampsites.isNotEmpty()) OtherOwnersChoices(state, actions.onToggleInvite)
     }
 }
 

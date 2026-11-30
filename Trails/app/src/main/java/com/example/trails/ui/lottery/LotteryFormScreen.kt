@@ -201,7 +201,9 @@ private fun FormFooter(state: LotteryFormUiState, actions: LotteryFormActions, o
         }
         val picked = state.draft.campsiteIds.size
         if (state.step == LotteryStep.CAMPSITES && picked == 0) {
-            Text(stringResource(R.string.lottery_campsites_required), style = LotteryType.Small, color = LotteryColors.Muted)
+            // Ticking only invites leaves Next disabled, so say why. AI assistance: written in assistance with Claude AI by Anthropic.
+            val hint = if (state.inviteIds.isNotEmpty()) R.string.lottery_campsites_required_own else R.string.lottery_campsites_required
+            Text(stringResource(hint), style = LotteryType.Small, color = LotteryColors.Muted)
         }
         val label = when {
             state.step == LotteryStep.REVIEW ->
