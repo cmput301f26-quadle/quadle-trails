@@ -86,6 +86,7 @@ import com.example.trails.ui.shell.ShellEmptyState
 import com.example.trails.ui.theme.TrailsTheme
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import com.google.firebase.Timestamp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -383,7 +384,7 @@ class ReservationList {
                 saveCsv(
                     context = context,
                     target = target,
-                    campsiteName = campsite!!.name,
+                    campsiteName = campsite?.name ?: "Campsite",
                 )
                 csvSave = false
             }
@@ -407,6 +408,8 @@ class ReservationList {
         exitDialog: () -> Unit
     ) {
         val scope = rememberCoroutineScope()
+        var cancelFailed by remember { mutableStateOf(false) }
+        var saving by remember { mutableStateOf(false) }
         BasicAlertDialog(onDismissRequest = { }) {
             Surface(
                 modifier = Modifier
@@ -452,6 +455,13 @@ class ReservationList {
 
                         )
                     }
+                    if (cancelFailed) {
+                        Text(
+                            text = "Couldn't cancel. Check your connection and try again.",
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -476,9 +486,20 @@ class ReservationList {
                         OutlinedButton(
                             shape = RoundedCornerShape(5.dp),
                             border = BorderStroke(1.dp, Color(0xFF1EB155)),
+                            enabled = !saving,
                             onClick = {
+                                saving = true
+                                cancelFailed = false
                                 scope.launch {
-                                    AppContainer.reservationRepository.updateStatus(reservation.id, ReservationStatus.CANCELLED)
+                                    try {
+                                        AppContainer.reservationRepository.updateStatus(reservation.id, ReservationStatus.CANCELLED)
+                                        exitDialog()
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        cancelFailed = true
+                                        saving = false
+                                    }
                                 }
                                 //TODO: (maybe) add pop up/toast/some sort of message informing user of cancellation?
                             },

@@ -207,7 +207,7 @@ private fun HostingHeader(@StringRes title: Int, modePill: @Composable () -> Uni
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Avatar()

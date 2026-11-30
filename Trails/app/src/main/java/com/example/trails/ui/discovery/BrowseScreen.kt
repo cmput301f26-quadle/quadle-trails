@@ -7,6 +7,7 @@
 // Outstanding issues: the search title must stay "Browse" because TrailsAppTest looks for it.
 package com.example.trails.ui.discovery
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -127,6 +132,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+
+/** How far to scroll one way before the Browse header hides or returns. */
+private const val HEADER_SCROLL_PX = 40f
 
 private enum class BrowsePane { Search, Filters, Results, Preview }
 
@@ -208,6 +216,29 @@ fun BrowseScreen(
         onNotTrails = { scope.launch { snackbar.showSnackbar(notTrails) } }
     )
 
+    // The title, search and filters make way for the list while scrolling down, and come back on
+    // the way up. The tabs stay.
+    var headerVisible by rememberSaveable(pane) { mutableStateOf(true) }
+    val hideHeaderOnScroll = remember(pane) {
+        object : NestedScrollConnection {
+            private var travelled = 0f
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // Counts one direction at a time, so small wobbles do nothing.
+                if (available.y * travelled < 0f) travelled = 0f
+                travelled += available.y
+                if (travelled < -HEADER_SCROLL_PX) headerVisible = false
+                if (travelled > HEADER_SCROLL_PX) headerVisible = true
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y > 0f) headerVisible = true // pulled past the top
+                return Offset.Zero
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -215,15 +246,18 @@ fun BrowseScreen(
         topBar = {
             when (pane) {
                 BrowsePane.Search -> Column {
-                    TrailsTopBar(
-                        title = stringResource(R.string.discovery_browse_title),
-                        subtitle = stringResource(R.string.discovery_search_hint),
-                        actions = {
-                            Box(Modifier.padding(end = 12.dp).testTag(BrowseTags.MODE_PILL)) {
-                                modePill()
+                    AnimatedVisibility(headerVisible) {
+                        TrailsTopBar(
+                            title = stringResource(R.string.discovery_browse_title),
+                            subtitle = stringResource(R.string.discovery_search_hint),
+                            actions = {
+                                Box(Modifier.padding(end = 12.dp).testTag(BrowseTags.MODE_PILL)) {
+                                    modePill()
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
+                    if (!headerVisible) Spacer(Modifier.height(8.dp))
                     tabs()
                 }
                 BrowsePane.Filters -> TrailsTopBar(
@@ -286,7 +320,8 @@ fun BrowseScreen(
                     resolvedViewModel.onSelectPlace(it)
                     pane = BrowsePane.Results
                 },
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding).nestedScroll(hideHeaderOnScroll),
+                controlsVisible = headerVisible
             )
             BrowsePane.Filters -> FiltersPane(
                 draft = draft,
@@ -371,6 +406,7 @@ fun BrowseScreen(
  * @param onOpenCampsite called when a card is tapped.
  * @param onSelectPlace called when a suggested place is tapped.
  * @param modifier applied to the pane.
+ * @param controlsVisible false while scrolling down, to give the list the space.
  */
 @Composable
 private fun SearchPane(
@@ -384,62 +420,67 @@ private fun SearchPane(
     onMyReservationsClick: () -> Unit,
     onOpenCampsite: (Campsite) -> Unit,
     onSelectPlace: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    controlsVisible: Boolean = true
 ) {
     Column(modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = state.filters.query,
-                onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(R.string.discovery_search_hint)) },
-                trailingIcon = {
-                    if (state.filters.query.isNotEmpty()) {
-                        IconButton(onClick = onClearSearch) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.discovery_clear_search))
-                        }
+        AnimatedVisibility(controlsVisible) {
+            Column {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = state.filters.query,
+                        onValueChange = onQueryChange,
+                        placeholder = { Text(stringResource(R.string.discovery_search_hint)) },
+                        trailingIcon = {
+                            if (state.filters.query.isNotEmpty()) {
+                                IconButton(onClick = onClearSearch) {
+                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.discovery_clear_search))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(BrowseTags.SEARCH)
+                    )
+                    OutlinedIconButton(
+                        onClick = onScanQr,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .testTag(BrowseTags.SCAN_QR)
+                    ) {
+                        Icon(
+                            Icons.Filled.QrCodeScanner,
+                            contentDescription = stringResource(R.string.qr_scan_button),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(BrowseTags.SEARCH)
-            )
-            OutlinedIconButton(
-                onClick = onScanQr,
-                modifier = Modifier
-                    .size(56.dp)
-                    .testTag(BrowseTags.SCAN_QR)
-            ) {
-                Icon(
-                    Icons.Filled.QrCodeScanner,
-                    contentDescription = stringResource(R.string.qr_scan_button),
-                    tint = MaterialTheme.colorScheme.primary
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = onOpenFilters) {
+                        Text(stringResource(R.string.discovery_open_filters))
+                    }
+                    TextButton(onClick = onClearSearch) {
+                        Text(stringResource(R.string.discovery_clear_search))
+                    }
+                }
+                // campmatch feature: home action pills for sorting by CampMatch score and jumping to My Reservations
+                HomeActionRow(
+                    hasPreferences = state.hasPreferences,
+                    sortByCampMatch = state.sortByCampMatch,
+                    onCampMatchClick = onCampMatchClick,
+                    onEditPreferences = onEditPreferences,
+                    onMyReservationsClick = onMyReservationsClick
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onOpenFilters) {
-                Text(stringResource(R.string.discovery_open_filters))
-            }
-            TextButton(onClick = onClearSearch) {
-                Text(stringResource(R.string.discovery_clear_search))
-            }
-        }
-        // campmatch feature: home action pills for sorting by CampMatch score and jumping to My Reservations
-        HomeActionRow(
-            hasPreferences = state.hasPreferences,
-            sortByCampMatch = state.sortByCampMatch,
-            onCampMatchClick = onCampMatchClick,
-            onEditPreferences = onEditPreferences,
-            onMyReservationsClick = onMyReservationsClick
-        )
         CampsiteResults(
             state = state,
             onOpenCampsite = onOpenCampsite,

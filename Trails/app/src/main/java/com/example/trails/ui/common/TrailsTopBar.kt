@@ -107,6 +107,9 @@ fun TrailsTopBar(
     )
 }
 
+// Compact: Material's default is 64dp. Still fits a title with a subtitle and 48dp buttons.
+private val TOP_BAR_HEIGHT = 48.dp
+
 // flexible top bar overload allowing custom composable title content
 /**
  * Flexible top app bar composable supporting arbitrary custom composable title content.
@@ -190,6 +193,7 @@ fun TrailsTopBar(
             navigationIconContentColor = contentColor,
             actionIconContentColor = contentColor
         ),
+        expandedHeight = TOP_BAR_HEIGHT,
         modifier = modifier
     )
 }

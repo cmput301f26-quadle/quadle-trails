@@ -111,13 +111,14 @@ fun WaitlistScreen(
     val me = CurrentUser.id()
     val isLotteryOwner = shownLottery != null && (shownLottery.ownerId == me || me in shownLottery.participantOwnerIds)
 
-    // Celebrate the moment of joining, not every later visit.
+    // Celebrate the moment of joining, not every later visit: the screen briefly reports
+    // "not joined" while it loads, so only a tap on Join counts.
     val guide = LocalMascotGuide.current
-    var wasOut by remember { mutableStateOf(false) }
+    var tappedJoin by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
-        if (state is WaitlistUiState.NotWaitlisted) wasOut = true
-        if (state is WaitlistUiState.Waitlisted && wasOut) {
-            wasOut = false
+        if (state is WaitlistUiState.Error) tappedJoin = false
+        if (state is WaitlistUiState.Waitlisted && tappedJoin) {
+            tappedJoin = false
             guide?.announce(MascotTip.JOINED)
         }
     }
@@ -126,7 +127,10 @@ fun WaitlistScreen(
         state = state,
         canViewEntrants = isLotteryOwner,
         onRulesCheckedChange = { viewModel.onRulesAgreementChanged(it) },
-        onJoinClick = { viewModel.joinWaitlist() },
+        onJoinClick = {
+            tappedJoin = true
+            viewModel.joinWaitlist()
+        },
         onLeaveClick = { viewModel.leaveWaitlist() },
         onBack = { navController.popBackStack() },
         onClearError = { viewModel.clearError() },
