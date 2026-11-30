@@ -97,7 +97,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun ReservationScreen(navController: NavController) {
-    ReservationList().ShowList()
+    // one list (and one view model watching reservations) per screen, not one per redraw
+    remember { ReservationList() }.ShowList()
 }
 
 /**
@@ -113,7 +114,8 @@ class ReservationList {
      */
     @Composable
     fun ShowList() {
-        var showingActive by remember { mutableIntStateOf(1) }
+        // tab index: 0 = Active, 1 = Past; open on Active
+        var showingActive by remember { mutableIntStateOf(0) }
         var list by remember {mutableStateOf<List<Reservation>>(listOf())}
         LaunchedEffect(CurrentUser.id()) {
             viewModel.userReserveListener().collect {
@@ -190,7 +192,7 @@ class ReservationList {
                     items(list) { item ->
                         println(item.id)
                         // Active: still ACTIVE and not over; Past: finished, cancelled or rejected
-                        if ((showingActive == 1) == isActiveReservation(item)) {
+                        if ((showingActive == 0) == isActiveReservation(item)) {
                             ReservationItem(item)
                         }
                     }

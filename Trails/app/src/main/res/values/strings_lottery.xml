@@ -253,4 +253,10 @@
     <string name="lottery_invites_failed">Some invitations couldn’t be sent. Try again from the lottery page.</string>
     <string name="lottery_pending_approval">Pending approval</string>
     <string name="lottery_pending_approval_body">Waiting for the owner to accept</string>
+    <plurals name="lottery_view_entrants">
+        <item quantity="one">View entrants (%d)</item>
+        <item quantity="other">View entrants (%d)</item>
+    </plurals>
+    <string name="lottery_notify_entrants">Notify entrants</string>
+    <string name="lottery_sent_notifications">Sent notifications</string>
 </resources>
