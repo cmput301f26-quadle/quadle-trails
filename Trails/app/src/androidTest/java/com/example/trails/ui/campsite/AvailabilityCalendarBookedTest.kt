@@ -26,19 +26,26 @@ class AvailabilityCalendarBookedTest {
     private val booked = setOf(dayKey(2027, 5, 15), dayKey(2027, 5, 16))
     private val toggled = mutableListOf<Long>()
 
-    private fun show(editable: Boolean, hint: String? = null, bookedDays: Set<Long> = booked) =
+    private fun show(
+        editable: Boolean,
+        hint: String? = null,
+        bookedDays: Set<Long> = booked,
+        today: Long = dayKey(2027, 5, 1)
+    ) =
         composeRule.setContent {
             TrailsTheme {
                 AvailabilityCalendar(
                     availableDays = weekends,
                     onToggleDay = if (editable) ({ toggled += it }) else null,
                     hint = hint,
-                    bookedDays = bookedDays
+                    bookedDays = bookedDays,
+                    today = today
                 )
             }
         }
 
     private val isBooked = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Booked")
+    private val isSelected = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
 
     // Booked days are marked booked; open days aren't.
     @Test
@@ -78,5 +85,14 @@ class AvailabilityCalendarBookedTest {
     fun noBookings_footerUnchanged() {
         show(editable = false, bookedDays = emptySet())
         composeRule.onNodeWithTag(CalendarTags.FOOTER).assertTextEquals("10 days open this month")
+    }
+
+    // Days before today aren't shown as available or counted as open, even if they were marked.
+    @Test
+    fun pastAvailableDays_notSelectedOrCounted() {
+        show(editable = false, today = dayKey(2027, 5, 10))
+        composeRule.onNodeWithTag(CalendarTags.day(dayKey(2027, 5, 8))).assert(!isSelected)
+        composeRule.onNodeWithTag(CalendarTags.day(dayKey(2027, 5, 22))).assert(isSelected)
+        composeRule.onNodeWithTag(CalendarTags.FOOTER).assertTextEquals("4 open · 2 booked (May 15–16)")
     }
 }

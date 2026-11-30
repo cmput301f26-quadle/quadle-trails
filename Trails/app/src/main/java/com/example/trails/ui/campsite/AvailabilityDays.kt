@@ -164,6 +164,17 @@ fun bookedDayKeys(reservations: List<Reservation>, campsiteId: String? = null): 
 fun openDayKeys(available: Set<Long>, booked: Set<Long>): Set<Long> = available - booked
 
 /**
+ * The days from [today] on. Days already in the past can't be booked any more, even if the
+ * owner marked them available back then, so they're dropped (the saved availability is kept).
+ *
+ * Written in assistance with Claude AI by Anthropic.
+ *
+ * @param days day keys, e.g. a campsite's available days.
+ * @param today today's day key; replaceable in tests.
+ */
+fun upcomingDays(days: Set<Long>, today: Long = todayKey()): Set<Long> = days.filterTo(LinkedHashSet()) { it >= today }
+
+/**
  * Groups days into runs of consecutive days, in order: {15, 16, 20} becomes 15..16 and 20..20.
  *
  * Written in assistance with Claude AI by Anthropic.
