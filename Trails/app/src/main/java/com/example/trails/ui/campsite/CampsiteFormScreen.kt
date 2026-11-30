@@ -245,6 +245,7 @@ private fun FormFields(
             )
         }
         TagsSection(f.tags) { onFieldsChange(f.copy(tags = it)) }
+        // AI assistance: written in assistance with Claude AI by Anthropic.
         OwnerAmenitySuggestions(f.tags, onAddTag = { onFieldsChange(f.copy(tags = addTag(f.tags, it))) })
         RollingLotteryEnrollmentToggle(f.tags, onTagsChange = { onFieldsChange(f.copy(tags = it)) })
         LabeledField(stringResource(R.string.campsite_form_rules_label), f.rules, { onFieldsChange(f.copy(rules = it)) },
